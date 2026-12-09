@@ -1,0 +1,334 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="branding/muninn-icon/E-rune-in-a-glowing-card/logo/PTL-Muninn-logo-white-text.png">
+    <img alt="PTL Muninn" src="branding/muninn-icon/E-rune-in-a-glowing-card/logo/PTL-Muninn-logo-navy-text.png" width="360">
+  </picture>
+</p>
+
+<p align="center">
+  <b>A Mac app that copies your camera's memory card, checks every file,<br>and tells you honestly when the card is safe to format.</b>
+</p>
+
+<p align="center">
+  <a href="#install">Install</a> ·
+  <a href="#how-to-use-it">How to use it</a> ·
+  <a href="#things-to-know-before-you-trust-it-with-your-photos">Limitations</a> ·
+  <a href="#roadmap">Roadmap</a> ·
+  <a href="#contributing">Contributing</a> ·
+  <a href="https://go.pierretlambert.com/muninn-coffee">Buy me a coffee ☕️</a>
+</p>
+
+<p align="center">
+  <img src="docs/screens/10-card.png" width="32%" alt="A card is read: what is new on it, and the two ways to bring it in">
+  <img src="docs/screens/18-done-safe.png" width="32%" alt="The import is done: where the files went, and Safe to format">
+  <img src="docs/screens/31-inbox-to-cull.png" width="32%" alt="With no card in: the photos to cull and the videos to organize">
+</p>
+
+Named after Muninn, one of Odin's two ravens, whose name means "memory".
+
+## Why
+
+The card is full, the trip is not over, and you need to know one thing: can I
+format it? Dragging files in the Finder does not tell you whether every copy is
+good, which photos you already imported last week, or whether your backup holds
+everything. Muninn checks all of that for you, and it says "Don't format the
+card yet" until it can prove otherwise.
+
+## What it does
+
+- **Reads the card and never writes to it.** The card is opened read-only.
+- **Shows what is new.** Photos and videos you already imported are recognized
+  by their content, not their name, so a renamed file is still known.
+- **Two ways to bring a card in:**
+  - **Clean import.** New photos go to `Photos Inbox/To Cull`, renamed with
+    their date (`20261204-DSC01234.ARW`). If you already rated photos in the
+    camera, those can go straight to `To Import`. Videos go to
+    `Videos Inbox/To Organize/<day>/<camera>`. Sidecar files (XMP, WAV and
+    others) travel with their photo or clip.
+  - **Field backup.** The whole card, copied as it is, into
+    `Card Backups/<date> <card name>`. Handy on a trip when you want a safe copy
+    now and will sort later. When the same card comes back, only the new files
+    are copied.
+- **Checks every copy.** Each file is written, flushed to the drive, read back
+  from the destination and compared with the card (SHA-256) before it gets its
+  final name. A bad copy is made again once. If it fails twice, it is reported,
+  never hidden.
+- **Copies the card to your backup drive.** After an import, the card is copied
+  as it is to a second drive, by itself or when you say so (a setting: ask,
+  always or never).
+- **Says when the card is safe to format,** and only then: every photo and video
+  of the card has a checked copy on your working drive and a checked copy on
+  your backup drive that Muninn can see right now.
+- **Survives interruptions.** Pull the card or the drive, quit the app, or lose
+  power in the middle of a copy: nothing is lost or doubled, and Muninn offers
+  to continue where it stopped.
+- **Asks instead of guessing.** If the card still holds photos from days you
+  already imported that you never brought in, Muninn asks whether you want
+  them. If it finds a file it does not know, it names it.
+- **Helps after the import.** With no card in, the window shows your inbox:
+  photos to cull, photos to import, videos to organize. "Clear the rest" moves
+  what is left in `To Cull` to `To delete`. It moves files, it never erases them.
+- **Makes project folders when you ask.** "New project folder" creates an empty
+  folder such as `2026-12-00-Lisbon`, with a `Photos/RAW` folder and a `Videos`
+  folder inside. An import never writes into it.
+- **Fits your layout.** Folder names, file name patterns, what counts as a pick
+  (stars, color labels, the pick flag, photos protected in the camera) and
+  how videos are split by camera are all settings.
+- **Speaks seven languages:** English, French, Spanish, German, Japanese,
+  Simplified Chinese and Brazilian Portuguese.
+
+## Where your files go
+
+With the default settings (every name below can be changed):
+
+```
+Working drive
+├── Photos Inbox
+│   ├── To Cull              new photos, renamed: 20261204-DSC01234.ARW
+│   ├── To Import            photos you already rated or marked in the camera
+│   └── To delete            what "Clear the rest" moved out of To Cull
+├── Videos Inbox
+│   └── To Organize
+│       └── 2026-12-04
+│           └── ILCE-7M4     one folder per camera
+├── Card Backups
+│   └── 2026-12-04 Sony card     a field backup: the card as it is
+└── 2026-12-00-Lisbon            a project folder, made only when you ask
+    ├── Photos/RAW               for the photos you keep (Muninn never writes here)
+    └── Videos
+
+Backup drive
+└── Card Backups
+    └── 2026-12-04 Sony card     the card as it is, checked
+```
+
+## What Muninn never does
+
+- It never writes to your memory card.
+- It never erases a photo. "Clear" means "move to `To delete`", and you empty
+  that folder yourself.
+- It never replaces a file that is already there.
+- It never writes into your Lightroom folder and never touches a photo catalog.
+
+## Install
+
+A signed download is on its way: you will drag the app into Applications and it
+will work right away, with nothing else to install. Until then, you build the
+app yourself, which takes a few minutes.
+
+**You need:**
+
+- A Mac with macOS 14 Sonoma or newer.
+- A **working drive**, where your photos are imported and edited. A second,
+  **backup drive** is strongly recommended: without one, Muninn never says
+  "Safe to format".
+- Python 3.11 or newer and [ExifTool](https://exiftool.org). The Python that
+  comes with macOS is version 3.9, which is too old.
+
+**Steps:**
+
+1. Install Apple's command line tools:
+   ```bash
+   xcode-select --install
+   ```
+2. Install [Homebrew](https://brew.sh), then Python and ExifTool:
+   ```bash
+   brew install python exiftool
+   ```
+3. Download this repository and build the app:
+   ```bash
+   git clone https://github.com/commandantp/PTL-Muninn.git
+   cd PTL-Muninn
+   app/build.sh
+   ```
+4. Drag `app/build/PTL Muninn.app` into your Applications folder and open it.
+
+The first time, macOS asks whether Muninn may read removable volumes. Allow it:
+that is how Muninn sees your cards.
+
+## How to use it
+
+**The first time**
+
+1. **Choose your drives.** The working drive is required. The backup drive can
+   be left on "None" and added later.
+2. **Choose your structure.** File names and folders, filled in with the
+   defaults above. Change them or keep them. Everything can be changed later
+   with the gear button, along with the language.
+3. **Put a card in.** Muninn offers to read what is already on your working
+   drive (its inboxes and project folders) so that photos you imported before
+   are not offered again. Reading writes nothing.
+
+**Each card**
+
+1. Put the card in. Muninn reads it and shows **New on this card**: the new
+   photos and videos, what is already imported, and what is older.
+2. Choose **Clean import** or **Field backup**. Nothing is copied before you
+   choose.
+3. For a clean import, Muninn may ask up to two questions: whether to bring in
+   older photos it never saw, and, if some photos are already rated or marked,
+   whether you already culled this card in the camera.
+4. Watch the copy. Each file is copied, checked, then named.
+5. The last screen lists the folders that were filled (click one to open it in
+   the Finder), starts or offers the copy to the backup drive, and gives the
+   verdict: **Safe to format** or **Don't format the card yet**, with the
+   reason.
+6. Eject the card. The window goes back to your inbox.
+
+**Where Muninn keeps its own files.** Its settings, its ledger (a small database
+of every file it has seen and every copy it made) and a receipt for each run
+are in `~/Pictures/PTLMuninn`. To remove Muninn, delete the app and that folder.
+Your photos are never stored there.
+
+## Things to know before you trust it with your photos
+
+Muninn is young (version 0.1). So far it has been built and used by one
+photographer, on Sony and Panasonic cards. Treat it like any new tool that
+handles your photos: for the first few cards, keep your usual copy as well and
+look at the result.
+
+- **"Safe to format" needs the backup drive plugged in.** Muninn checks the copy
+  on the backup drive at the moment you ask. With that drive at home, it says
+  "Don't format the card yet", on purpose. With no backup drive in the
+  settings, it never says safe.
+- **After the import, Muninn does not watch your working drive.** Culling,
+  moving or editing photos there does not change the verdict, by design. The
+  other side of this: if you delete a photo from the working drive by mistake
+  and the backup drive still has it, Muninn still says safe, and after you
+  format the card that photo exists only on the backup drive.
+- **Only files on connected drives count.** Muninn does not read Lightroom,
+  Capture One or any other catalog, and a cloud copy never counts as a copy.
+- **Dates come from the camera's clock.** If the camera's clock is wrong, the
+  file names and day folders will be too. A file with no date uses its file
+  time, and the screen says so.
+- **The working drive is read once.** Photos you add there later with another
+  tool are not known to Muninn, so a card that still holds them would offer
+  them again. `muninn seed <folder>` reads a folder again.
+- **One card at a time.** With two cards connected, Muninn takes the first one
+  it finds.
+- **No undo yet.** Each run writes a receipt that lists every file it created.
+- **Some messages are in English only.** The details of an error come from the
+  engine and are not translated yet.
+- **Other camera brands** (Canon, Nikon, Fujifilm and more) are sorted by the
+  same rules, and most RAW, photo and video formats are known, but they have not
+  been tried with a real card yet. Reports are welcome.
+- **Mac only**, for now.
+
+## Roadmap
+
+Ideas, not promises. If one matters to you, open an issue or send a pull
+request.
+
+- **A real download (in progress):** a signed and notarized app that you drag
+  into Applications and that carries its own Python and ExifTool, so it works
+  right away.
+- **A Windows version (and Linux).** The engine is plain Python with no
+  third-party packages, and everything specific to the Mac lives in one file,
+  `engine/muninn/platform/macos.py`. A port needs an adapter for the new system
+  (drive IDs, writes that really reach the drive, renaming without replacing)
+  and a window. The window only talks to the engine through a documented
+  protocol ([PROTOCOL.md](docs/PROTOCOL.md)), so any toolkit can drive it.
+- Opening by itself when a card goes in, and choosing between two cards.
+- Undoing a run from its receipt.
+- Reading a photo catalog as a hint only (it would never count as a copy).
+- Trying more cameras.
+- More languages.
+
+## Make it your own
+
+Fork it, change it, use it your way. A personal setup is a profile, not code:
+[`profiles/example.json`](profiles/example.json) shows a layout that differs
+from the defaults (other folder names, other file names, other drives). You can
+also change all of it from the settings screen without touching a file.
+
+If you publish your own version, keep it open source under the same license
+([GPL-3.0](LICENSE)), and please give it another name and icon, so people know
+which one they are using.
+
+## Contributing
+
+Contributions are welcome: bug reports, reports on cameras that work or don't,
+translations, a Windows adapter, fixes.
+
+- **Found a bug?** Open an issue with what you did, what you expected, what the
+  screen said, and your camera model. Please don't attach your ledger or
+  receipts: they list your file names and folders.
+- **Want to change the code?** Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+  and [CLAUDE.md](CLAUDE.md) first. The rules that matter most:
+  - Never write to a memory card, never erase a photo, never write into the
+    Lightroom folder.
+  - Nothing personal in the engine: drive names, folders and paths belong in
+    profiles.
+  - Mac-specific code stays in `engine/muninn/platform/macos.py`. The rest of
+    the engine uses only the Python standard library.
+  - The window holds no import logic. It asks the engine.
+  - A change to copying, the ledger, the plan or "Safe to format" comes with a
+    test for the failure it guards against. The six guarantee test files are
+    the contract: don't weaken them to make a change pass.
+- **Translations** live in `app/Resources/Localizable.xcstrings`.
+  `python3 app/check_strings.py --report` shows what each language still lacks.
+
+## For developers
+
+| folder | what |
+| --- | --- |
+| `engine/` | the Python engine (`muninn` package) and its tests. Works without the window |
+| `app/` | the SwiftUI window, which talks to the engine |
+| `profiles/` | setups as JSON, one file per person |
+| `docs/` | [architecture](docs/ARCHITECTURE.md), [decisions](docs/DECISIONS.md), [protocol](docs/PROTOCOL.md), [ideas set aside](docs/FUTURE.md), [pictures of every screen](docs/screens). What changed in each version: [CHANGELOG.md](CHANGELOG.md) |
+| `branding/` | the icon and the logo |
+
+**The engine, from a terminal.** It needs Python 3.11 or newer and, for dates
+and ratings, ExifTool.
+
+```bash
+cd engine
+uv venv && uv pip install -e ".[dev]"
+.venv/bin/python -m pytest
+.venv/bin/python -m muninn --help
+```
+
+`muninn plan` is a dry run: it reads the card and says where every file would
+go, and writes nothing. `import --yes` and `backup --yes` copy, `safe` says
+whether the card can be formatted, and `resume` continues a run that was cut
+short. To try it without touching a real drive, give `--data-dir` a scratch
+folder and use a profile whose `working_drive` is a `path` instead of a drive
+name.
+
+**The app.** `app/build.sh` builds `app/build/PTL Muninn.app`, with the window,
+the engine and the profiles in one bundle. `--card <folder>` makes it read a
+folder laid out like a card instead of a real card, and `--snapshot <folder>`
+draws every screen into PNG files.
+
+**The download.** `app/package.sh` builds the app that carries its own Python
+and ExifTool, for Apple Silicon and Intel, signs and notarizes it, and puts it
+in a disk image. `app/publish.sh` attaches the disk image to a GitHub release.
+See [docs/RELEASING.md](docs/RELEASING.md).
+
+**The guarantees, and where they are tested:**
+
+| guarantee | tests |
+| --- | --- |
+| A personal setup is a profile, not another app | `engine/tests/test_profile.py` |
+| A drive pulled mid-transfer loses nothing | `engine/tests/test_guarantee_unplug.py` |
+| A new photo is never taken for an imported one | `engine/tests/test_guarantee_identity.py` |
+| An import cut by a crash is recovered | `engine/tests/test_guarantee_crash.py` |
+| Checksums verify the files on the destination | `engine/tests/test_guarantee_checksums.py` |
+| "Safe to format" needs a checked copy on the backup drive | `engine/tests/test_guarantee_safe_to_format.py` |
+
+## Support
+
+Muninn is free. If it saves you a card, or an evening, you can
+[buy me a coffee ☕️](https://go.pierretlambert.com/muninn-coffee).
+
+## License
+
+Copyright (C) 2026 Pierre T. Lambert. Muninn is free software under the
+[GNU General Public License v3.0](LICENSE). Use it, copy it, change it, share
+it. If you share a changed version, share its source code under the same
+license, so it stays open for everyone.
+
+## Credits
+
+Made by Pierre T. Lambert, with love. Dates and ratings are read with
+[ExifTool](https://exiftool.org) by Phil Harvey.

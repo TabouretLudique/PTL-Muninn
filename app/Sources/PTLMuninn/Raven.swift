@@ -1,0 +1,411 @@
+import SwiftUI
+
+/// The raven and the card of the logo, drawn from the logo's own outlines so they can move.
+/// Nothing here is a new drawing: the numbers are those of the icon, in its 1024 square.
+enum Raven {
+    enum Step {
+        case move(CGPoint)
+        case line(CGPoint)
+        case curve(CGPoint, CGPoint, CGPoint)
+        case close
+    }
+
+    /// The raven of the icon. It is the same on both sides of the line x = 512.
+    private static let drawing = """
+        M 512.0 406.3 C 507.0 417.5, 502.1 432.9, 498.4 451.1 C 487.2 458.1, 479.8 470.7, 479.8 486.1 \
+        C 479.8 502.9, 486.0 514.1, 490.9 523.9 C 494.6 542.1, 493.4 567.3, 490.9 588.3 \
+        C 461.2 553.3, 425.2 502.9, 399.2 452.5 C 383.8 424.6, 359.9 418.6, 363.0 413.5 \
+        C 355.6 425.7, 371.5 455.4, 381.4 473.3 C 360.7 435.9, 335.5 427.4, 338.6 422.4 \
+        C 331.3 434.6, 350.4 470.3, 360.3 488.1 C 343.2 457.2, 320.3 453.0, 323.5 448.0 \
+        C 316.1 460.1, 326.1 479.2, 335.9 497.0 C 380.6 563.1, 430.2 626.1, 486.0 673.7 \
+        C 487.2 689.1, 486.0 703.1, 484.7 717.1 C 478.5 738.1, 471.1 760.5, 464.9 784.3 \
+        L 512.0 813.7 L 559.1 784.3 C 552.9 760.5, 545.5 738.1, 539.3 717.1 \
+        C 538.0 703.1, 536.8 689.1, 538.0 673.7 C 593.8 626.1, 643.4 563.1, 688.1 497.0 \
+        C 697.9 479.2, 707.9 460.1, 700.5 448.0 C 703.7 453.0, 680.8 457.2, 663.7 488.1 \
+        C 673.6 470.3, 692.7 434.6, 685.4 422.4 C 688.5 427.4, 663.3 435.9, 642.6 473.3 \
+        C 652.5 455.4, 668.4 425.7, 661.0 413.5 C 664.1 418.6, 640.2 424.6, 624.8 452.5 \
+        C 598.8 502.9, 562.8 553.3, 533.1 588.3 C 530.6 567.3, 529.4 542.1, 533.1 523.9 \
+        C 538.0 514.1, 544.2 502.9, 544.2 486.1 C 544.2 470.7, 536.8 458.1, 525.6 451.1 \
+        C 521.9 432.9, 517.0 417.5, 512.0 406.3 Z
+        """
+
+    static let outline: [Step] = {
+        var steps: [Step] = []
+        var numbers: [CGFloat] = []
+        var command: Character = " "
+        func flush() {
+            var points: [CGPoint] = []
+            var i = 0
+            while i + 1 < numbers.count {
+                points.append(CGPoint(x: numbers[i], y: numbers[i + 1]))
+                i += 2
+            }
+            switch command {
+            case "M": if let p = points.first { steps.append(.move(p)) }
+            case "L": points.forEach { steps.append(.line($0)) }
+            case "C":
+                var j = 0
+                while j + 2 < points.count {
+                    steps.append(.curve(points[j], points[j + 1], points[j + 2]))
+                    j += 3
+                }
+            case "Z": steps.append(.close)
+            default: break
+            }
+            numbers = []
+        }
+        for token in drawing.split(whereSeparator: { " ,\n".contains($0) }) {
+            if let first = token.first, first.isLetter {
+                flush()
+                command = first
+            } else if let value = Double(token) {
+                numbers.append(CGFloat(value))
+            }
+        }
+        flush()
+        return steps
+    }()
+
+    /// Where a point of the outline goes when the wings move. The body, the head and the
+    /// tail stay; a wing turns around its shoulder, the tip more than the root.
+    static func moved(_ p: CGPoint, _ flap: Double) -> CGPoint {
+        let reach = abs(p.x - 512)
+        guard flap != 0, reach > 40, p.y < 700 else { return p }
+        let ramp = min(max((reach - 40) / 35, 0), 1)
+        let weight = ramp * ramp * (3 - 2 * ramp)
+        let side: CGFloat = p.x < 512 ? -1 : 1
+        let pivot = CGPoint(x: 512 + side * 22, y: 632)
+        let angle = side * CGFloat(flap) * weight * 1.15            // about 66 degrees at the tip
+        let dx = p.x - pivot.x, dy = p.y - pivot.y
+        return CGPoint(x: pivot.x + dx * cos(angle) - dy * sin(angle),
+                       y: pivot.y + dx * sin(angle) + dy * cos(angle))
+    }
+}
+
+/// The raven. `flap` 0 is the pose of the logo, wings up; 1 is wings down, and a little
+/// more sweeps them back, as a bird seen from above when it flies.
+/// It is drawn head up, in the middle of its frame, with room for the wings to move.
+struct RavenShape: Shape {
+    var flap: Double = 0
+
+    var animatableData: Double {
+        get { flap }
+        set { flap = newValue }
+    }
+
+    func path(in rect: CGRect) -> Path {
+        let scale = min(rect.width, rect.height) / 560
+        func place(_ p: CGPoint) -> CGPoint {
+            let q = Raven.moved(p, flap)
+            return CGPoint(x: rect.midX + (q.x - 512) * scale, y: rect.midY + (q.y - 610) * scale)
+        }
+        var path = Path()
+        for step in Raven.outline {
+            switch step {
+            case .move(let p): path.move(to: place(p))
+            case .line(let p): path.addLine(to: place(p))
+            case .curve(let a, let b, let p): path.addCurve(to: place(p), control1: place(a), control2: place(b))
+            case .close: path.closeSubpath()
+            }
+        }
+        return path
+    }
+}
+
+/// The memory card of the logo: its outline with the cut corner, and its eight contacts.
+struct CardGlyph: View {
+    var color: Color = Theme.amber
+
+    var body: some View {
+        GeometryReader { geo in
+            let scale = min(geo.size.width / 580, geo.size.height / 780)
+            let left = (geo.size.width - 580 * scale) / 2, top = (geo.size.height - 780 * scale) / 2
+            let at = { (x: CGFloat, y: CGFloat) in
+                CGPoint(x: left + (x - 222) * scale, y: top + (y - 122) * scale)
+            }
+            ZStack {
+                Path { p in
+                    p.move(to: at(272, 122))
+                    p.addLine(to: at(668, 122))
+                    p.addLine(to: at(802, 256))
+                    p.addLine(to: at(802, 852))
+                    p.addQuadCurve(to: at(752, 902), control: at(802, 902))
+                    p.addLine(to: at(272, 902))
+                    p.addQuadCurve(to: at(222, 852), control: at(222, 902))
+                    p.addLine(to: at(222, 172))
+                    p.addQuadCurve(to: at(272, 122), control: at(222, 122))
+                    p.closeSubpath()
+                }
+                .stroke(color, style: StrokeStyle(lineWidth: max(1.2, 22 * scale), lineJoin: .round))
+                Path { p in
+                    for x in [264.0, 322.2, 380.5, 438.8, 497.0, 555.2, 613.5, 671.8] {
+                        let origin = at(x, 180)
+                        p.addRoundedRect(in: CGRect(x: origin.x, y: origin.y,
+                                                    width: 30 * scale, height: 86 * scale),
+                                         cornerSize: CGSize(width: 15 * scale, height: 15 * scale))
+                    }
+                }
+                .fill(color)
+            }
+        }
+    }
+}
+
+/// A drive, drawn with the same line as the card. Its light turns green when `lit`.
+struct DriveGlyph: View {
+    var color: Color = Theme.teal
+    var lit = false
+    /// A drive that is not connected: its outline is drawn in dashes.
+    var dashed = false
+
+    var body: some View {
+        GeometryReader { geo in
+            let w = geo.size.width, h = geo.size.height
+            let line = max(1.2, h * 0.045)
+            ZStack {
+                RoundedRectangle(cornerRadius: h * 0.2)
+                    .stroke(color, style: StrokeStyle(lineWidth: line, lineCap: .round,
+                                                      dash: dashed ? [h * 0.16, h * 0.13] : []))
+                Path { p in
+                    p.move(to: CGPoint(x: w * 0.1, y: h * 0.68))
+                    p.addLine(to: CGPoint(x: w * 0.9, y: h * 0.68))
+                }
+                .stroke(color.opacity(0.6), lineWidth: line * 0.7)
+                Circle().fill(lit ? Theme.green : color)
+                    .frame(width: h * 0.13, height: h * 0.13)
+                    .position(x: w * 0.82, y: h * 0.84)
+            }
+            .padding(line / 2)
+        }
+    }
+}
+
+/// The picture of what Muninn does: the raven leaves the card, flies to the drive and
+/// lands in it. `phase` between 0 and 1 draws one moment, for still pictures.
+struct RavenFlight: View {
+    var phase: Double? = nil
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private let period = 3.8
+
+    var body: some View {
+        if let phase {
+            scene(phase)
+        } else if reduceMotion {
+            scene(0.44)
+        } else {
+            TimelineView(.animation) { timeline in
+                scene((timeline.date.timeIntervalSinceReferenceDate / period)
+                    .truncatingRemainder(dividingBy: 1))
+            }
+        }
+    }
+
+    private func scene(_ p: Double) -> some View {
+        GeometryReader { geo in
+            let w = geo.size.width, h = geo.size.height
+            let cardH = h * 0.86, cardW = cardH * 580 / 780
+            let card = CGRect(x: w * 0.06, y: h - cardH - 2, width: cardW, height: cardH)
+            let driveW = min(w * 0.3, 132), driveH = driveW * 0.62
+            let drive = CGRect(x: w * 0.94 - driveW, y: h - driveH - 2, width: driveW, height: driveH)
+            let from = CGPoint(x: card.midX, y: card.minY + cardH * 0.626)
+            let to = CGPoint(x: drive.midX, y: drive.minY + driveH * 0.36)
+            let top = CGPoint(x: (from.x + to.x) / 2, y: -h * 0.42)
+            let size = cardH * 0.72
+
+            // The moments of one loop.
+            let leave = 0.14, land = 0.72, rest = 0.86
+            let flying = p >= leave && p < land
+            let u = p < leave ? 0 : p >= land ? 1 : Self.ease((p - leave) / (land - leave))
+            let spot = Self.curve(from, top, to, u)
+            let slope = Self.slope(from, top, to, u)
+            let heading = atan2(slope.x, -slope.y)
+            let turned = min(u / 0.14, 1) * min((1 - u) / 0.1, 1)       // head up at both ends
+            // In the air the wings beat from a little forward to swept back; at both ends
+            // they come to the pose of the logo.
+            let beat = 0.5 - 0.5 * cos((p - leave) / (land - leave) * 2 * .pi * 6)
+            let wings = flying ? (0.3 + 0.95 * beat) * min(u / 0.08, 1) * min((1 - u) / 0.08, 1) : 0
+            let small = 1 - 0.42 * max((u - 0.55) / 0.45, 0)
+            let fade = p < rest ? 1 : max(1 - (p - rest) / 0.08, 0)
+            let back = p < rest + 0.06 ? 0 : min((p - rest - 0.06) / 0.08, 1)
+            let arrived = p >= land && p < rest + 0.06
+
+            ZStack {
+                // The way, dotted; the part already flown is lit.
+                Path { path in
+                    path.move(to: from)
+                    path.addQuadCurve(to: to, control: top)
+                }
+                .stroke(Theme.border, style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [1, 7]))
+                Path { path in
+                    path.move(to: from)
+                    path.addQuadCurve(to: spot, control: CGPoint(x: from.x + (top.x - from.x) * u,
+                                                                 y: from.y + (top.y - from.y) * u))
+                }
+                .stroke(Theme.amber.opacity(0.7 * fade),
+                        style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [1, 7]))
+
+                CardGlyph().frame(width: card.width, height: card.height)
+                    .position(x: card.midX, y: card.midY)
+                DriveGlyph(color: arrived ? Theme.amber : Theme.teal, lit: arrived)
+                    .frame(width: drive.width, height: drive.height)
+                    .position(x: drive.midX, y: drive.midY)
+
+                RavenShape(flap: wings).fill(Theme.amber)
+                    .frame(width: size, height: size)
+                    .scaleEffect(small)
+                    .rotationEffect(.radians(heading * turned))
+                    .position(spot)
+                    .opacity(fade)
+                // The raven is back in its card for the next flight.
+                RavenShape().fill(Theme.amber)
+                    .frame(width: size, height: size)
+                    .position(from)
+                    .opacity(back)
+            }
+        }
+    }
+
+    private static func ease(_ x: Double) -> Double { x * x * (3 - 2 * x) }
+
+    private static func curve(_ a: CGPoint, _ b: CGPoint, _ c: CGPoint, _ u: Double) -> CGPoint {
+        let v = 1 - u
+        return CGPoint(x: v * v * a.x + 2 * u * v * b.x + u * u * c.x,
+                       y: v * v * a.y + 2 * u * v * b.y + u * u * c.y)
+    }
+
+    private static func slope(_ a: CGPoint, _ b: CGPoint, _ c: CGPoint, _ u: Double) -> CGPoint {
+        CGPoint(x: 2 * (1 - u) * (b.x - a.x) + 2 * u * (c.x - b.x),
+                y: 2 * (1 - u) * (b.y - a.y) + 2 * u * (c.y - b.y))
+    }
+}
+
+/// The progress of a copy: the raven flies from the card to the drive, and the line it
+/// leaves behind is what is done. Half way, it makes one loop: a path is not always a
+/// straight line. `beat` and `loop` fix the wings and the loop, for still pictures.
+/// Without `ends` the card and the drive are left out: the raven flies along a bar that
+/// measures a reading, where nothing goes from one to the other yet.
+struct RavenBar: View {
+    var fraction: Double
+    var beat: Double? = nil
+    /// How far through its loop the raven is, 0 to 1, when a still picture shows it.
+    var loop: Double? = nil
+    var ends = true
+    @State private var loopStart: Date?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private static let loopTime = 1.4
+    private static let radius = 18.0
+
+    var body: some View {
+        let done = min(max(fraction, 0), 1)
+        HStack(alignment: .bottom, spacing: 8) {
+            // Twice the size they had: the card and the drive are what the bar joins.
+            if ends {
+                CardGlyph().frame(width: 34, height: 46)
+            }
+            GeometryReader { geo in
+                let x = geo.size.width * done
+                let y = geo.size.height - 22            // the bar sits low: the loop goes over it
+                ZStack(alignment: .topLeading) {
+                    Capsule().fill(Theme.panelRaised)
+                        .frame(width: geo.size.width, height: 6)
+                        .position(x: geo.size.width / 2, y: y)
+                    Capsule().fill(Theme.amber)
+                        .frame(width: max(6, x), height: 6)
+                        .position(x: max(6, x) / 2, y: y)
+                    bird(x: min(max(x + 12, 12), geo.size.width), y: y)
+                }
+            }
+            .frame(height: 70)
+            if ends {
+                DriveGlyph(color: done >= 1 ? Theme.amber : Theme.teal, lit: done >= 1)
+                    .frame(width: 60, height: 38).padding(.bottom, 3)
+            }
+        }
+        .onChange(of: fraction) { before, now in
+            // Once, when the copy passes the middle.
+            if before < 0.5, now >= 0.5, now < 1, loopStart == nil { loopStart = Date() }
+        }
+        .accessibilityElement()
+        .accessibilityValue(Text("\(Int(done * 100)) %"))
+    }
+
+    @ViewBuilder private func bird(x: Double, y: Double) -> some View {
+        // Wings from straight out to swept back: the raven is seen flying forward.
+        if let beat {
+            raven(flap: 0.4 + 0.85 * beat, turn: loop ?? 0, x: x, y: y)
+        } else if reduceMotion {
+            raven(flap: 1, turn: 0, x: x, y: y)
+        } else {
+            TimelineView(.animation) { timeline in
+                let time = timeline.date.timeIntervalSinceReferenceDate
+                let beat = 0.5 - 0.5 * cos(time * 2 * .pi * 2.2)
+                let turn = loopStart.map {
+                    min(max(timeline.date.timeIntervalSince($0) / Self.loopTime, 0), 1)
+                } ?? 0
+                raven(flap: 0.4 + 0.85 * beat, turn: turn, x: x, y: y)
+            }
+        }
+    }
+
+    /// The raven on the bar, or `turn` of the way round a circle that stands on it:
+    /// up and over, nose first, and back on the bar where it left it.
+    private func raven(flap: Double, turn: Double, x: Double, y: Double) -> some View {
+        let eased = turn - sin(2 * .pi * turn) / (2 * .pi) * 0.45     // a little slower in and out
+        let angle = eased * 2 * .pi
+        return RavenShape(flap: flap).fill(Theme.amber)
+            .frame(width: 52, height: 52)
+            .rotationEffect(.radians(.pi / 2 - angle))
+            .position(x: x + Self.radius * sin(angle), y: y - Self.radius * (1 - cos(angle)))
+    }
+}
+
+/// What is being read, drawn large, and the raven flying round it: nothing goes
+/// anywhere yet, Muninn is looking. `phase` between 0 and 1 draws one moment, for still
+/// pictures.
+struct RavenOrbit<Glyph: View>: View {
+    var phase: Double? = nil
+    var width: CGFloat
+    var height: CGFloat
+    @ViewBuilder var glyph: Glyph
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private let period = 3.4
+
+    var body: some View {
+        Group {
+            if let phase {
+                scene(phase, beat: 0.5 - 0.5 * cos(phase * 2 * .pi * 7))
+            } else if reduceMotion {
+                scene(0.88, beat: 0.5)
+            } else {
+                TimelineView(.animation) { timeline in
+                    let time = timeline.date.timeIntervalSinceReferenceDate
+                    scene((time / period).truncatingRemainder(dividingBy: 1),
+                          beat: 0.5 - 0.5 * cos(time * 2 * .pi * 2.2))
+                }
+            }
+        }
+        .frame(width: width + 150, height: height + 84)
+        .accessibilityHidden(true)
+    }
+
+    private func scene(_ p: Double, beat: Double) -> some View {
+        GeometryReader { geo in
+            let center = CGPoint(x: geo.size.width / 2, y: geo.size.height / 2)
+            let rx = width / 2 + 52, ry = height / 2 + 22
+            let angle = p * 2 * .pi - .pi / 2          // starts over the top, goes clockwise
+            let spot = CGPoint(x: center.x + rx * cos(angle), y: center.y + ry * sin(angle))
+            let heading = atan2(-rx * sin(angle), -ry * cos(angle))
+            ZStack {
+                Ellipse().stroke(Theme.border, style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [1, 7]))
+                    .frame(width: rx * 2, height: ry * 2)
+                    .position(center)
+                glyph.frame(width: width, height: height).position(center)
+                RavenShape(flap: 0.4 + 0.85 * beat).fill(Theme.amber)
+                    .frame(width: 50, height: 50)
+                    .rotationEffect(.radians(heading))
+                    .position(spot)
+            }
+        }
+    }
+}

@@ -1,0 +1,993 @@
+import AppKit
+import SwiftUI
+
+/// A drive as the settings name it: a volume by name and disk ID, or a plain folder.
+struct DriveChoice: Equatable {
+    var name = ""
+    var uuid = ""
+    var path = ""
+
+    init() {}
+
+    init(path: String) { self.path = path }
+
+    init(_ json: JSONValue) {
+        name = json["name"].string
+        uuid = json["uuid"].string
+        path = json["path"].string
+    }
+
+    var isEmpty: Bool { name.isEmpty && uuid.isEmpty && path.isEmpty }
+    var label: String { path.isEmpty ? name : URL(fileURLWithPath: path).lastPathComponent }
+    var json: [String: Any] { ["name": name, "uuid": uuid, "path": path] }
+}
+
+/// What the settings screen lets a person change, before it is saved.
+struct SettingsDraft: Equatable {
+    var working = DriveChoice()
+    /// The second drive, which gets a copy of the whole card as it is. Empty: none.
+    var backup = DriveChoice()
+    /// After a clean import, copy the card to the backup drive: "ask", "always", "never".
+    var backupCard = "ask"
+    var inbox = ""
+    var toCull = ""
+    var toImport = ""
+    /// Where clips arrive, and the folder inside it that says they are still to organize.
+    var videosInbox = ""
+    var toOrganize = ""
+    /// The name pattern of one day of videos inside it.
+    var dayFolder = ""
+    /// Project folders: whether there are any, the pattern of their name, and the two
+    /// folders a new one is given.
+    var projectFolders = true
+    var monthFolder = ""
+    var lightroom = ""
+    var projectVideos = ""
+    var cardBackups = ""
+    /// The name pattern of one field backup folder inside it.
+    var backupFolder = ""
+    /// Rename on import, per kind, and the pattern used when it is on.
+    var renamePhotos = true
+    var photoName = ""
+    var renameVideos = true
+    var videoName = ""
+    /// Which cameras get a folder of their own inside a day of videos.
+    var cameraFolders = "per_camera"
+    /// What a clean import takes: what makes a photo a marked one, what is done with
+    /// photos older than the last import, and whether a clip's XML file travels with it.
+    var starsMin = 1
+    var colorLabels = true
+    var flag = true
+    var locked = true
+    var oldPhotos = "ask"
+    var keepClipXML = false
+
+    init() {}
+
+    init(_ settings: JSONValue) {
+        working = DriveChoice(settings["working_drive"])
+        backup = DriveChoice(settings["backup_drive"])
+        let wanted = settings["import"]["backup_card"].string
+        backupCard = wanted.isEmpty ? "ask" : wanted
+        let folders = settings["folders"]
+        inbox = folders["inbox"].string
+        toCull = folders["to_cull"].string
+        toImport = folders["to_import"].string
+        videosInbox = folders["videos_inbox"].string
+        toOrganize = folders["to_organize"].string
+        dayFolder = folders["day_folder"].string
+        projectFolders = folders["project_folders"].bool
+        monthFolder = folders["month_folder"].string
+        lightroom = folders["lightroom"].string
+        projectVideos = folders["project_videos"].string
+        cardBackups = folders["card_backups"].string
+        backupFolder = folders["card_backup_folder"].string
+        let names = settings["names"]
+        renamePhotos = names["rename_photos"].bool
+        photoName = names["photo"].string
+        renameVideos = names["rename_videos"].bool
+        videoName = names["video"].string
+        keepClipXML = names["keep_clip_xml"].bool
+        cameraFolders = settings["video_cameras"]["mode"].string
+        let picks = settings["picks"]
+        starsMin = picks["stars_min"].int
+        colorLabels = picks["color_labels"].bool
+        flag = picks["lightroom_flag"].bool
+        locked = picks["protected_in_camera"].bool
+        let old = settings["import"]["old_photos"].string
+        oldPhotos = old.isEmpty ? "ask" : old
+    }
+}
+
+/// What the window shows. It holds no import logic: every fact comes from the engine,
+/// and every decision the engine needs is passed back as it was answered.
+@MainActor
+final class AppModel: ObservableObject {
+    enum Screen: Equatable {
+        case starting, welcome, settings
+        case noCard, clear, project, reading, card, question, running, done, stopped, failure
+    }
+
+    @Published var screen: Screen = .starting
+    @Published var message = ""                 // the sentence of a failure
+    @Published var drives: [JSONValue] = []
+    @Published var volumes: [JSONValue] = []    // every drive connected now
+    @Published var settings: JSONValue = .null
+    @Published var dataDir = ""
+    @Published var scan: JSONValue = .null
+    @Published var plan: JSONValue = .null
+    @Published var readDone = 0
+    @Published var readTotal = 0
+    @Published var progress: JSONValue = .null
+    @Published var result: JSONValue = .null
+    /// The run on screen was started from the plan in `plan`, not picked up again.
+    @Published var runIsOfPlan = false
+    @Published var safe: JSONValue = .null
+    @Published var note = ""                    // a short line under the buttons
+    @Published var working = false              // a small request is in flight
+    @Published var busy = ""                    // the button that was clicked, until the answer
+    @Published var learning = false             // the working drive is being read, not a card
+    @Published var learningFolder = ""
+    /// With no card in: what waits in the inbox and where the kept photos went, as the
+    /// engine counted it.
+    @Published var overview: JSONValue = .null
+    /// The import, or the field backup, that the copy of the card on screen follows. The
+    /// done screen then says both: what was imported, and where the copy of the card is.
+    @Published var before: JSONValue = .null
+    /// A short line on the screen with no card, after "Clear the rest" or a new folder.
+    @Published var homeNote = ""
+    /// The folder that line is about, inside the working drive, when it can be opened.
+    @Published var homeNoteFolder = ""
+    /// "New project folder": the word typed, the month chosen, and what the engine
+    /// makes of them (the folder's name, whether it is taken, what else that month has).
+    @Published var projectWord = ""
+    @Published var projectMonth = ""
+    @Published var projectShown: JSONValue = .null
+    private var projectTask: Task<Void, Never>?
+    /// On the question about older photos: the list of days is open.
+    @Published var daysOpen = false
+    /// The parts of the settings that are folded away ("names", "folders", "takes").
+    /// Behind the gear they start folded; in a first setup the names and the folders
+    /// are the screen, and stay open.
+    @Published var folded: Set<String> = []
+
+    // The settings screen.
+    @Published var draft = SettingsDraft()
+    @Published var shown: JSONValue = .null     // the engine's view of the draft: example, drives, issues
+    @Published var firstSetup = false
+    /// The first setup is two screens: the drives (1), then the files and folders (2).
+    @Published var setupStep = 1
+    /// The welcome and the two setup screens, seen again from the gear with the settings
+    /// in use. Nothing is new to set up, so a drive that is away does not hold it back.
+    @Published var tour = false
+    @Published var settingsError = ""
+
+    var mode = "clean_import"
+    /// A folder laid out like a card, read instead of looking for a card (trials and tests).
+    var cardFolder: String?
+    /// A trial of the screens with no card in: a card that is connected is left alone.
+    var ignoreCards = false
+    /// Trials and still pictures do not touch what the app remembers between two openings.
+    var remember = true
+    private var welcomeDone = UserDefaults.standard.bool(forKey: "welcomeSeen")
+    private var options: [String: Any] = [:]
+    private var skipLearning = false            // "Skip" on the read-the-drive question
+    private var client: EngineClient?
+    private var runRequest: Int?
+    private var watcher: Task<Void, Never>?
+    private var cardWatcher: Task<Void, Never>?
+    private var unmounts: NSObjectProtocol?
+    private var previewTask: Task<Void, Never>?
+    private var returnTo: Screen = .noCard
+    private var looking = false                 // the overview is being asked for
+
+    // ---- start -------------------------------------------------------------------
+
+    func start(skipWelcome: Bool = false) {
+        if skipWelcome { welcomeDone = true }
+        Task {
+            do {
+                client = try EngineClient(EngineLocation.find())
+                watchTheCard()
+                await refresh()
+            } catch {
+                fail(error)
+            }
+        }
+    }
+
+    func quit() { client?.stop() }
+
+    func refresh() async {
+        guard let client else { return }
+        do {
+            let hello = try await client.call("hello")
+            dataDir = hello["data_dir"].string
+            if !welcomeDone {
+                screen = .welcome
+                return
+            }
+            if !hello["problems"].array.isEmpty {
+                // Not set up yet: one screen to choose the drives, with everything else
+                // already filled in.
+                try await loadSettings(client)
+                returnTo = .welcome
+                firstSetup = true; folded = ["takes"]
+                setupStep = 1
+                screen = .settings
+                return
+            }
+            settings = try await client.call("get_settings")["settings"]
+            drives = try await client.call("drives")["drives"].array
+            await lookForCard()
+        } catch {
+            fail(error)
+        }
+    }
+
+    // ---- the first start -----------------------------------------------------------
+
+    func finishWelcome() {
+        if tour {
+            // Seen again from the gear: on to the two setup screens, with what the
+            // settings screen held when the tour began.
+            firstSetup = true; folded = ["takes"]
+            setupStep = 1
+            screen = .settings
+            draftChanged()
+            return
+        }
+        welcomeDone = true
+        if remember { UserDefaults.standard.set(true, forKey: "welcomeSeen") }
+        request("start") { _ in await self.refresh() }
+    }
+
+    func showWelcome() {
+        previewTask?.cancel()
+        screen = .welcome
+    }
+
+    /// From the gear: the welcome, then the drives, then the files and folders, the way a
+    /// first start shows them.
+    func tourSetup() {
+        previewTask?.cancel()
+        tour = true
+        screen = .welcome
+    }
+
+    /// Leave the tour for the settings it was opened from.
+    func endTour() {
+        tour = false
+        firstSetup = false
+        screen = .settings
+        draftChanged()
+    }
+
+    // ---- settings ------------------------------------------------------------------
+
+    func openSettings() {
+        guard screen != .settings else { return }
+        let from = screen
+        request("settings") { client in
+            try await self.loadSettings(client)
+            self.returnTo = from
+            self.firstSetup = false
+            self.folded = ["names", "folders", "takes"]
+            self.screen = .settings
+        }
+    }
+
+    private func loadSettings(_ client: EngineClient) async throws {
+        let got = try await client.call("get_settings")
+        settings = got["settings"]
+        dataDir = got["data_dir"].string
+        // The drives a person can choose: those plugged in, without the cards.
+        let cards = Set(try await client.call("sources")["sources"].array.map { $0["root"].string })
+        volumes = try await client.call("drives")["volumes"].array.filter {
+            $0["removable"].bool && !cards.contains($0["mount_point"].string)
+        }
+        draft = SettingsDraft(settings)
+        settingsError = ""
+        shown = try await client.call("preview", ["patch": patch(), "place": t("example.project")])
+    }
+
+    /// The draft as a change to the settings. A backup drive left on "None" is sent
+    /// empty: the engine then knows of no backup drive.
+    private func patch() -> [String: Any] {
+        return [
+            "working_drive": draft.working.json,
+            "backup_drive": draft.backup.json,
+            "import": ["backup_card": draft.backupCard, "old_photos": draft.oldPhotos],
+            "picks": ["stars_min": draft.starsMin, "color_labels": draft.colorLabels,
+                      "lightroom_flag": draft.flag, "protected_in_camera": draft.locked],
+            "folders": ["inbox": draft.inbox, "to_cull": draft.toCull, "to_import": draft.toImport,
+                        "videos_inbox": draft.videosInbox, "to_organize": draft.toOrganize,
+                        "day_folder": draft.dayFolder,
+                        "project_folders": draft.projectFolders,
+                        "month_folder": draft.monthFolder, "lightroom": draft.lightroom,
+                        "project_videos": draft.projectVideos,
+                        "card_backups": draft.cardBackups,
+                        "card_backup_folder": draft.backupFolder],
+            "names": ["rename_photos": draft.renamePhotos, "photo": draft.photoName,
+                      "rename_videos": draft.renameVideos, "video": draft.videoName,
+                      "keep_clip_xml": draft.keepClipXML],
+            "video_cameras": ["mode": draft.cameraFolders],
+        ]
+    }
+
+    /// The draft changed: ask the engine, a moment later, what it would do with it.
+    func draftChanged() {
+        settingsError = ""
+        previewTask?.cancel()
+        previewTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 250_000_000)
+            guard let self, !Task.isCancelled, let client = self.client else { return }
+            if let answer = try? await client.call(
+                "preview", ["patch": self.patch(), "place": t("example.project")]),
+               !Task.isCancelled {
+                self.shown = answer
+            }
+        }
+    }
+
+    /// What the engine finds wrong with one setting of the draft, or `.null`.
+    func issue(_ field: String) -> JSONValue {
+        shown["issues"].array.first { $0["field"].string == field } ?? .null
+    }
+
+    /// The working drive of the draft is chosen but not connected, as the engine sees it.
+    var workingAway: Bool {
+        let status = shown["drives"].array.first { $0["role"].string == "working" } ?? .null
+        return !draft.working.isEmpty && !status.isNull && !status["connected"].bool
+    }
+
+    /// A first setup goes straight on to the card, so its working drive has to be here.
+    /// Later, a setup can be saved while the drive is away.
+    var canSave: Bool {
+        !shown.isNull && shown["issues"].array.isEmpty && !(firstSetup && workingAway && !tour)
+    }
+
+    /// The first screen of a first setup is done when the working drive is chosen and
+    /// connected, and the engine finds nothing wrong with the drives.
+    var drivesChosen: Bool {
+        let fields = ["working_drive", "backup_drive"]
+        return !shown.isNull && !draft.working.isEmpty && (!workingAway || tour)
+            && fields.allSatisfy { issue($0).isNull }
+    }
+
+    func saveSettings() {
+        previewTask?.cancel()
+        request("save") { client in
+            do {
+                let saved = try await client.call("set_settings", ["patch": self.patch()])
+                _ = try await client.call("bind_drives")
+                self.settings = saved["settings"]
+            } catch let error as EngineError where error.code == "config" {
+                self.settingsError = Words.sentence(error.message)
+                return
+            }
+            self.firstSetup = false
+            self.tour = false
+            switch self.returnTo {
+            case .card, .question:
+                self.options = [:]
+                self.mode = "clean_import"
+                try await self.showCard(client)
+            case .done, .stopped:
+                self.drives = try await client.call("drives")["drives"].array
+                self.safe = try await client.call("safe_to_format",
+                                                  ["scan_id": self.scan["scan_id"].string])
+                self.screen = self.returnTo
+            default:
+                await self.refresh()
+            }
+        }
+    }
+
+    func closeSettings() {
+        if firstSetup && setupStep == 2 {       // back to the drives
+            setupStep = 1
+            return
+        }
+        previewTask?.cancel()
+        if firstSetup {                         // a first setup, or the tour of it
+            showWelcome()
+        } else {
+            screen = returnTo
+            if screen == .noCard { watchForCard() }
+        }
+    }
+
+    // ---- the card ----------------------------------------------------------------
+
+    func lookForCard() async {
+        guard let client else { return }
+        if let folder = cardFolder {
+            await read(folder)
+            return
+        }
+        do {
+            let sources = ignoreCards ? [] : try await client.call("sources")["sources"].array
+            if let first = sources.first {
+                watcher?.cancel()
+                await read(first["root"].string)
+            } else {
+                await showHome(client)
+            }
+        } catch {
+            fail(error)
+        }
+    }
+
+    /// The screens that show a card at rest: what is on it, a question about it, what an
+    /// import did. A run, a reading and a stop that waits for the card are not among them.
+    private static let cardScreens: [Screen] = [.card, .question, .done]
+
+    /// While a card is on screen, ask the engine now and then whether it is still in,
+    /// and at once when the Mac says a drive went away.
+    private func watchTheCard() {
+        cardWatcher?.cancel()
+        cardWatcher = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 1_500_000_000)
+                guard let self, !Task.isCancelled else { return }
+                await self.leaveIfCardGone()
+            }
+        }
+        if unmounts == nil {
+            unmounts = NSWorkspace.shared.notificationCenter.addObserver(
+                forName: NSWorkspace.didUnmountNotification, object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor in await self?.leaveIfCardGone() }
+            }
+        }
+    }
+
+    /// A card that was pulled out takes the window back to the screen with no card: the
+    /// inbox. The engine says whether the card that was read is still in.
+    func leaveIfCardGone() async {
+        let shown = screen == .settings ? returnTo : screen
+        guard Self.cardScreens.contains(shown), !working, !learning, let client else { return }
+        let id = scan["scan_id"].string
+        guard !id.isEmpty,
+              let answer = try? await client.call("source_present", ["scan_id": id]),
+              !answer["present"].isNull, !answer["present"].bool else { return }
+        // The answer took a moment: only if the same card is still shown and nothing began.
+        guard scan["scan_id"].string == id, !working, !learning else { return }
+        if screen == .settings {
+            // The settings stay open; closing them leads to the inbox, counted now.
+            if Self.cardScreens.contains(returnTo) {
+                returnTo = .noCard
+                await loadOverview(client)
+            }
+            return
+        }
+        guard Self.cardScreens.contains(screen) else { return }
+        before = .null
+        await showHome(client)
+    }
+
+    private func watchForCard() {
+        watcher?.cancel()
+        watcher = Task { [weak self] in
+            var tick = 0
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 2_500_000_000)
+                guard let self, !Task.isCancelled, self.screen == .noCard,
+                      let client = self.client else { return }
+                if !self.ignoreCards,
+                   let sources = try? await client.call("sources")["sources"].array,
+                   let first = sources.first {
+                    guard self.screen == .noCard else { return }
+                    await self.read(first["root"].string)
+                    return
+                }
+                if let found = try? await client.call("drives")["drives"].array {
+                    self.drives = found
+                }
+                // Every ten seconds the inbox and the drives are counted again. A count
+                // that changed means files moved: the engine then finds where they went.
+                tick += 1
+                guard tick % 4 == 0, !self.working, !self.looking else { continue }
+                if let now = try? await client.call("overview", ["look": false]),
+                   self.screen == .noCard {
+                    if now["inbox"] != self.overview["inbox"]
+                        || now["videos_inbox"] != self.overview["videos_inbox"] {
+                        await self.loadOverview(client)
+                    } else {
+                        self.overview = now
+                    }
+                }
+            }
+        }
+    }
+
+    // ---- with no card: the inbox -------------------------------------------------------
+
+    /// Ask the engine what waits in the inbox and where the kept photos went. It first
+    /// looks for the photos that moved since the last time. It writes nothing on a drive.
+    private func loadOverview(_ client: EngineClient) async {
+        looking = true
+        if let got = try? await client.call("overview", ["look": true]) { overview = got }
+        looking = false
+    }
+
+    /// The screen with no card in: the inbox, the safe copies, and the wait for a card.
+    private func showHome(_ client: EngineClient) async {
+        homeNote = ""
+        homeNoteFolder = ""
+        await loadOverview(client)
+        screen = .noCard
+        watchForCard()
+    }
+
+    /// The window came back to the front, after a cull in another app: look again now.
+    func lookAgain() {
+        guard screen == .noCard, !working, !looking, let client else { return }
+        Task { await loadOverview(client) }
+    }
+
+    func backHome() {
+        request("back") { client in await self.showHome(client) }
+    }
+
+    /// "Clear the rest" is asked once more, with fresh numbers, before anything moves.
+    func askClear() {
+        request("clear") { client in
+            await self.loadOverview(client)
+            self.screen = .clear
+        }
+    }
+
+    /// Move what is left in To Cull to To delete. The engine does it, and erases nothing.
+    func clearRest() {
+        request("clear") { client in
+            let out = try await client.call("clear_rest")
+            await self.showHome(client)
+            self.homeNote = t("home.cleared", [
+                "n": out["moved"].int,
+                "folder": URL(fileURLWithPath: out["to"].string).lastPathComponent])
+        }
+    }
+
+    // ---- a new project folder ------------------------------------------------------
+
+    /// The settings say whether there are project folders at all.
+    var hasProjectFolders: Bool { settings["folders"]["project_folders"].bool }
+
+    /// "New project folder": the engine says what this month's folder would be called.
+    func askProject() {
+        request("project") { client in
+            self.projectWord = ""
+            self.projectMonth = ""
+            self.projectShown = try await client.call("project_folder")
+            self.projectMonth = self.projectShown["month"].string
+            self.screen = .project
+        }
+    }
+
+    /// The word or the month changed: ask the engine, a moment later, for the name.
+    func projectChanged() {
+        projectTask?.cancel()
+        projectTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 200_000_000)
+            guard let self, !Task.isCancelled, let client = self.client else { return }
+            if let answer = try? await client.call(
+                "project_folder", ["project": self.projectWord, "month": self.projectMonth]),
+               !Task.isCancelled {
+                self.projectShown = answer
+            }
+        }
+    }
+
+    /// Make the folder. The engine makes it empty and replaces nothing: a name that was
+    /// taken meanwhile comes back as the same screen, saying so.
+    func createProject() {
+        projectTask?.cancel()
+        request("create") { client in
+            let ask: [String: Any] = ["project": self.projectWord, "month": self.projectMonth]
+            do {
+                let made = try await client.call("project_folder", ask.merging(["create": true]) { $1 })
+                await self.showHome(client)
+                self.homeNote = t("home.project_made", ["folder": made["name"].string])
+                self.homeNoteFolder = made["name"].string
+            } catch let error as EngineError where error.code == "destination_exists" {
+                self.projectShown = try await client.call("project_folder", ask)
+            }
+        }
+    }
+
+    /// Open a folder of the working drive in Finder. The engine named it.
+    func openOnWorking(_ path: String) {
+        let root = overview["working"]["root"].string
+        guard !root.isEmpty else { return }
+        NSWorkspace.shared.open(URL(fileURLWithPath: root).appendingPathComponent(path))
+    }
+
+    func read(_ root: String) async {
+        guard let client else { return }
+        before = .null
+        screen = .reading
+        readDone = 0
+        readTotal = 0
+        note = ""
+        do {
+            scan = try await client.call("scan", ["root": root], onEvent: { [weak self] event in
+                Task { @MainActor in
+                    self?.readDone = event["done"].int
+                    self?.readTotal = event["total"].int
+                }
+            })
+            mode = "clean_import"
+            options = [:]
+            skipLearning = false
+            try await showCard(client)
+        } catch let error as EngineError where error.code == "source_gone" {
+            // Pulled out while it was being read. With no card, the inbox is the screen
+            // to be on; a card that is still in and cannot be read says why.
+            let still = ((try? await client.call("sources"))?["sources"].array ?? [])
+                .contains { $0["root"].string == root }
+            if still { fail(error) } else { await showHome(client) }
+        } catch {
+            fail(error)
+        }
+    }
+
+    /// Ask for the plan with everything answered so far.
+    private func makePlan(_ client: EngineClient) async throws {
+        var opts = options
+        opts["mode"] = mode
+        if skipLearning { opts["skip_learning"] = true }
+        plan = try await client.call("plan", ["scan_id": scan["scan_id"].string, "options": opts])
+    }
+
+    /// The first look at a card: what is new, or first the question about the drive.
+    private func showCard(_ client: EngineClient) async throws {
+        try await makePlan(client)
+        drives = try await client.call("drives")["drives"].array
+        safe = try await client.call("safe_to_format", ["scan_id": scan["scan_id"].string])
+        screen = need["type"].string == "learn_drive" ? .question : .card
+    }
+
+    // ---- reading the working drive once ----------------------------------------------
+
+    /// Let the engine read what is already on the working drive. It writes nothing there.
+    func learn() {
+        guard let client, !learning else { return }
+        learning = true
+        learningFolder = ""
+        readDone = 0
+        readTotal = 0
+        screen = .reading
+        Task {
+            do {
+                _ = try await client.call("learn", [:], onEvent: { event in
+                    Task { @MainActor in
+                        let folders = max(event["folders_total"].int, 1)
+                        let inner = event["total"].double > 0
+                            ? event["done"].double / event["total"].double : 0
+                        let part = event["step"].string == "metadata" ? 0.5 + inner / 2 : inner / 2
+                        self.readTotal = 1000
+                        self.readDone = Int((Double(event["folders_done"].int) + part)
+                                            / Double(folders) * 1000)
+                        self.learningFolder = event["folder"].string
+                    }
+                })
+                learning = false
+                try await showCard(client)
+            } catch {
+                learning = false
+                fail(error)
+            }
+        }
+    }
+
+    func skipLearn() {
+        skipLearning = true
+        request("skip") { client in try await self.showCard(client) }
+    }
+
+    // ---- questions ---------------------------------------------------------------
+
+    /// The first question the engine still has, or `.null`.
+    var need: JSONValue { plan["needs"][0] }
+
+    /// A run of this card that was cut short, if the engine says there is one.
+    var unfinishedRun: JSONValue {
+        plan["needs"].array.first { $0["type"].string == "unfinished_run" } ?? .null
+    }
+
+    func choose(_ mode: String) {
+        self.mode = mode
+        options = [:]
+        daysOpen = false
+        advance(mode)
+    }
+
+    func answerCulled(_ yes: Bool) {
+        options["already_culled"] = yes
+        advance(yes ? "yes" : "no")
+    }
+
+    /// "No, skip them" is kept: once the import runs, the engine records the older photos
+    /// as not kept, and this card is not asked about them again.
+    func answerOld(include: Bool) {
+        options["include_old"] = include
+        options["remember_skip"] = !include
+        advance(include ? "yes" : "no")
+    }
+
+    /// Ask the engine for the plan again with what was answered: it runs when nothing is open.
+    /// `tag` names the button that was clicked, so it can show that the click was heard.
+    func advance(_ tag: String = "") {
+        request(tag) { client in
+            try await self.makePlan(client)
+            if self.plan["ready"].bool {
+                await self.run()
+            } else {
+                self.busy = ""
+                self.screen = .question
+            }
+        }
+    }
+
+    func backToCard() {
+        before = .null
+        options = [:]
+        mode = "clean_import"
+        request("back") { client in try await self.showCard(client) }
+    }
+
+    // ---- the backup drive --------------------------------------------------------------
+
+    /// The backup drive of the settings in use, or `.null` when there is none.
+    var backupDrive: JSONValue {
+        drives.first { $0["role"].string == "backup" } ?? .null
+    }
+
+    /// The name people know the backup drive by.
+    var backupName: String { Words.driveName(backupDrive["name"].string) }
+
+    /// Look again at which drives are connected, quietly: the backup drive may be plugged
+    /// in while the screen that offers the copy of the card is open.
+    func refreshDrives() async {
+        guard let client, !working, screen == .done || screen == .card else { return }
+        if let found = try? await client.call("drives")["drives"].array, found != drives {
+            drives = found
+            if screen == .card,
+               let now = try? await client.call("safe_to_format", ["scan_id": scan["scan_id"].string]) {
+                safe = now
+            }
+        }
+    }
+
+    /// Some files of the card have no copy on the backup drive, not counting those whose
+    /// copy is on it while it is away. The engine counted both.
+    var lacksCardCopy: Bool {
+        safe["counts"]["no_second_copy"].int > safe["counts"]["backup_away"].int
+    }
+
+    /// The run on screen went, or goes, to the backup drive.
+    var toBackup: Bool { options["to"] as? String == "backup" }
+
+    /// For still pictures: the run on screen goes to this drive.
+    func copyTo(_ drive: String) { options["to"] = drive }
+
+    /// Copy the card as it is to the backup drive. It is a run of its own, which the
+    /// engine plans and checks like any other. After an import, the done screen keeps
+    /// what the import did and adds where the copy of the card is.
+    func copyCard() {
+        if screen == .done, !toBackup { before = result }
+        mode = "field_backup"
+        options = ["to": "backup"]
+        advance("card_copy")
+    }
+
+    // ---- running -----------------------------------------------------------------
+
+    private func run() async {
+        runIsOfPlan = true
+        await carryOut("run", ["plan_id": plan["plan_id"].string])
+    }
+
+    func resume(_ session: Int) {
+        busy = "resume"
+        runIsOfPlan = false
+        Task {
+            // Which drive that run writes to: the engine knows, the window names it.
+            if let client, let waiting = try? await client.call("unfinished")["unfinished"].array,
+               let run = waiting.first(where: { $0["id"].int == session }),
+               run["to"].string == "backup" {
+                mode = "field_backup"
+                options = ["to": "backup"]
+            }
+            await carryOut("resume", ["session": session])
+            busy = ""
+        }
+    }
+
+    private func carryOut(_ method: String, _ params: [String: Any]) async {
+        guard let client else { return }
+        progress = .null
+        screen = .running
+        do {
+            let outcome = try await client.call(method, params, started: { [weak self] id in
+                Task { @MainActor in self?.runRequest = id }
+            }, onEvent: { [weak self] event in
+                Task { @MainActor in
+                    if event["phase"].string != "finished" { self?.progress = event }
+                }
+            })
+            runRequest = nil
+            result = outcome
+            let state = outcome["state"].string
+            if state == "completed" || state == "completed_with_errors" {
+                // "Always": the card is copied to the backup drive right after, with no
+                // click. The engine said whether it is wanted and whether the drive is here.
+                // Not when the backup drive already holds the card.
+                safe = try await client.call("safe_to_format", ["scan_id": scan["scan_id"].string])
+                let copy = outcome["card_copy"]
+                if copy["wanted"].string == "always", copy["connected"].bool, lacksCardCopy,
+                   try await startCardCopy(client, after: outcome) {
+                    return
+                }
+                drives = try await client.call("drives")["drives"].array
+                screen = .done
+            } else {
+                screen = .stopped
+            }
+        } catch {
+            runRequest = nil
+            fail(error)
+        }
+    }
+
+    /// Plan the copy of the card to the backup drive and start it when nothing is in
+    /// the way. False when the engine has a question first: the done screen then offers
+    /// the copy, and a click shows the question.
+    private func startCardCopy(_ client: EngineClient, after outcome: JSONValue) async throws -> Bool {
+        let held = (mode: mode, options: options, plan: plan)
+        mode = "field_backup"
+        options = ["to": "backup"]
+        try await makePlan(client)
+        guard plan["ready"].bool else {
+            (mode, options, plan) = held
+            return false
+        }
+        before = outcome
+        await run()
+        return true
+    }
+
+    func cancel() {
+        if let id = runRequest { client?.cancel(id) }
+    }
+
+    func giveUp(_ session: Int) {
+        request("drop") { client in
+            _ = try await client.call("abandon", ["session": session])
+            await self.read(self.scan["source"]["root"].string)
+        }
+    }
+
+    // ---- after -------------------------------------------------------------------
+
+    /// Open one of the folders the run filled. The engine named it.
+    func open(_ folder: JSONValue) {
+        NSWorkspace.shared.open(URL(fileURLWithPath: folder["root"].string)
+            .appendingPathComponent(folder["path"].string))
+    }
+
+    /// What the run on screen is copying, by kind, as the plan it started from counted
+    /// it. Empty for a run that was picked up again: its plan is no longer here.
+    var runKinds: [(symbol: String, text: String)] {
+        guard runIsOfPlan else { return [] }
+        let s = plan["summary"]
+        let whole = mode == "field_backup"
+        let photos = whole ? s["photos"].int : s["photos_new"].int
+        let videos = whole ? s["videos"].int : s["videos_new"].int
+        var out: [(symbol: String, text: String)] = []
+        if photos > 0 { out.append(("photo", t("count.photos", ["n": photos]))) }
+        if videos > 0 { out.append(("video", t("count.videos", ["n": videos]))) }
+        return out
+    }
+
+    func ejectCard() {
+        let root = scan["source"]["root"].string
+        do {
+            try NSWorkspace.shared.unmountAndEjectDevice(at: URL(fileURLWithPath: root))
+            before = .null
+            homeNote = ""
+            screen = .noCard
+            watchForCard()
+            lookAgain()
+        } catch {
+            // A card that was already pulled out cannot be ejected, and needs no eject.
+            let reason = error.localizedDescription
+            Task {
+                await leaveIfCardGone()
+                if Self.cardScreens.contains(screen) { note = t("eject.failed", ["reason": reason]) }
+            }
+        }
+    }
+
+    func startOver() {
+        request("again") { _ in await self.refresh() }
+    }
+
+    // ---- small helpers -------------------------------------------------------------
+
+    private func request(_ tag: String = "",
+                         _ work: @escaping @MainActor (EngineClient) async throws -> Void) {
+        guard let client, !working else { return }
+        working = true
+        busy = tag
+        Task {
+            do { try await work(client) } catch { self.fail(error) }
+            self.working = false
+            self.busy = ""
+        }
+    }
+
+    private func fail(_ error: Error) {
+        message = (error as? EngineError)?.message ?? error.localizedDescription
+        screen = .failure
+    }
+
+    /// The drive the run on screen writes to: the working drive, or the backup drive.
+    var targetName: String {
+        toBackup && !backupDrive.isNull ? backupName : driveName
+    }
+
+    /// The name people know the working drive by.
+    var driveName: String {
+        // The name of the drive in the settings; a plain folder goes by its own name.
+        if let working = drives.first(where: { $0["role"].string == "working" }),
+           !working["name"].string.isEmpty {
+            return Words.driveName(working["name"].string)
+        }
+        let name = plan["dest_volume"]["name"].string
+        return Words.whole(name.isEmpty
+                           ? URL(fileURLWithPath: plan["dest_root"].string).lastPathComponent : name)
+    }
+}
+
+/// What the engine says as a code and a number, put into a sentence of the chosen
+/// language. When a code is new to this window, the engine's own sentence is shown.
+@MainActor
+enum Sentences {
+    /// One reason why the card is not safe to format yet.
+    /// `backup` is empty when no backup drive is chosen: the sentence then says so.
+    static func why(_ item: JSONValue, fallback: String, drive: String, backup: String) -> String {
+        var key = "why." + item["code"].string
+        if backup.isEmpty, L10n.shared.keys.contains(key + ".unset") { key += ".unset" }
+        guard L10n.shared.keys.contains(key) else { return Words.sentence(fallback) }
+        return t(key, ["n": item["count"].int, "drive": drive, "backup": backup])
+    }
+
+    /// Why a copy stopped before its end.
+    static func stop(_ result: JSONValue, drive: String) -> String {
+        let key = "stop." + result["reason_code"].string
+        guard L10n.shared.keys.contains(key) else { return Words.sentence(result["reason"].string) }
+        return t(key, ["drive": drive])
+    }
+
+    /// What is wrong with one setting, from the engine's code.
+    static func issue(_ item: JSONValue) -> String {
+        let key = "issue." + item["code"].string
+        return L10n.shared.keys.contains(key) ? t(key) : Words.sentence(item["message"].string)
+    }
+}
+
+extension JSONValue {
+    /// The value as JSONSerialization wants it, to send a part of an answer back.
+    var any: Any {
+        switch self {
+        case .null: return NSNull()
+        case .bool(let b): return b
+        case .number(let n): return n
+        case .string(let s): return s
+        case .array(let a): return a.map(\.any)
+        case .object(let o): return o.mapValues(\.any)
+        }
+    }
+}

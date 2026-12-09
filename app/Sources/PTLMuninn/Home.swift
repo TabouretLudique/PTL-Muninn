@@ -1,0 +1,360 @@
+import AppKit
+import SwiftUI
+
+/// The screens with no card in: the inbox on the working drive and "Clear the rest".
+/// Every number is the engine's (`overview`); the window counts nothing.
+
+/// What the engine counted, said as "6 photos and 14 videos". With neither, as files.
+func counted(photos: Int, videos: Int, files: Int = 0) -> String {
+    var parts: [String] = []
+    if photos > 0 { parts.append(t("count.photos", ["n": photos])) }
+    if videos > 0 { parts.append(t("count.videos", ["n": videos])) }
+    return parts.isEmpty ? t("count.files", ["n": files]) : listed(parts)
+}
+
+/// The name of a folder, from the path the engine gave: its last part, in one piece.
+private func folderName(_ folder: JSONValue) -> String {
+    Words.whole(URL(fileURLWithPath: folder["path"].string).lastPathComponent)
+}
+
+extension JSONValue {
+    /// One folder of the inbox, as the overview lists it: `to_cull`, `to_import`, `to_delete`.
+    func inboxFolder(_ key: String) -> JSONValue {
+        self["inbox"]["folders"].array.first { $0["key"].string == key } ?? .null
+    }
+}
+
+/// With no card in. A drive Muninn never imported to shows the plain wait for a card.
+struct HomeScreen: View {
+    @ObservedObject var model: AppModel
+
+    private var o: JSONValue { model.overview }
+
+    /// Nothing was imported yet, or the working drive is away: there is nothing to
+    /// show but the wait for a card.
+    private var bare: Bool {
+        guard o["working"]["connected"].bool else { return true }
+        let held = o["inbox"]["folders"].array.reduce(0) {
+            $0 + $1["photos"].int + $1["videos"].int + $1["others"].int
+        }
+        return held == 0 && o["videos_inbox"]["videos"].int == 0 && o["sorted"]["imports"].int == 0
+    }
+
+    var body: some View {
+        if bare { NoCardScreen(model: model) } else { inbox }
+    }
+
+    private func row(_ folder: JSONValue, symbol: String, strong: Bool = false) -> some View {
+        let photos = folder["photos"].int, videos = folder["videos"].int, others = folder["others"].int
+        // With the folder it is in, as the Videos Inbox row: "Photos Inbox / To Cull".
+        return FolderRow(symbol: symbol, path: folder["path"].string,
+                         count: photos + videos + others == 0 ? t("home.folder.empty")
+                             : counted(photos: photos, videos: videos, files: others),
+                         strong: strong) {
+            model.openOnWorking(folder["path"].string)
+        }
+    }
+
+    private var inbox: some View {
+        let cull = o.inboxFolder("to_cull"), pick = o.inboxFolder("to_import")
+        let bin = o.inboxFolder("to_delete")
+        let clips = o["videos_inbox"]
+        let toCull = cull["photos"].int, toImport = pick["photos"].int
+        let toOrganize = clips["videos"].int
+        let waits = toCull + toImport + toOrganize > 0
+        let drive = model.driveName
+        let photosInbox = Words.whole(URL(fileURLWithPath: o["inbox"]["path"].string).lastPathComponent)
+        let videosInbox = Words.whole(clips["path"].string.split(separator: "/").first.map(String.init) ?? "")
+        // The two things that wait for you, each with its number: photos to cull, videos
+        // to organize.
+        var titles: [String] = []
+        if toCull > 0 { titles.append(t("home.title.cull", ["n": toCull])) }
+        else if toImport > 0 {
+            titles.append(t("home.title.import", ["n": toImport, "folder": folderName(pick)]))
+        }
+        if toOrganize > 0 { titles.append(t("home.title.organize", ["n": toOrganize])) }
+        let photosOnly = toOrganize == 0
+        let dates = cull["from"].string.isEmpty || !photosOnly || toCull == 0 ? ""
+            : " · " + Words.days(cull["from"].string, cull["to"].string)
+        let homes = o["sorted"]["folders"].array
+        return Page(title: titles.isEmpty ? t("home.title.empty") : titles.joined(separator: "\n"),
+                    subtitle: !waits ? t("home.subtitle.empty", ["inbox": photosInbox, "drive": drive])
+                        : toOrganize > 0 && toCull + toImport > 0
+                            ? t("home.subtitle.both", ["inbox": photosInbox, "videos": videosInbox, "drive": drive])
+                        : t("home.subtitle", ["inbox": photosOnly ? photosInbox : videosInbox,
+                                              "drive": drive]) + dates,
+                    mark: AnyView(IconTile(symbol: waits ? "tray.full" : "tray", size: 64,
+                                           badge: waits ? nil : "checkmark"))) {
+            Fits {
+                VStack(alignment: .leading, spacing: 12) {
+                    VStack(spacing: 7) {
+                        row(cull, symbol: "photo.stack", strong: toCull > 0)
+                        row(pick, symbol: "star")
+                        row(bin, symbol: "trash")
+                    }
+                    // The clips that wait to be organized, in their own inbox.
+                    if !clips.isNull {
+                        FolderRow(symbol: "film.stack", path: clips["path"].string,
+                                  count: toOrganize + clips["photos"].int + clips["others"].int == 0
+                                      ? t("home.folder.empty")
+                                      : counted(photos: clips["photos"].int, videos: toOrganize,
+                                                files: clips["others"].int),
+                                  strong: toOrganize > 0 && toCull == 0) {
+                            model.openOnWorking(clips["path"].string)
+                        }
+                    }
+                    // What already left the inbox, and where it is now.
+                    if !homes.isEmpty {
+                        VStack(alignment: .leading, spacing: 7) {
+                            Caption(symbol: "checkmark.circle", text: t("home.kept"))
+                                .padding(.top, 2).padding(.bottom, 1)
+                            ForEach(Array(homes.prefix(2).enumerated()), id: \.offset) { _, home in
+                                FolderRow(symbol: "photo", path: home["path"].string,
+                                          count: t("count.photos", ["n": home["photos"].int])) {
+                                    model.openOnWorking(home["path"].string)
+                                }
+                            }
+                            if homes.count > 2 {
+                                Text(t("home.more_folders", ["n": homes.count - 2]))
+                                    .font(.system(size: 12.5)).foregroundStyle(Theme.muted)
+                            }
+                        }
+                    }
+                }
+                .padding(1)
+            }
+        } actions: {
+            actions(cull: cull, bin: bin, culled: o["sorted"]["kept"].int + toImport > 0)
+        }
+    }
+
+    /// `culled`: some photos already left To Cull. Before that, "Clear the rest" would
+    /// clear the whole import, so it is not offered.
+    private func actions(cull: JSONValue, bin: JSONValue, culled: Bool) -> some View {
+        let left = culled ? cull["photos"].int + cull["videos"].int + cull["others"].int : 0
+        return VStack(spacing: 14) {
+            if left > 0 || model.hasProjectFolders {
+                HStack(spacing: 10) {
+                    if left > 0 {
+                        ActionButton(model: model, title: t("home.clear"), tag: "clear",
+                                     symbol: "trash", quiet: true) {
+                            model.askClear()
+                        }
+                        .help(t("home.clear.help", ["from": folderName(cull), "to": folderName(bin)]))
+                    }
+                    if model.hasProjectFolders { NewProjectButton(model: model) }
+                }
+            }
+            HomeNote(model: model)
+            HStack(spacing: 8) {
+                CardGlyph(color: Theme.teal).frame(width: 12, height: 16).accessibilityHidden(true)
+                Text(t("home.card")).font(.system(size: 13)).foregroundStyle(Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .disabled(model.working)
+    }
+}
+
+/// "New project folder": a person asks for one. An import never makes one.
+struct NewProjectButton: View {
+    @ObservedObject var model: AppModel
+
+    var body: some View {
+        ActionButton(model: model, title: t("home.new_project"), tag: "project",
+                     symbol: "folder.badge.plus", quiet: true) {
+            model.askProject()
+        }
+        .help(t("home.new_project.help"))
+    }
+}
+
+/// What was just done from this screen, in one line. A folder that was made can be
+/// opened from it.
+struct HomeNote: View {
+    @ObservedObject var model: AppModel
+
+    var body: some View {
+        if !model.homeNote.isEmpty {
+            HStack(spacing: 7) {
+                Image(systemName: "checkmark.circle.fill").font(.system(size: 13))
+                    .foregroundStyle(Theme.green).accessibilityHidden(true)
+                Text(model.homeNote).font(.system(size: 13)).foregroundStyle(Theme.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                if !model.homeNoteFolder.isEmpty {
+                    Button { model.openOnWorking(model.homeNoteFolder) } label: {
+                        HStack(spacing: 4) {
+                            Text(t("common.open_finder"))
+                            Image(systemName: "arrow.up.forward.square").accessibilityHidden(true)
+                        }
+                        .font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.teal)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+}
+
+/// "New project folder": the word of the project, the month, and the folder the engine
+/// would make of them, with its two folders. The name is the engine's, as it is typed.
+struct ProjectScreen: View {
+    @ObservedObject var model: AppModel
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        let shown = model.projectShown
+        let name = shown["name"].string
+        let taken = shown["exists"].bool
+        let others = shown["existing"].strings.filter { $0 != name }
+        Page(title: t("project.title"),
+             subtitle: t("project.subtitle", ["drive": model.driveName]),
+             mark: AnyView(IconTile(symbol: "folder", badge: "plus"))) {
+            Fits {
+                VStack(spacing: 14) {
+                    HStack(spacing: 10) {
+                        TextField("", text: $model.projectWord,
+                                  prompt: Text(t("project.prompt")).foregroundStyle(Theme.borderStrong))
+                            .textFieldStyle(.plain)
+                            .font(.system(size: 20, weight: .medium))
+                            .focused($focused)
+                            .padding(.horizontal, 14).padding(.vertical, 12)
+                            .background(Theme.panel, in: RoundedRectangle(cornerRadius: 10))
+                            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.amber, lineWidth: 1.5))
+                            .onSubmit { if !taken { model.createProject() } }
+                            .onChange(of: model.projectWord) { _, _ in model.projectChanged() }
+                            .accessibilityLabel(t("project.prompt"))
+                        PickMenu(label: Words.month(model.projectMonth)) {
+                            ForEach(shown["months"].strings.reversed(), id: \.self) { month in
+                                Button(Words.month(month)) {
+                                    model.projectMonth = month
+                                    model.projectChanged()
+                                }
+                            }
+                        }
+                    }
+                    // The folder as it will be on the drive: its name, and what is in it.
+                    VStack(alignment: .leading, spacing: 9) {
+                        Caption(symbol: "externaldrive", text: t("project.caption", ["drive": model.driveName]))
+                        folder(name, level: 0, strong: true)
+                        ForEach(shown["subfolders"].strings, id: \.self) { path in
+                            folder(String(path.dropFirst(name.count + 1)), level: 1)
+                        }
+                    }
+                    .padding(.horizontal, 14).padding(.vertical, 12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Theme.panel, in: RoundedRectangle(cornerRadius: 12))
+                    .overlay(RoundedRectangle(cornerRadius: 12)
+                        .stroke(taken ? Theme.amber : Theme.border, lineWidth: taken ? 1.5 : 1))
+                    VStack(alignment: .leading, spacing: 9) {
+                        if taken {
+                            Fact(text: t("project.taken"), tone: Theme.amber)
+                        }
+                        if !others.isEmpty {
+                            Fact(text: t("project.others", [
+                                "month": Words.month(shown["month"].string),
+                                "folders": listed(others.map(Words.whole))]))
+                        }
+                        Fact(text: t("project.fact.empty"))
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .frame(maxWidth: 520)
+                .frame(maxWidth: .infinity)
+                .padding(1)
+            }
+            .onAppear { focused = true }
+        } actions: {
+            // The one that goes on is at the right.
+            ActionButton(model: model, title: t("common.back"), tag: "back", quiet: true) {
+                model.backHome()
+            }
+            ActionButton(model: model, title: t("project.create"), tag: "create",
+                         symbol: "folder.badge.plus") {
+                model.createProject()
+            }
+            .disabled(taken || name.isEmpty)
+            .opacity(taken ? 0.45 : 1)
+        }
+        .disabled(model.working)
+    }
+
+    private func folder(_ name: String, level: Int, strong: Bool = false) -> some View {
+        HStack(spacing: 9) {
+            Image(systemName: "folder").font(.system(size: strong ? 16 : 14))
+                .foregroundStyle(strong ? Theme.amber : Theme.teal).frame(width: 22)
+                .accessibilityHidden(true)
+            Text(name.replacingOccurrences(of: "/", with: " / "))
+                .font(.system(size: strong ? 15 : 13.5, weight: strong ? .bold : .medium,
+                              design: .monospaced))
+                .foregroundStyle(strong ? Theme.text : Theme.muted)
+                .lineLimit(1).truncationMode(.middle)
+        }
+        .padding(.leading, Double(level) * 26)
+    }
+}
+
+/// "Clear the rest", asked once more before anything moves: what leaves To Cull, where
+/// it goes, and that nothing is erased.
+struct ClearScreen: View {
+    @ObservedObject var model: AppModel
+
+    var body: some View {
+        let o = model.overview
+        let cull = o.inboxFolder("to_cull"), pick = o.inboxFolder("to_import")
+        let bin = o.inboxFolder("to_delete")
+        let what = counted(photos: cull["photos"].int, videos: cull["videos"].int,
+                           files: cull["others"].int)
+        let kept = o["sorted"]["kept"].int, picks = pick["photos"].int
+        Page(title: t("clear.title", ["what": what, "folder": folderName(bin)]),
+             subtitle: t("clear.subtitle", ["from": folderName(cull), "folder": folderName(bin)]),
+             // The move, drawn above the question: the folder it leaves, an arrow, the
+             // folder it goes to.
+             mark: AnyView(HStack(alignment: .top, spacing: 22) {
+                 end("photo.stack", folderName(cull), what)
+                 Image(systemName: "arrow.right").font(.system(size: 22, weight: .bold))
+                     .foregroundStyle(Theme.teal).frame(height: 64).accessibilityHidden(true)
+                 end("trash", folderName(bin), t("clear.kept_there"))
+             })) {
+            VStack(spacing: 18) {
+                VStack(alignment: .leading, spacing: 9) {
+                    if kept > 0 {
+                        Fact(text: t("clear.fact.kept", ["n": kept]), tone: Theme.green)
+                    } else if picks == 0 {
+                        Fact(text: t("clear.fact.none"), tone: Theme.amber)
+                    }
+                    if picks > 0 {
+                        Fact(text: t("clear.fact.to_import", ["n": picks, "folder": folderName(pick)]))
+                    }
+                    Fact(text: t("clear.fact.card"))
+                }
+            }
+            .frame(maxWidth: .infinity)
+        } actions: {
+            // The one that goes on is at the right.
+            ActionButton(model: model, title: t("common.back"), tag: "back", quiet: true) {
+                model.backHome()
+            }
+            ActionButton(model: model, title: t("clear.confirm", ["what": what]), tag: "clear",
+                         symbol: "trash") {
+                model.clearRest()
+            }
+        }
+        .disabled(model.working)
+    }
+
+    /// One end of the move: the folder's sign in a tile, its name, and one line.
+    private func end(_ symbol: String, _ name: String, _ note: String) -> some View {
+        VStack(spacing: 7) {
+            IconTile(symbol: symbol, size: 64)
+            VStack(spacing: 2) {
+                Text(name).font(.system(size: 15, weight: .bold))
+                Text(note).font(.system(size: 12.5)).foregroundStyle(Theme.muted)
+            }
+        }
+        .frame(minWidth: 150)
+        .accessibilityElement(children: .combine)
+    }
+}

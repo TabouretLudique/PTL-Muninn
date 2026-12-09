@@ -1,0 +1,23 @@
+[project]
+name = "ptl-muninn"
+version = "0.1.0"
+description = "PTL Muninn engine: verified memory card import and backup"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+muninn = "muninn.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["muninn*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

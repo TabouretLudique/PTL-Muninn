@@ -1,0 +1,110 @@
+# Possible later
+
+Options that were thought through and set aside. Nothing here is built, and
+nothing here is promised. Each entry says what it would give, what it would
+cost, and what Pierre said.
+
+## Back up the Photos Inbox too (2026-12-08)
+
+Today the backup to the archive drive takes only what left the inbox for its
+final folder. The home screen says so: "Photos Inbox, Is never backed up".
+
+**What it would give.** A second copy of every imported photo before the cull,
+so a card would be safe to format before culling. Today that needs the extra
+field backup drive.
+
+**What it would cost.** Two problems, both from the rule that a backup never
+erases:
+
+- Rejects pile up. The photos cleared from the inbox would stay on the archive
+  drive.
+- Duplicates. A kept photo moves to its final folder, the next backup copies
+  it there, and its inbox copy stays on the archive drive too.
+
+**How it could be built.** The copy on the archive drive follows the photo.
+Muninn knows each photo by its content, so when a photo leaves the inbox for a
+final folder, its archive copy is moved to the same place; when a photo is
+cleared, its archive copy is moved to a "To delete" folder on the archive
+drive. Moved, never erased. It would be a setting, off by default.
+
+**Pierre:** "document as a future possible option. i dont need it now at all."
+
+Since decision 34 there is no archive backup at all, and the card is copied
+whole to the backup drive before any cull. This option has no use any more.
+
+## The archive backup made by Muninn (taken out 2026-12-08)
+
+Muninn copied what was kept to an archive drive, brought the XMP files up to
+date there and replaced a photo that was saved again (decisions 30 to 33). It
+was removed by decision 34, which says why. The code is in the history under
+the tag `archive-backup-last`.
+
+**If it comes back**, it needs one more thing it never had: the copy on the
+archive drive has to follow a file that is moved on the working drive (a
+rename on the archive drive, never an erase). Without that the archive drive
+keeps every file at the place it had on the day of its backup.
+
+## Counting a drive filled by another tool as the second copy (2026-12-08)
+
+Muninn would copy nothing to that drive. It would look there for each imported
+file at the same folder and name as on the working drive, read it, compare it
+with the checksum of the import, and count it as the second copy for "Safe to
+format". The engine had it (`verify_second_copies`, tag `archive-backup-last`).
+
+**Why it is out.** It only works while Muninn knows where every file is on the
+working drive, which is the following of moved files that decision 34 ended.
+Pierre also found it hard to say what it checks.
+
+## A "To delete" folder for videos (2026-12-08)
+
+Thought of when a clip thrown away by hand kept its card "not safe". Decision
+34 removed the problem: what is deleted on the working drive after the import
+no longer changes the answer. **Pierre:** "no - especially if we drop archive
+idea".
+
+## Asking for the project while a card is imported (taken out 2026-12-08)
+
+A clean import asked for the project of a new month, and which folder to use
+when a month had two, so that clips could go straight into the month's folder.
+Decision 35 took it out: clips wait in the Videos Inbox and project folders
+are made on request. The last version with the questions is the commit before
+decision 35 (the tag `archive-backup-last` has them too).
+
+## A project folder made by itself each new month (2026-12-08)
+
+Pierre's first words for the project folder row were "Created monthly fresh or
+on request". Only "on request" was built: he then chose "keeping it as a user
+action". Making one by itself would need a moment to do it (the first import
+of a month, or the first time the window opens that month) and a name with no
+project word in it. To think about again if the button turns out to be one
+click too many.
+
+## Other ways to make the download (2026-12-09)
+
+Set aside when the download was made (decision 37):
+
+- **PyInstaller or py2app.** One more tool between the code and the app, with
+  its own way of starting Python. The engine as plain files, started as in
+  every other build, is easier to trust and to check.
+- **The Python.framework of python.org.** Already made for Apple Silicon and
+  Intel, but meant to be installed in `/Library`; moving it into an app means
+  rewriting its links. python-build-standalone is made to be moved.
+- **dmgbuild** writes the window of a disk image without Finder. It is a Python
+  package from PyPI, and running it from the build was refused when the
+  download was made. Finder does the same through AppleScript.
+- **Only Apple Silicon.** Half the size of the code, so a smaller download.
+  To do once Intel Macs are no longer worth it: macOS 26 is the last for them.
+
+## Updates from inside the app (2026-12-09)
+
+Today a new version is a new download. Sparkle (the usual updater of Mac apps
+outside the App Store) would let the app offer it. It needs a feed of versions
+on a website and a key to sign each update. Not asked for yet.
+
+## ExifTool without the Perl of macOS (2026-12-09)
+
+ExifTool runs with `/usr/bin/perl`. Apple said in 2019 that scripting languages
+would not stay in macOS forever; Python 2 went in macOS 12.3, Perl is still
+there in macOS 27. If it goes, the app would carry a Perl of its own, or read
+dates and ratings another way. Until then nothing to do: without ExifTool
+the engine still works, with the files' own dates, and says so.

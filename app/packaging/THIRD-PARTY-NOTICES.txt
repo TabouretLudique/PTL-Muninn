@@ -1,0 +1,54 @@
+PTL Muninn: software included in the app
+=========================================
+
+PTL Muninn is free software under the GNU General Public License v3.0. Its
+source code is at https://github.com/commandantp/PTL-Muninn.
+
+The downloadable PTL Muninn carries two programs made by others, so that
+nothing has to be installed. Neither is modified: some parts of Python that the
+engine never uses are only left out.
+
+1. Python
+---------
+
+Python 3.14, as built by the python-build-standalone project
+(https://github.com/astral-sh/python-build-standalone). It runs the engine of
+PTL Muninn. Parts of it that the engine never uses (the Tk windows, IDLE, pip,
+the demos, the files used to build extensions) are left out.
+
+Python is under the Python Software Foundation License Version 2. Its full
+license text is inside the app, at:
+
+    PTL Muninn.app/Contents/Resources/python/lib/python3.14/LICENSE.txt
+
+and at https://docs.python.org/3/license.html, which also lists the licenses
+of the software incorporated into Python.
+
+This build of Python includes these libraries, each under its own license:
+
+- OpenSSL: Apache License 2.0 (https://www.openssl.org/source/license.html)
+- SQLite: public domain (https://sqlite.org/copyright.html)
+- libffi: MIT License (https://github.com/libffi/libffi/blob/master/LICENSE)
+- XZ Utils (liblzma): BSD Zero Clause License (https://tukaani.org/xz/)
+- zlib: zlib License (https://zlib.net/zlib_license.html)
+- bzip2: bzip2 License (https://sourceware.org/bzip2/)
+- Zstandard: BSD License (https://github.com/facebook/zstd/blob/dev/LICENSE)
+- mpdecimal: BSD 2-Clause License (https://www.bytereef.org/mpdecimal/)
+- Expat: MIT License (https://libexpat.github.io/)
+
+2. ExifTool
+-----------
+
+ExifTool by Phil Harvey (https://exiftool.org). PTL Muninn uses it to read the
+date, the rating and the labels of photos and clips. It only ever reads.
+
+    Copyright 2003-2026, Phil Harvey
+
+    This is free software; you can redistribute it and/or modify it under the
+    same terms as Perl itself (either the Perl Artistic License or GPL).
+
+ExifTool's own README, with this notice, is inside the app, at:
+
+    PTL Muninn.app/Contents/Resources/exiftool/README
+
+ExifTool runs with the Perl that comes with macOS.

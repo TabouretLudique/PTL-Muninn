@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+.pytest_cache/
+dist/
+build/
+
+# Swift
+.build/
+.swiftpm/
+*.xcodeproj/xcuserdata/
+DerivedData/
+
+# macOS
+.DS_Store
+
+# Never commit photos, clips, ledgers or receipts
+*.ARW
+*.RW2
+*.CR3
+*.NEF
+*.MP4
+*.MOV
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+receipts/
+
+# Dry-run listings name real files: kept on this computer only
+dry-runs/
+
+# Icon: only the final direction (E) is kept in the repository
+branding/muninn-icon/*
+!branding/muninn-icon/E-rune-in-a-glowing-card/
+
+# Personal working notes: kept on the maintainer's computer only
+docs/SESSION_LOG.md
+CLAUDE.local.md

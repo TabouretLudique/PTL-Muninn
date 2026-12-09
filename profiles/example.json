@@ -1,0 +1,18 @@
+{
+  "profile_name": "Example",
+  "profile_note": "A different layout, to show what can change. Start from it to make your own.",
+  "working_drive": { "name": "MY SSD" },
+  "backup_drive": { "name": "MY BACKUP" },
+  "import": { "backup_card": "always" },
+  "folders": {
+    "month_folder": "{yyyy}-{mm} {project}",
+    "inbox": "Inbox",
+    "to_cull": "Unsorted",
+    "videos_inbox": "Footage Inbox",
+    "to_organize": "Unsorted",
+    "project_videos": "Footage",
+    "day_folder": "{yyyymmdd}"
+  },
+  "names": { "photo": "{yyyy}-{mm}-{dd}_{current_filename}", "video": "{yyyymmdd}-{current_filename}", "rename_videos": false },
+  "video_cameras": { "mode": "per_camera" }
+}

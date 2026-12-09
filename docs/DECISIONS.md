@@ -1,0 +1,641 @@
+# Decisions
+
+Important decisions only, newest last. Each says what was decided and why, so
+it can be questioned later without digging. Add one when a choice would be
+expensive to rediscover; do not log small things here.
+
+## 1. SwiftUI window + Python engine, joined by a documented protocol (2026-12-06)
+
+Pierre's call. The engine is plain Python so the import logic can run on any
+system and be tested without a window. The window is native so it feels like a
+Mac app. They only meet in [PROTOCOL.md](PROTOCOL.md).
+
+## 2. The engine uses only the Python standard library (2026-12-06)
+
+SHA-256, SQLite, JSON and file handling are all in the standard library. No
+package to install, update or audit, and nothing that only exists for one
+system. ExifTool is the one outside program, and the engine degrades without it.
+
+## 3. A personal setup is a profile, never code (2026-12-06)
+
+Must-have 1. Drive names, folder names, naming patterns and rules live in
+`profiles/*.json`. The defaults in the code name no drive. Tests fail if the
+core mentions a drive name, a person or a Mac path, and a second profile is
+run through the same engine to prove the point.
+
+## 4. "Already imported" is decided by content, and only while the copy is there (2026-12-06)
+
+Must-have 3. Name, size and date are never enough: cards get reformatted and
+counters restart. A file counts as imported only when its content fingerprint
+matches the ledger and its copy is on the working drive now.
+
+- Same camera, same instant, different content is status `changed` and is copied.
+- A file whose copy has vanished is `lost_track`, shown apart, never "imported".
+- The fingerprint is the size plus three 64 KB samples. For camera files that
+  is as good as the whole file, and it keeps a returning 64 GB card instant.
+  `import.confirm_known: "full"` reads every known file in full before skipping
+  it, for anyone who wants that.
+- A file already sitting under the planned name is only taken as the copy
+  after both are read in full; otherwise the card's file is copied next to it.
+
+## 5. Older photos never seen are a question, not a silent skip (2026-12-06)
+
+A photo older than the last import that the ledger has never met may be an old
+leftover or may come from the other card slot. The plan asks
+(`import.old_photos: "ask"`). Left out, such photos still keep "Safe to format"
+off until you say you do not need them.
+
+Changed on 2026-12-07, see decision 16: "older" is now measured against this
+card's own photos, not against the last import.
+
+## 6. Checksums compare the card with what the destination drive gives back (2026-12-06)
+
+Must-have 5. The copy is flushed to the drive (F_FULLFSYNC on macOS), then read
+back from the destination around the file cache, and its SHA-256 is compared
+with the bytes read from the card. Comparing against what was sent would prove
+nothing. A file only gets its final name after that check.
+
+## 7. Every step of a run is journaled (2026-12-06)
+
+Must-haves 2 and 4. One rule covers a pulled card, a pulled drive, a full
+drive, a crash and a power cut: nothing is "done" until the journal says so,
+and every unfinished step can be redone safely. Temporary files carry the run
+and file number so a leftover is always recognised as ours. A final name is
+never replaced; a stranger under that name makes ours take `-2`.
+
+## 8. "Safe to format" must be proven at the moment of asking (2026-12-06)
+
+Must-have 6. It needs a checked copy on the working drive and a checked copy on
+a second drive, both seen on connected drives now.
+
+What does **not** count: a copy nobody read back; a copy on the same drive
+(a field backup next to the working copy, a "backup" folder); a copy on a drive
+that is not connected (unless `safe_to_format.trust_recorded_days` is set); a
+cloud copy (not checkable yet); a card with a file that could not be read; a
+card with a file of a kind Muninn does not know; an empty scan.
+
+Sidecars (`.xmp`) are checked when copied but are not part of this test,
+because Lightroom rewrites them and a changed sidecar must not block a card.
+
+## 9. Muninn never writes into the Lightroom folder and never erases (2026-12-06)
+
+Photos go to `Photos Inbox`; Lightroom's Move fills `Photos/RAW`. Muninn may
+create that folder empty for a new month. "Keep the rest" moves leftovers to
+`To delete`; emptying it is yours.
+
+## 10. A cut short run must be settled before a new plan (2026-12-06)
+
+A new plan on top of half-finished files could double them. The plan returns
+`unfinished_run` until the run is continued (`resume`) or given up (`abandon`,
+which removes the hidden half files and keeps what was fully checked).
+
+## 11. Unknown files on a card are named, never ignored (2026-12-06)
+
+A file that is not a photo, clip, sidecar or known camera housekeeping (an
+unknown extension in `DCIM`, a recovery file in a clip folder, a large stray
+file) is listed and blocks "Safe to format" until you decide. A new camera
+format must not be wiped unnoticed.
+
+## 12. Dates are the camera's wall clock (2026-12-06)
+
+Capture times are kept as the camera wrote them, never shifted to the
+computer's zone. A Sony clip takes its time from the `M01.XML` note (local time
+with zone), since the clip itself only holds UTC. A file with no date uses its
+file time on this computer's clock and says so.
+
+## 13. A copy is found from where its drive is now (2026-12-06)
+
+A copy is recorded with its drive's ID, the folder it sits in, and where that
+folder is inside the drive (`root_rel`). Asking "is this copy there right now"
+starts from where the drive is mounted today, so a working folder or a backup
+folder inside a drive counts like the drive itself, and a drive that comes back
+under another mount name is still found. The ledger's schema number went to 2;
+an older ledger gets the new column when it is opened, nothing else changes.
+
+## 14. What the window shows is the engine's, down to the sentence (2026-12-06)
+
+"Safe copies, N of 2" is `safe_to_format.copies`, the reasons under it are
+`reasons`, the line after "Check the second copy now" is the `message` of
+`verify_second_copies`. The window only formats dates and sizes. (Since
+2026-12-07 the window words these itself from the engine's codes and counts,
+see decision 17. The facts are still only the engine's.) A second
+interface (Windows, a web page) then says the same things without copying any
+rule. The window is checked without a person through its snapshot and trial
+modes (see ARCHITECTURE.md), and a trial refuses real drives unless one is
+named on purpose.
+
+## 15. The working drive is read once before the first clean import (2026-12-06)
+
+An empty ledger knows nothing, so every photo on a card would look new, also
+the ones filed by hand long ago. A clean import plan therefore first asks to
+read the month folders and the inbox of the working drive that hold photos
+Muninn never read (`learn_drive`). Reading records each file by a sample of its
+content and writes nothing to the drive. It can be skipped for one card, or
+turned off with `import.learn_working_drive: "never"`. A copy known this way is
+"already imported" for the plan but is **not** a checked copy: it does not
+count for Safe to format until both files were read in full (`confirm_copies`).
+
+## 16. "Earlier shots" are measured against this card only (2026-12-07)
+
+The first rule called a photo "older" when the ledger had never met it and it
+was taken before the newest photo of that camera known anywhere. On Pierre's
+drive, exports of one evening carried the camera and time of their photo, and
+turned 300 photos never brought in into "older". The rule now is: a card file
+is `old` only when the ledger never met it **and** it was taken before the
+newest photo of this same card and camera that is already handled. So a card
+never brought in is all new whatever its dates, and only what was passed over
+on days already brought in is asked about. The question carries one row per
+day and camera (`on_card`, `already`, `older`) and how many files of the
+working drive it was compared with, so the screen can show what the answer is
+based on. The comparison is by content: a renamed file is still recognised.
+
+## 17. The window's words live in one file, and the engine sends codes (2026-12-07)
+
+Seven languages are planned. Every sentence of the window is in
+`app/Resources/Localizable.xcstrings` (Apple's String Catalog format, read by
+the app itself at start, so the language changes without a restart and a
+missing sentence falls back to English). Where the engine used to send only a
+sentence, it now sends a code and the numbers next to it: `why` for Safe to
+format, `reason_code` for a run that stopped, `issues` for the settings,
+`problem_code` for a drive. The window builds the sentence from those, and
+shows the engine's English sentence when it meets a code it does not know, so
+a reason is never dropped. This costs the rule of decision 14 its last clause
+(the sentence is no longer the engine's) and keeps its point: no fact is
+decided in the window. Sentences about copies, deletion and formatting carry a
+note starting with CRITICAL for the translator, and `app/check_strings.py`
+stops the build when a translation loses a number or a drive name. A language
+is offered only once nine tenths of the sentences exist in it.
+
+## 18. No photo catalog in version 1 (2026-12-07)
+
+Pierre's decision. Muninn works only from files that are physically on
+connected drives. It does not read a Lightroom catalog, nor one of Capture
+One, ON1, DxO or LightCraft, and the setup screen offers no such choice. The
+reason is trust: a catalog can list a photo whose file is gone, and a photo
+on an unplugged drive is not a copy Muninn can check. A catalog may come back
+later as a read-only hint (a duplicate that sits on an unplugged drive, an
+Inbox not yet imported). It will never be counted as a copy. The `library`
+section stays in the settings file, unused, so that such a hint has a place
+later without another change of format.
+
+## 19. One setup screen, no list of configurations (2026-12-07)
+
+Pierre's decision, after seeing a first version that offered "Pierre's
+personal config", "Example" and "Make your own". A new person does not need to
+know his drive names, and a choice between layouts is one question too many
+before the first card. So the first start shows a single screen, "Choose your
+configuration", where the drives are the only thing to choose and everything
+else is already filled in with Pierre's layout. For that the engine's defaults
+are his layout without his drives (clips of action cameras go apart, as in his
+profile), and a test fails if the defaults and `profiles/ptl.json` stop filing
+a card the same way. Profiles stay for the command line and for trials, and
+his own setup is still a profile, not code (decision 3).
+
+## 20. A month folder is named after a project, and the project may be empty (2026-12-07)
+
+Pierre's review. The word asked for a new month was called a place; "project"
+speaks to more people, and some want no word at all. So the pattern holds
+`{project}`, the answer may be empty (the folder is then the date alone, with
+what joined the word dropped), and a pattern without `{project}` asks nothing.
+A settings file that still says `{place}` is read as `{project}`, so nothing
+saved before breaks. Folders already on a drive are recognised with or without
+a project.
+
+## 21. Videos: one folder per camera inside each day, and renaming never doubles a date (2026-12-07)
+
+Pierre's review: "Each camera name gets a subfolder, and the video file gets
+added yymmdd-current file name." `video_cameras.mode` is `per_camera` by
+default and in his profile; the two other modes stay as choices in the tree.
+(Later that day he asked for two choices only: one folder per camera, or no
+camera folders. The engine still reads `action_apart`, which the tests are
+written with and his own saved settings held; the menu lists it only while the
+settings say it.)
+Renaming is skipped when the name already starts with a date (eight digits and
+a dash or an underscore) or already carries what the pattern of the settings
+writes around the name for that day. A pattern that is only `{current_filename}` is how a
+person says "do not rename". This replaces the note in decision 19 that action
+cameras alone go apart.
+
+## 22. The extra field backup is a run of its own (2026-12-07)
+
+The settings can name a second drive for field backups. Copying to it is
+asked for after the first backup, and is planned, journaled, checked and
+resumed as its own run, not a second destination inside one run: a failure of
+one drive never puts the other copy in doubt. The engine refuses a drive that
+is the working drive or on the same disk. It counts as the second copy under
+the usual rule and under "any second drive", like the archive drive (Pierre,
+2026-12-07), and not under "archive only". It must be connected when asked,
+like every copy.
+
+## 23. A first setup is two screens (2026-12-07)
+
+Pierre's review of decision 19's single screen: the drives first, then "File
+and folder structure". Only the working drive is needed to go on. The Safe to
+format rule and the language are not asked on a first start; they are in the
+settings, with sensible defaults.
+
+## 24. A skipped older photo is remembered, and the panel names it (2026-12-07)
+
+"No, skip them" on the older photos question records those files as not kept
+when the run starts, so the card does not ask again. Only a run records it: a
+plan is a dry run, and a field backup takes the whole card anyway. A file not
+kept never held "Safe to format" back (decision 8), so a card can now be safe
+to format while the skipped photos have no copy at all. That is what Pierre
+asked for, and it is said twice in plain words: under the question before he
+answers, and on the "Safe to format" panel with the count.
+
+## 25. Two questions, kept apart (2026-12-07)
+
+"Import the older photos too?" is about which files come in. "Already culled
+this card?" is about which inbox folder the new photos go to. They stay two
+screens with two answers each. Muninn finds by itself that a card was partly
+imported; the person is not asked to say so. This is how Pierre's word
+"Partially" on the Option B board was read, and he confirmed it on 2026-12-07
+("yes muninn seems to find that by itself"): there is no third answer. The numbers both screens show
+(photos and videos apart, files coming in) are in the plan's summary, because
+the shape of the questions is pinned by the guarantee tests.
+
+## 26. The done screen shows what was counted, not what was planned (2026-12-07)
+
+The folders of a finished run are counted from the files that were copied,
+checked and named (`run.folders`): a file that failed is in no row, and a run
+cut short shows only what is there. The drives under "Safe copies" are counted
+with the same tests as the verdict (`safe_to_format.places`): a copy counts
+only where the verdict would count it (read back, matching the card, on a
+drive that can be seen now); a backup folder on the working drive's own disk
+fills no second drive; a drive the rule does not accept is not drawn. A picture is easier to believe than a
+sentence, so it is held to the same proof. Tests: `tests/test_done_facts.py`.
+
+## 27. Marked photos go straight into To Import (2026-12-07)
+
+When Pierre says a card is already culled, its marked photos go directly into
+`To Import`, with no month folder inside it. He asked for it: "We put
+everything directly in to import by default." Until now they were filed by
+month there, which also made an import of a new month ask for its project
+before any video needed the month folder. The old layout is still there for a
+setup that wants it (`import.picks_by_month`), off by default. Test:
+`tests/test_plan.py`.
+
+## 28. The name of a field backup folder is a setting (2026-12-07)
+
+A field backup made a folder named with the day of the backup and the card's
+name, and nothing said so or let it be changed. It is now the pattern
+`folders.card_backup_folder`, `{yyyy}-{mm}-{dd} {card_name}` unless changed,
+typed in the tree like the other folders. The date in it is the day of the
+backup, not of the photos: a card holds many days. A name already taken still
+gets ` (2)`. Tests: `tests/test_field_backup.py`.
+
+## 29. A screen is one centered block, its buttons under its content (2026-12-07)
+
+When the window grew to 720 by 820, the content stayed at the top and the
+buttons at the bottom, with an empty band between them and "Back" and
+"Continue" at the two edges. Pierre: "dont make users looks for buttons all
+around the screen", "center both and leave contnue to the right to show
+progress". So a screen is laid out as one block a little above the middle,
+the buttons right under the content, centered as a pair, the one that goes on
+at the right. A bigger window adds room around the block, never inside it.
+The settings form, which is long and scrolls, keeps Back and Save at the two
+edges.
+
+## 30. Muninn makes the archive backup itself, of what was kept (2026-12-07)
+
+Pierre backs up "after culls and when memory card is not in anymore", and
+asked how he would know "what is checked and backed up or not". Calling his
+own backup script could not answer that: only a copy Muninn made, read back
+and compared can be called checked. So the backup to the archive drive is a
+run of the engine, like an import.
+
+- **What it takes.** Every file Muninn imported, from any import, that sits in
+  a month folder of the working drive now and has no checked copy on the
+  archive drive. Videos go as soon as they are imported. A photo still in the
+  inbox (To Cull, To Import) is not sent: it waits until it is kept or cleared.
+  Card backups and files Muninn did not import are not part of it.
+- **Where it goes.** The same place on the archive drive as on the working
+  drive.
+- **Never replaced, never erased.** A file already there under that name is
+  read and compared: identical, it counts and nothing is copied; different,
+  the new copy takes another name (`-2`). A photo moved after its backup is
+  not copied a second time. Decision 31 makes one exception, for XMP files.
+- **What counts.** A copy counts only once it was read back from the archive
+  drive and compared. While the archive drive is away the window shows what
+  was recorded and says the drive is not connected. A photo or clip whose
+  content changed on the working drive since its import is backed up as it is,
+  counted apart, and does not make its card safe to format. Decision 32 says
+  what happens when it changes after its backup.
+- **"Clear the rest"** moves what is left in To Cull to To delete and erases
+  nothing. The window asks once more before it, and offers it only once photos
+  have left To Cull.
+
+Tests: `tests/test_archive_backup.py`.
+
+## 31. XMP files are backed up, and a changed one replaces the older one (2026-12-08)
+
+A photo app writes an `.xmp` file next to a raw photo at the first rating or
+edit, and writes it again at each change. The backup of decision 30 only knew
+the files read from the card, so it sent an XMP file once at most and never
+again. Asked whether the ones that changed after the import should be backed
+up, Pierre: "yes we need the updated ones."
+
+- **What it takes.** A file ending in `.xmp`, `.acr`, `.dop` or `.pp3` that
+  stands in the same folder as a photo or clip Muninn imported, in a month
+  folder, and carries its name (`A7V08750.xmp` or `A7V08750.ARW.xmp`). The
+  window calls them "XMP files". An XMP file next to a photo Muninn did not
+  import is not taken, and nothing is taken from the inbox.
+- **How a change is seen.** At each look (the home screen, the plan of a
+  backup) the engine lists those folders and compares each XMP file's size and
+  time with what it noted. A new or changed one is read in full and noted as it
+  is now; the note of its older content stops counting. An unchanged one is not
+  read again. One written again between the look and the copy is not counted
+  until the next look.
+- **What counts.** An XMP file is backed up only when the archive drive holds
+  that same content under that same file name. The same bytes under another
+  name are another photo's.
+- **One exception to "never replaced".** On the archive drive, a changed XMP
+  file takes the place of the older one under the same name, because a photo
+  app only reads the XMP file that carries the photo's name: a `-2` file would
+  never be read. The new one is written beside it under a hidden name, read
+  back and compared, then moved over it in one step, so a cut at any moment
+  leaves one whole XMP file. A photo or a clip is still never replaced.
+- **Never over a more recent one.** When the XMP file on the archive drive is
+  another one and the more recent of the two (by more than two seconds, which
+  covers drives that keep times to the second or to two), it is left as it is.
+  The home screen says how many there are. It is the rule of Pierre's own
+  backup script: new and changed files are copied, nothing is erased on the
+  backup, a file more recent on the backup is left alone.
+- **"Safe to format" does not change.** It looks at a card's photos, clips and
+  unknown files, never at the small files next to them.
+- **Not built, on purpose.** Backing up everything in the month folders,
+  whether Muninn imported it or not. Pierre: "it would duplicate freefilesync
+  role and our backup.py script". The backup stays what Muninn imported.
+
+Known limits. A photo whose own file was saved again by an editor was not sent
+again when this was written: decision 32 changed that. A photo moved or renamed
+after its backup keeps its copy where it was
+on the archive drive, and its XMP file, once changed, is copied to the new
+place. "More recent" is judged by the files' times, so a drive with a wrong
+clock can mislead it; the older file is then kept, never lost.
+
+Tests: `tests/test_xmp_backup.py`.
+
+## 32. A photo saved again replaces its older version on the archive drive (2026-12-08)
+
+Some editors write into the photo itself: a JPEG saved again, a DNG whose
+edits are written into the file. Until now such a photo was not sent again.
+Asked, Pierre: "ah danggit... yes...", then, on keeping both versions on the
+archive drive: "We do want to update to the newer versions not just add a new
+file. so update with the newer file."
+
+- **How it is seen.** At each look the engine compares the size and the time of
+  every kept file (in a month folder, imported by Muninn) with what it noted
+  at the last look. One that differs is read in full. Same content: only the
+  time is noted. Other content: it is entered as a file of its own, with the
+  camera and the moment of the shot, and the line of the older content becomes
+  `replaced`. A kept file that did not change is never read again; the first
+  look after an import trusts the size and the time the copy kept from the card.
+- **It replaces, when it is proven.** On the archive drive the new version
+  takes the place of the older one only when the file under that name is
+  proven to be that older version: the ledger has a checked copy Muninn put
+  there, of content that sat at that very place on the working drive, and the
+  file is read and still has that checksum. Then it is the same replacement as
+  for an XMP file: hidden name, read back, compared, one move.
+- **Never over a more recent one**, by the same rule as decision 31.
+- **Anything else is left alone.** A file Muninn did not put there, a file
+  another tool changed on the archive drive, another photo that took the name
+  in a renaming: none is replaced. The copy takes the next free name (`-2`),
+  as before.
+- **A save that failed.** An empty file is never taken for a newer version, so
+  it is not sent over a good backup.
+- **The card.** It does not offer that photo as new: it was imported and
+  kept. Whether it is still safe to format was first answered "no", then
+  changed the same day: see decision 33.
+
+Known limits. Muninn cannot tell a good save from a damaged one that is not
+empty: a file an editor wrote wrongly, with a new time, replaces the backup of
+the older version. A file damaged in silence (same size, same time) is not
+seen as changed, so it is never sent over a good backup. Once the older
+version is replaced it is on no drive of Muninn's any more: an editor that
+keeps the original (Lightroom with XMP files) is not affected. A photo moved
+and then saved again, before any look in between, is no longer recognised and
+shows as missing.
+
+Tests: `tests/test_saved_again.py`.
+
+## 33. A card stays safe to format after its photo was saved again (2026-12-08)
+
+Decision 32 first said such a card was not safe to format, because the drives
+no longer hold what the card holds. Pierre: "can we keep it as safe to format
+since we already imported and backed up files? updating changes done during
+work later shouldn't change that initial backup and archive backup that it is
+safe for formatting."
+
+- **The rule.** A kept photo that was saved again is still that photo. For
+  "Safe to format", a checked copy of the version it became counts like a copy
+  of what the card holds: on the working drive, and as the second copy. The
+  older version still whole on the archive drive counts as the second copy
+  too, until the next backup replaces it.
+- **What does not change.** Two drives, each copy read back and compared, and
+  seen right now. A newer version with no second copy, a newer version gone
+  from the working drive, a backup that was erased or cut: the card is not
+  safe, with the usual reason.
+- **How a version is known.** The ledger notes, when it reads a file that was
+  saved again, which file it was before (table `versions`). A file that
+  changed with no sign of a save (same size, same time) is not a version: it
+  may be damage, it is counted under `changed`, and it does not make its card
+  safe.
+- **A newer version that was cleared** is a photo not kept.
+
+What this gives up, said to Pierre before he chose: once the card is formatted
+and the backup holds the newer version, the photo as the camera wrote it is
+nowhere. If an editor wrote a damaged file with a new time, that is the
+version on both drives.
+
+Tests: `tests/test_saved_again.py`, the part on the card.
+
+## 34. Muninn stops at the card: a backup drive, and no archive (2026-12-08)
+
+Decisions 30 to 33 made Muninn copy what was kept to the archive drive, follow
+the XMP files, and replace a photo that was saved again. Two days later Pierre
+took it out: "i think that archive backup makes things too complex", "For my
+own archive stuff i just keep my own script backup.py that knows MY drive
+fully and freefilesync - maybe i was trying to hard to make that tool do too
+much", "i dont want it to end up being a repeat of freefilesync that has a lot
+of options".
+
+**Why it was complex.** The archive backup copied files after they had been
+worked on. Everything a person does to a file after the import then became a
+case for Muninn:
+
+- A photo moves when it is kept. Muninn had to look for every file it had
+  imported, by its content, before each backup (`reconcile`).
+- A rating or an edit writes an XMP file again. The backup had to replace a
+  file on the archive drive, and never an older one over a newer one
+  (decision 31).
+- An editor saves a photo again. The backup had to prove the file on the
+  archive drive was its own older version before replacing it (decision 32),
+  and "Safe to format" had to count a version the card does not hold
+  (decision 33).
+- A clip thrown away by hand looked like a lost file, so its card stayed "not
+  safe" for good.
+- A file moved after its backup stayed at its old place on the archive drive.
+  To fix that, Muninn would have had to move files on the archive drive too.
+
+Each fix raised the next case, and every one of them is a rule a sync tool
+already has. Pierre has such tools for his own drives.
+
+**What Muninn does now.**
+
+- **Two drives.** The working drive, and one backup drive. The archive drive
+  is no longer in the settings.
+- **A backup is always a carbon copy of the card.** After a clean import, the
+  card is copied as it is to the backup drive, in the folder a field backup
+  uses (`Card Backups/2026-12-08 Sony card`), read back and compared. It is
+  made from the card, at the end of the import or later while the card is in.
+  A setting says: ask, always, never. Pierre chose the carbon copy over a
+  second copy of the renamed files: the backup drive never becomes one endless
+  "To Cull", an old copy is one folder to throw away, and to get photos back
+  the folder is imported like a card.
+- **Safe to format.** Every photo and video of the card was checked on the
+  working drive when it was imported, and has a checked copy that is seen on
+  the backup drive right now. A decision not to keep a file still counts.
+- **Muninn stops following files for that answer.** What is culled, moved,
+  edited or deleted on the working drive after the import no longer changes
+  it. The copy on the backup drive is the one nobody works on, so it is the
+  one Muninn checks again.
+
+**What this gives up, said to Pierre before he chose.** "Safe to format" used
+to mean that two copies exist right now. If a file disappears from the working
+drive by accident after the import, Muninn still says safe as long as the
+backup drive has it, and after formatting there is one copy. This is how
+other ingest tools work. Pierre: "yes thats fine", also for rewriting
+`tests/test_guarantee_safe_to_format.py`, which states the new rule with the
+same severity: never imported, one copy, a copy not checked, damaged, cut
+short, deleted, on the same drive, or on a drive that is away is not safe.
+
+At home Pierre will often not plug the backup drive. Muninn then says "not
+safe yet", and he wants that: "it's also good for me to see i shouldnt format
+the card just after that import".
+
+The backup drive takes the whole card the first time (33.5 GB for the card of
+that day, against 11 GB imported), then only what is new on it.
+
+The code of decisions 30 to 33 is in the history under the tag
+`archive-backup-last`. What could come back one day is in `docs/FUTURE.md`.
+
+Tests: `tests/test_guarantee_safe_to_format.py`, `tests/test_backup_drive.py`.
+
+## 35. Clips wait in a Videos Inbox, and project folders are made on request (2026-12-08)
+
+Until now a clean import put clips straight into the month's folder
+(`2026-12-00-Polynesia/Videos/To Organize`), so each import had to know which
+folder that was: it asked for the project of a new month, and which folder to
+use when a month had two.
+
+Pierre's case showed the flaw: "a person was importing in 2026-01-01-Lisbon.
+but now his new card is for a new project for the same month..... what then?"
+The import could only offer the folder that was there. A card is also often
+several projects at once, and the person at the card reader is not sorting
+yet.
+
+**Decided, with Pierre:**
+
+- Clips arrive in `Videos Inbox/To Organize/<day>/<camera>`, the same way
+  photos arrive in the Photos Inbox. "To Organize" is there "so we know there
+  is an action needed on all the subfolders inside". Both names are settings.
+  The Videos Inbox has no "To delete".
+- An import asks nothing about a project, makes no project folder, and never
+  writes in one. The needs `place` and `month_folder`, the options `places`
+  and `month_folders` and `new_folders` are gone (protocol version 3).
+- A project folder is made when a person asks for one: a button on the home
+  screen, "yes to home screen and keeping it as a user action". It is made
+  empty, with the two folders of the settings (`folders.lightroom`,
+  `folders.project_videos`). A second project in the same month is a second
+  folder next to the first. A name that is taken is refused.
+- Project folders can be switched off (`folders.project_folders`). Muninn
+  then makes no folder, and looks for a moved file anywhere at the top of the
+  working drive, since it cannot know which folders are the person's.
+- The separate list `new_month_subfolders` is gone. It was how a renamed
+  videos folder left a second "Videos/To Organize" row behind in the settings.
+
+**What it costs.** One more move for clips: from the Videos Inbox to the
+project, by hand. Pierre does that sorting anyway, and it is the same as for
+photos. No migration was written: "we're still starting from scratch here".
+Settings saved before are read into the new names.
+
+## 36. Rename is a switch per kind, and a clip's XML is recognised on any card (2026-12-08)
+
+Pierre: "in 1. file names we need a switch : photos : rename on import on/off
+- if on then it shows the field to edit the renaming same for videos". And:
+"btw not just sony cameras have clip xmls."
+
+**Decided:**
+
+- `names.rename_photos` and `names.rename_videos`, true or false. Off, the
+  file keeps the camera's name and the pattern stays in the settings, unused
+  and unchecked, for the day the switch is on again. The older switch
+  `names.date_undated_videos` was the same thing for videos under another
+  name: it is read as `rename_videos`.
+- An XML file is a clip's file when it sits in the clip's folder and has the
+  clip's name, alone (`MVI_0001.XML`) or followed by `M` and two digits
+  (`C0001M01.XML`). It never belongs to a photo. An XML with no clip of its
+  name is what the camera keeps for itself, as before.
+- The setting keeps its name, `names.keep_clip_xml`, and is off by default.
+  Left on the card, a clip's XML does not hold back "Safe to format": it is a
+  note of the camera, not a recording. The copy of the card as it is has it
+  either way.
+- The settings say it where it is chosen: "These choices are for a clean
+  import only. A field backup always copies the whole card as it is."
+
+**What it costs.** With renaming off, two cameras that count from the same
+number collide more often. Nothing is overwritten: the second file is saved
+as `-2`, as it always was.
+
+Tests: `tests/test_clean_import_takes.py`.
+
+## 37. The download carries its own Python and ExifTool, notarized, in a disk image (2026-12-09)
+
+Pierre said yes to a download from his site: "drag the app to Applications, and
+it works right away". He has an Apple developer account (the one of Pierre AI).
+
+**Decided:**
+
+- **Python inside the app**: the python-build-standalone build of CPython 3.14
+  (the version the tests run on), not PyInstaller and not a Python.framework.
+  The engine stays plain `.py` files run by `python -m muninn serve`, exactly
+  as in a build of `app/build.sh`; only where Python comes from changes. The
+  Tk windows, IDLE, pip, the demos and the build files are left out.
+- **Where the code goes**: Apple wants code in `Contents/MacOS` and
+  `Contents/Frameworks` and nothing else there. The interpreter is
+  `Contents/MacOS/muninn-engine`, its compiled modules are in
+  `Contents/Frameworks/python-lib-dynload`, and the standard library (plain
+  files) is in `Contents/Resources/python`, whose `lib-dynload` is a link to
+  the Frameworks folder. A check in `app/package.sh` stops the build if any
+  code is left among the library.
+- **ExifTool inside the app**, version 13.67, run with the Perl of macOS. Its
+  license is the one of Perl (the Artistic License or the GPL), which allows
+  it to be given with another program; its notice is in the app, in
+  `THIRD-PARTY-NOTICES.txt` and ExifTool's own README.
+- **Apple Silicon and Intel in one app.** Each piece of code holds both
+  versions; on an Apple Silicon Mac the app never uses Rosetta. The Intel half
+  is for Macs that stay on macOS 14 to 26.
+- **Pinned and checked downloads**: `app/packaging/deps.env` names each file
+  and its SHA-256, from the checksums each project publishes. A file that does
+  not match stops the build.
+- **Signed with the hardened runtime and no exception** (no entitlement is
+  needed: the engine only loads libraries signed with the same certificate),
+  notarized, the ticket stapled to the app and to the disk image.
+- **The disk image** is laid out by Finder (AppleScript) over a light picture:
+  over a picture Finder writes the names of the icons in black, even in dark
+  mode. If Finder cannot do it, the disk image is made with a plain window.
+- **A GitHub release** holds the disk image under a name that never changes,
+  `PTL-Muninn.dmg`, so the website links to `releases/latest/download/` once.
+  `app/publish.sh` makes a draft unless told `--public`, and asks first.
+
+**What it costs.** 30 MB to download and 100 MB on the disk, where a build of
+`app/build.sh` is 10 MB. Each new Python or ExifTool is a change of three lines
+in `deps.env`. ExifTool needs the Perl of macOS, which Apple has said it may
+remove one day (see `FUTURE.md`).
+
+Tests: none in `engine/tests` (nothing changed in the engine). `app/package.sh`
+itself checks the engine with the app's Python and ExifTool, that every piece
+of code holds both versions, the signature, and, once notarized, what
+Gatekeeper says.

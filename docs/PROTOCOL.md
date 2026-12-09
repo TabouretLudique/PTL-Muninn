@@ -1,0 +1,504 @@
+# Interface to engine protocol
+
+Version 3. The only implementation is `engine/muninn/server.py`. The tests in
+`engine/tests/test_protocol.py` drive it exactly the way the app does.
+
+The window (SwiftUI) holds no import logic. It starts the engine as a child
+process and exchanges JSON with it. Any other interface (a Windows window, a
+web page, a script) can do the same without touching the engine.
+
+## Transport
+
+- The interface starts `python -m muninn [--data-dir DIR] serve`.
+- Requests go to the engine's **stdin**, answers and events come from its **stdout**.
+- UTF-8, **one JSON object per line** (JSON Lines). No line is ever anything else.
+- **stderr** is a log for humans. It is never parsed.
+- Environment: `MUNINN_PROFILES` (optional) is a list of folders where named
+  profiles are looked for.
+
+One request runs at a time, in the order received. The two exceptions are
+`cancel` and `ping`, which are answered at once, even in the middle of a copy.
+
+## Messages
+
+Request:
+
+```json
+{"id": 7, "method": "scan", "params": {"root": "/Volumes/Untitled"}}
+```
+
+`id` is chosen by the interface (number or string) and comes back on the
+answer. `params` may be left out.
+
+Answer, success:
+
+```json
+{"id": 7, "ok": true, "result": {"scan_id": "scan-1", "photos": 482}}
+```
+
+Answer, failure:
+
+```json
+{"id": 7, "ok": false, "error": {"code": "source_gone", "message": "Untitled is not connected", "details": {}}}
+```
+
+`message` is a plain sentence that can be shown as it is. `code` is for the
+interface to decide what to do.
+
+Event (only while a request is running, always before its answer):
+
+```json
+{"event": "progress", "id": 7, "data": {"phase": "copy", "files_done": 12, "files_total": 150}}
+```
+
+A line that is not valid JSON, or has no `method`, gets an answer with
+`"id": null` and the code `bad_request`. The engine keeps listening.
+
+## Lifetime
+
+- The engine opens the ledger on the first request.
+- `shutdown` ends it after answering.
+- **If stdin closes** (the window quit or crashed), the engine stops the run in
+  progress and exits with code 0. The run is recorded as `cancelled`, every
+  finished file stays, and `hello` lists it under `unfinished` next time.
+- If the engine itself is killed, the next `hello` finds the run it left and
+  lists it the same way.
+
+## Error codes
+
+| code | meaning |
+| --- | --- |
+| `bad_request` | unknown method, missing parameter, unknown `scan_id` or `plan_id` |
+| `config` | the settings or a profile are wrong; `details.problems` or `details.keys` |
+| `no_card` | no card is connected and no `root` was given |
+| `choose_card` | several cards are connected; `details.sources` lists them |
+| `volume_not_found` | a drive of the settings is not connected |
+| `volume_mismatch` | a drive with the right name but another disk ID is connected. Nothing is written to it |
+| `source_gone` | the card was pulled, or another card is in the reader |
+| `destination_gone` | the destination drive was pulled or is not the one the run started on |
+| `destination_full` | no room left |
+| `needs_answer` | `run` was called on a plan with open questions; `details.needs` |
+| `busy` | another run holds the lock |
+| `cancelled` | the request was stopped by `cancel` (for requests other than `run` and `resume`) |
+| `error` | any other refusal, explained by `message` |
+| `internal` | a bug. The traceback is on stderr |
+
+`run` and `resume` do not fail when a drive is pulled or the run is cancelled.
+They answer normally, with `state` set to `interrupted` or `cancelled`.
+
+## Methods
+
+### Session
+
+`hello` → `{protocol, engine, pid, platform, data_dir, exiftool, problems, issues, profile, unfinished}`
+
+Call it first. `protocol` is this document's version. `problems` lists what is
+missing in the settings, in plain words (empty when ready); `issues` says the
+same thing in a form a screen can use (see Settings). `exiftool` is false
+when ExifTool was not found (dates then come from the files' own times).
+`unfinished` is the list of runs that can be continued (see `resume`).
+
+`ping` → `{busy}`. Answered at once.
+
+`shutdown` → `{}`.
+
+`cancel` `{id}` → `{cancelled}`. Asks the request `id` (default: the running
+one) to stop. The stopped request still sends its own answer.
+
+### Settings
+
+`get_settings` → `{settings, problems, issues, data_dir}`
+
+`issues` is a list of `{field, code, message}`, one for each thing wrong or
+missing, empty when the settings can be used. `field` is the setting it is
+about, written as a path (`working_drive`, `folders.inbox`, `names.photo`,
+`import.backup_card`). `code` lets a screen say it in its own language:
+`missing` (no working drive is set), `same_drive` (the backup drive is the
+working drive), `empty` (a folder has no name), `path` (a
+folder name that leaves the drive), `placeholder` (a month or day folder with
+no date in it), `name` (a file name pattern without `{current_filename}`), `pattern` (a
+pattern with a placeholder Muninn does not know), `choice` (a value that is not
+one of the allowed ones), `schema`. `message` is the sentence in English, and
+`problems` is the list of these sentences.
+
+The folders of the settings (`folders`), all inside the working drive: the
+Photos Inbox (`inbox`, with `to_cull`, `to_import` and `to_delete` inside it),
+the Videos Inbox (`videos_inbox`, with `to_organize` inside it, then
+`day_folder` for each day), `card_backups` with `card_backup_folder`, and the
+project folders: `project_folders` (true or false), the pattern of their name
+`month_folder`, and the two folders a new one is given, `lightroom` for the
+photos that are kept and `project_videos` for the clips that were organized.
+Version 2 had `videos` (a holding folder inside the month) and
+`new_month_subfolders`: a settings file that still has them is read into the
+new ones, and a patch that names them is refused as unknown.
+
+What a clean import takes and how it names it:
+
+- `names.rename_photos` and `names.rename_videos` (true or false): rename on
+  import, per kind. False keeps the name the camera gave, for the file and for
+  what travels with it. `names.photo` and `names.video` are the patterns, kept
+  while the switch is off, and checked only while it is on. (`names.date_undated_videos` of earlier versions is
+  read as `rename_videos`.)
+- `names.keep_clip_xml` (true or false): the XML file a camera writes next to
+  a clip travels with the clip. It is recognised on any card: an XML in the
+  clip's folder that has the clip's name, alone or followed by `M` and two
+  digits. False, the default, leaves it on the card, and it does not hold
+  back "Safe to format".
+- `picks`: what makes a photo a marked one. `stars_min` (0 to 5, 0 turns
+  stars off), `color_labels`, `lightroom_flag`, `protected_in_camera` (true
+  or false).
+- `import.old_photos`: `ask`, `leave_out` or `include`, for photos older than
+  the last import.
+
+A wrong value is an issue with the code `choice`. A field backup takes the
+whole card as it is, whatever these say.
+
+`set_settings` `{patch}` → same. `patch` has the shape of the settings; only
+the keys given change. Unknown keys are refused with `config`, and so is a
+change that leaves any issue other than the missing working drive
+(`details.problems`): a pattern Muninn cannot use is never saved.
+
+`list_profiles` → `{profiles: [{id, name, note, path}]}`. `name` and `note` are
+the profile's own `profile_name` and `profile_note`: what a person reads when
+choosing a setup.
+
+`preview` `{profile, patch, place}` → `{layout, working_drive, backup_drive, drives, problems, issues}`
+
+Where a sample photo, a pick and two clips would go, and what a new project
+folder would be. With no parameter it uses
+the settings in use; `profile` (an `id` or a path) shows a profile without
+applying it; `patch` lays a change that is not saved yet over either. `place`
+is the word to put where the project folder's pattern says `{project}` (a
+settings file that still says `{place}` is read the same way). `layout` holds paths
+inside the working drive: `day`, `day_folder` (the name of that
+day's folder inside the videos, so that a screen drawing the folders as a tree
+can tell it from a camera's folder), `photo`, `pick` (a marked photo when the
+card was already culled: straight inside the To Import folder, or inside a
+folder named after the month there when the setting `import.picks_by_month` is
+true), `video` and `action_video` (in the Videos Inbox:
+`folders.videos_inbox`, `folders.to_organize`, the day, then the camera when
+the settings keep cameras apart), `card_backup` (the folder of one field backup, named
+by the pattern `folders.card_backup_folder`, whose words are `{yyyy}`, `{mm}`,
+`{dd}`, `{yyyymmdd}` for the day of the backup and `{card_name}` for the
+card's name, or its camera brand when it has none), `project_folders` (the
+setting `folders.project_folders`), `project_folder` (the name
+`project_folder` would give this month with `place`, or `""` when the settings
+have no project folders) and `project_subfolders` (the two folders it is
+given, empty: `folders.lightroom` and `folders.project_videos`). The real planner places the files, on a drive that does not exist, so
+the preview cannot differ from an import. Reads and writes nothing.
+
+`issues` and `problems` are those of the settings being looked at, so a
+settings screen can mark the field to correct before anything is saved. Here
+`issues` also has `backup_drive` / `same_drive` when the backup drive is connected
+and sits on the same disk as the working drive (a folder of it, for example): only
+the connected drives can tell, so `get_settings` does not say it. `drives` says it
+too, as the `problem_code` `same_drive` of the backup drive. When an
+issue makes the layout impossible to work out (`pattern`, `placeholder`,
+`name`, `empty`, `path`, `choice`), `layout` is `null` and the call still
+answers. `drives` has the shape of the `drives` method, for the drives of the
+settings being looked at: it says whether each one is connected right now.
+
+`apply_profile` `{profile}` → same as `get_settings`, `issues` included. `profile` is an `id` from
+`list_profiles` or the path of a `.json` file. The disk IDs of the connected
+drives are recorded at the same time.
+
+`bind_drives` → `{bound}`. Records the disk ID of each drive of the settings
+that is connected and has none yet.
+
+### Drives and cards
+
+`drives` → `{drives: [{role, name, connected, problem, problem_code, root, free, key}], volumes: [...]}`
+
+`role` is `working` or `backup`. The backup drive is listed only when the
+settings name one (`backup_drive`). When a drive is not usable,
+`problem` is the sentence in English and `problem_code` the error code behind
+it (`volume_not_found`, `volume_mismatch`), for a screen in another language.
+
+`sources` → `{sources: [{id, label, root, is_card, volume_name}]}`. The cards
+connected now.
+
+`source_present` `{scan_id}` → `{present}`. Whether the card of that scan is
+still in: the same card, at the same place. False when it was pulled out, and
+when another card took its place. It reads the top of the card only, so a
+screen that shows a card can ask every second or two and go back to the screen
+with no card when the answer is false.
+
+### Reading a card
+
+`scan` `{root}` or `{source}` or `{}` → `{scan_id, source, label, files, photos, videos, bytes, cameras, from, to, warnings, unrecognised, unrecognised_count}`
+
+Reads only. With no parameter, the only connected card is read. Progress
+events: `{phase: "read" | "metadata", done, total}`.
+
+`plan` `{scan_id, options, items}` → `{plan_id, scan_id, mode, ready, needs, summary, dest_root, dest_volume, options, items?}`
+
+Writes nothing. `options`:
+
+| key | meaning |
+| --- | --- |
+| `mode` | `clean_import` (default) or `field_backup` |
+| `already_culled` | `true`, `false`, or left out (not answered) |
+| `include_old` | `true`, `false`, or left out |
+| `remember_skip` | with `include_old: false`: the person said "No, skip them". When the run of this plan starts, the older photos it leaves out are recorded as not kept, so the card is not asked about them again and they stop holding back "Safe to format". A plan alone records nothing, and neither does a field backup |
+| `bring_back` | card paths to import although cleared or lost |
+| `leave_out` | card paths to skip this time |
+| `recopy_all` | field backup: copy the whole card again |
+| `skip_learning` | go on without reading the working drive first (see `learn`) |
+| `to` | `backup` copies the card as it is to the backup drive of the settings instead of the working drive, with the mode `field_backup`. It is a run of its own, made from the card after the card was brought in (see `card_copy` under Running). Fails with `config` when no backup drive is set, when it is the working drive, or when the mode is not `field_backup`, and with `volume_not_found` when it is not connected |
+
+A clean import never asks where clips go: they arrive in the Videos Inbox, and
+no project folder is made or written in by a run (see `project_folder`). An
+option this version does not know, such as the `places` of version 2, is
+ignored.
+
+`needs` is the list of questions still open. The plan can run when it is empty
+(`ready` is true). Each has a `type`:
+
+| type | fields | answer with |
+| --- | --- | --- |
+| `already_culled` | `picks` | `options.already_culled` |
+| `old_photos` | `count`, `from`, `to`, `days[{day, camera, on_card, already, older}]`, `known_on_drive` | `options.include_old` |
+| `unfinished_run` | `session`, `kind`, `left` | `resume` or `abandon` first. `unfinished` says which drive that run writes to (`to`) |
+| `learn_drive` | `folders`, `names` | `learn`, or `options.skip_learning` |
+| `space` | `needed`, `free` | free some room |
+| `destination_inside_source` | | change the working drive |
+| `destination_read_only` | | change the working drive |
+
+An **older** photo (`status` `old`) is one the ledger has never met, taken
+before the newest photo *of this same card and camera* that was already
+imported or decided on. Only a file of the card itself moves that mark: an
+export or another card's photos on the working drive never make a photo older.
+`days` gives, for each shooting day that holds older photos, how many files of
+that day are on the card, how many are already on the working drive and how
+many are the older ones. `known_on_drive` is how many photos and clips the
+ledger knows on the working drive, which is what the card was compared with.
+
+`summary` for a clean import: `label`, `photos_new`, `videos_new`,
+`photo_shots_with_marks`, `to_cull`, `to_import`, `already_imported`,
+`seen_not_kept`, `old_left_out`, `lost_track`, `changed`, `unreadable`,
+`unrecognised`, `blocked`, `renamed_for_conflict`, `sidecars`, `files_to_copy`,
+`bytes_to_copy`, `from`, `to`, `cameras`, `photos_on_card`, `videos_on_card`,
+`other_files_on_card`, `free_space`, `by_kind`, `files_coming`,
+`files_coming_with_old`, `coming`, `coming_with_old`.
+
+`by_kind` holds the same counts for photos alone and for videos alone, so a
+screen can put each number on the side it belongs to:
+`{photo: {new, with_marks, already_imported, old_left_out, seen_not_kept,
+lost_track, changed, unreadable}, video: {...}}`. `with_marks` counts the new
+photo files that carry a pick mark (`photo_shots_with_marks` counts shots: a
+RAW and its JPEG are one shot and two files). `files_coming` is what the plan
+brings in as it stands, in files, sidecars included; `files_coming_with_old`
+is what it would bring in if the older photos it leaves out came too. A small
+file that does not travel (a clip's XML, from any camera, unless `names.keep_clip_xml`) is not
+counted. `coming` and `coming_with_old` say the same two counts in their parts,
+`{photos, videos, sidecars, files}`, so that a screen can say what a total is
+made of: 486 photos, 1 video and 30 sidecars are 517 files.
+
+`summary` for a field backup: `label`, `folder`, `files_to_copy`,
+`bytes_to_copy`, `photos`, `videos`, `already_backed_up`, `files_on_card`.
+
+With `"items": true`, `items` lists every file:
+`{rel, kind, size, status, action, reason, dest, capture, camera, is_pick, pick_reasons, warnings}`.
+`status` is `new`, `changed`, `old`, `imported`, `seen_not_kept`, `lost_track`,
+`backed_up` or `unreadable`. `action` is `copy`, `adopt` (a file that looks the
+same is already there; the run compares both in full), `skip` or `blocked`.
+
+### Running
+
+`run` `{plan_id}` → the run:
+`{id, kind, to, state, reason, reason_code, source_id, label, started_at, finished_at, files, done, failed, left, receipt, folders, card_copy}`
+
+`to` is the drive the run writes to: `working`, or `backup` for the copy of the card
+as it is onto the backup drive. A run that is picked up again says it too.
+
+A plan runs once. `state` is `completed`, `completed_with_errors`,
+`interrupted` (a drive was pulled or is full) or `cancelled`. `reason` is a
+sentence in English; `reason_code` is the same thing as a word, for an
+interface in another language: empty, `cancelled`, `source_gone`,
+`destination_gone`, `destination_full`, `failures_in_a_row` or `some_failed`.
+
+`folders` is where the files of the run are, one entry per folder a person
+would open: `[{root, path, photos, videos, edits, files}]`. `path` is inside
+the drive mounted at `root`: the inbox folder of the photos (to cull, to
+import), the folder where clips wait to be organized, or the folder of a card
+backup. Only files that were copied, checked and named are counted, so a run
+that was cut short or had a failure shows what is really there. `photos` and
+`videos` count photos and clips; `edits` counts the edit files (`.xmp`,
+`.acr`, `.dop`, `.pp3`); `files` also counts the other small files that travel
+with them. The inbox folders come first.
+
+`card_copy` says whether the card is now to be copied as it is to the backup
+drive: `{wanted, name, connected, problem_code}`, or null when the settings
+name no backup drive or when the run was that copy itself. `wanted` is the
+setting `import.backup_card`: `always` (the window starts the copy when the run
+completed with no failure and the drive is connected), `ask` (it offers it) or
+`never`. The copy is a plan with `{"mode": "field_backup", "to": "backup"}`,
+then a `run`. `resume` answers with it too.
+
+Progress events while it runs:
+
+```json
+{"session": 3, "phase": "copy", "file": "DCIM/100MSDCF/A7V00012.ARW",
+ "files_done": 11, "files_total": 150, "bytes_done": 371000000, "bytes_total": 2500000000}
+```
+
+`phase` is `copy`, `check` or `name` (the three steps the window shows), then
+one last event `{"session": 3, "phase": "finished", "state": "completed", "reason": ""}`.
+Events are thinned to about twelve a second; the last one is always sent.
+
+`unfinished` → `{unfinished: [run]}`. Runs that were cut short.
+
+`resume` `{session}` → the run, with the same events as `run`.
+
+`abandon` `{session}` → `{session, kept, dropped}`. Gives a cut short run up:
+its hidden half files are removed, a file that was fully checked and named is
+kept, the rest is offered again by the next plan.
+
+`sessions` `{limit}` → `{sessions: [run]}`. Newest first.
+
+`verify_session` `{session}` → `{session, ok, bad, missing}`. Reads every file
+of a run again and compares it with its checksum.
+
+### Safe to format
+
+`safe_to_format` `{scan_id}` → `{safe, copies, reasons, why, counts, places, examples}`
+
+The card is read again first if anything on it changed since the scan.
+`safe` is true only when every photo, clip and unknown file on the card has
+either your recorded decision not to keep it, or both of these:
+
+- a copy that was read back and compared when the card was brought in, on the
+  working drive (a clean import, or a field backup made there);
+- a checked copy of the card as it is on the backup drive of the settings,
+  which is another drive, seen there right now.
+
+What happens to a file on the working drive after it was brought in (a cull, a
+move, an edit, a delete) does not change the answer, and the working drive does
+not have to be connected. A working copy stops counting only when a later
+reading found it damaged (`verify_session`). The copy on the backup drive is
+looked at each time: it must still be there with its size, on the connected
+drive. Files another tool put on the backup drive never count.
+
+`copies` is the number to show as "Safe copies, N of 2": 2 only when `safe` is
+true, 1 when every file of the card was checked on the working drive, 0
+otherwise. `reasons` are sentences in English. `why` has one `{code, count}`
+for each of them, in the same order, so an interface in another language can
+say every reason and never drops one: `unreadable`, `never_imported`,
+`unrecognised`, `empty_card`, `no_working_copy` (on the backup drive, and never
+brought onto the working drive), `no_second_copy` (no checked copy on the
+backup drive: none is set, or the card was not copied there) and `backup_away`
+(copied to the backup drive, which is not connected now, so the copy cannot be
+seen). A code the interface does not know is shown with its sentence. `counts`:
+`on_card`, `covered`, `not_kept`, `never_imported`, `no_working_copy`,
+`no_second_copy`, `backup_away` (a part of `no_second_copy`), `unreadable`,
+`unrecognised`, `kept`.
+
+`places` is the same answer drive by drive, for a screen that draws them:
+`[{role, name, connected, files, of}]`. First the working drive, then the
+backup drive when the settings name one. `of` is how many files of the card are
+to be kept (`on_card` less `not_kept`); `files` is how many of them have their
+checked copy there, counted with the same tests as the verdict: a copy of the
+card on the working drive's own disk fills no backup drive, and a backup drive
+that is not connected holds nothing.
+
+`confirm_copies` `{scan_id}` → `{looked_at, confirmed, different}`. Compares in
+full the working copies the ledger only knows by a quick look (photos that were
+there before Muninn) with the files on the card.
+
+`mark_left_out` `{scan_id, rels}` → `{marked}`. Records that you do not want
+these files, so they stop blocking the card.
+
+### After the cull
+
+`reconcile` → `{checked, moved, cleared, missing, back}`. Finds the working
+copies that were moved or renamed, by their content. It looks in the two
+inboxes and in the project folders. When the settings have no project folders
+(`folders.project_folders` false), it looks in every folder at the top of the
+working drive except the card backups.
+
+`clear_rest` → `{moved, to}`. Moves what is left in To Cull to To delete.
+Nothing is erased.
+
+### Project folders
+
+`project_folder` `{project, month, create}` → `{name, month, months, root, exists, existing, subfolders, created}`
+
+The project folder of a month: a folder at the top of the working drive, named
+by the pattern `folders.month_folder`, for example `2026-12-00-Lisbon`.
+`project` is the word a person types and may be empty (the folder is then the
+month alone); `month` is `"2026-12"`, or left out for this month. Without
+`create` it writes nothing: `name` is what the folder would be called, `exists`
+whether that name is taken, `existing` the folders of that month that are
+there, `months` the months a screen can offer (the last six, this one, the next
+three, and the one asked for), `subfolders` the two folders it would be given (paths inside the
+drive). With `create: true` it makes the folder and its two folders, empty.
+Nothing that exists is replaced: a name that is taken fails with
+`destination_exists`. Fails with `config` when the settings have no project
+folders or when the month cannot be read, and with `volume_not_found` when the
+working drive is not connected. An import never makes a project folder and
+never writes in one.
+
+### The inbox, with no card
+
+`overview` `{look}` → `{working, moved, inbox, videos_inbox, sorted}`
+
+What waits in the inbox. Needs no card and no scan. It reads the working drive
+and writes nothing on it. With `look` (the default) it first runs `reconcile`,
+and `moved` is its answer; with `look: false`, `moved` is null.
+
+- `working` `{name, connected, problem_code, root}`. When the working drive is
+  not connected, `inbox`, `videos_inbox` and `sorted` are null.
+- `inbox` `{path, photos, videos, folders}`: `folders` has one line each for
+  `to_cull`, `to_import` and `to_delete`, `{key, path, photos, videos, others,
+  from, to}`, counted from the files that are in the folder now. `photos` and
+  `videos` of the inbox are those of To Cull and To Import together.
+- `videos_inbox` `{path, photos, videos, others, from, to}`: the folder where
+  clips wait to be organized (`folders.videos_inbox` then `folders.to_organize`),
+  counted from the files that are in it now, with the days they were taken.
+- `sorted` `{imports, open, waiting, kept, cleared, missing, videos, folders}`:
+  how far the cull is, for the clean imports that still have photos in the
+  inbox (`open` true), or for the last clean import when the inbox is empty.
+  `kept` photos left the inbox for another folder; `folders` says where,
+  `[{path, photos}]`.
+
+`learn` → `{folders, files, added, known}`. Reads, once, the photos and clips
+already in the project folders and the two inboxes of the working drive, so that photos
+imported before Muninn are not offered again. Writes nothing to the drive. A
+clean import plan asks for it first (`learn_drive`, always the first need)
+while such folders are unread. Progress events:
+`{phase: "learn", folder, folders_done, folders_total, step, done, total}`
+where `step` is `read` then `metadata` for each folder.
+
+`seed` `{folder}` → `{folder, files, added, known}`. Reads the photos and clips
+already in a folder of the working drive so that a card that still holds them
+is recognised. Reads only.
+
+`reveal` `{path}` → `{}`. Shows a file in the file manager.
+
+## A whole import, as the window does it
+
+```
+→ {"id":1,"method":"hello"}
+← {"id":1,"ok":true,"result":{"protocol":1,"problems":[],"unfinished":[], ...}}
+→ {"id":2,"method":"scan"}
+← {"event":"progress","id":2,"data":{"phase":"read","done":500,"total":1216}}
+← {"id":2,"ok":true,"result":{"scan_id":"scan-1","photos":1037,"videos":1, ...}}
+→ {"id":3,"method":"plan","params":{"scan_id":"scan-1"}}
+← {"id":3,"ok":true,"result":{"plan_id":"plan-2","ready":false,"needs":[{"type":"already_culled","picks":130}], ...}}
+→ {"id":4,"method":"plan","params":{"scan_id":"scan-1","options":{"already_culled":false}}}
+← {"id":4,"ok":true,"result":{"plan_id":"plan-3","ready":true, ...}}
+→ {"id":5,"method":"run","params":{"plan_id":"plan-3"}}
+← {"event":"progress","id":5,"data":{"phase":"copy","files_done":0,"files_total":1196, ...}}
+← {"event":"progress","id":5,"data":{"session":1,"phase":"finished","state":"completed","reason":""}}
+← {"id":5,"ok":true,"result":{"id":1,"state":"completed","done":1196,"left":0, ...}}
+→ {"id":6,"method":"safe_to_format","params":{"scan_id":"scan-1"}}
+← {"id":6,"ok":true,"result":{"safe":false,"reasons":["1038 files have no checked copy on the backup drive"], ...}}
+```
+
+## Changing the protocol
+
+- Adding a method, a field in a result, or an event is not a new version.
+  Interfaces must ignore what they do not know.
+- Removing or renaming anything, or changing what a field means, raises
+  `PROTOCOL_VERSION` in `engine/muninn/__init__.py` and this document.
+- Every change here comes with a test in `engine/tests/test_protocol.py`.

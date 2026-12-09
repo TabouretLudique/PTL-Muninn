@@ -1,0 +1,748 @@
+"""Decide, without touching anything, where every file of a source would go.
+
+A plan is a list of items (copy this file there, skip that one and why) plus the
+questions that still need an answer before it can run. Building a plan reads the
+source, the ledger and the names of folders on the working drive. It writes
+nothing, which is what makes a dry run safe.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+from collections import Counter
+from dataclasses import dataclass, field
+from datetime import date
+from pathlib import Path, PurePosixPath
+
+from .cards import RAW_EXTS, group_key, lead_order
+from .config import Settings, format_date_pattern, month_folder_name
+from .hashing import hash_file, quick_fingerprint
+from .ledger import PRESENT_STATES, WORKING_ROLES, Ledger
+from .metadata import merge_marks, mtime_capture
+from .model import KIND_AUX, KIND_PHOTO, KIND_SIDECAR, KIND_VIDEO, Meta, Source, SourceFile
+from .picks import pick_reasons
+from .platform import PlatformAdapter, Volume
+
+MODE_CLEAN = "clean_import"
+MODE_BACKUP = "field_backup"
+
+_DATED = re.compile(r"^\d{8}[-_]")
+_GENERIC_LABELS = {"", "untitled", "no name", "noname", "sd card", "disk", "volume"}
+_BAD_CHARS = re.compile(r'[\\/:*?"<>|\x00-\x1f]')
+
+
+@dataclass
+class PlanOptions:
+    mode: str = MODE_CLEAN
+    already_culled: bool | None = None      # None = not answered yet
+    include_old: bool | None = None         # None = follow the settings
+    bring_back: list[str] = field(default_factory=list)          # rels to import although cleared
+    leave_out: list[str] = field(default_factory=list)           # rels the person unticked
+    recopy_all: bool = False                # field backup: copy the whole card again
+    skip_learning: bool = False             # go on without reading the working drive first
+    to: str = "working"                     # field backup: "backup" = onto the backup drive
+    # "No, skip them" on the older photos: when the run starts, the older photos this
+    # plan leaves out are recorded as not kept, so the card is not asked about them again.
+    remember_skip: bool = False
+
+    @classmethod
+    def from_json(cls, data: dict | None) -> "PlanOptions":
+        data = dict(data or {})
+        known = {k: data[k] for k in cls.__dataclass_fields__ if k in data}
+        return cls(**known)
+
+    def to_json(self) -> dict:
+        return {k: getattr(self, k) for k in self.__dataclass_fields__}
+
+
+@dataclass
+class PlanItem:
+    rel: str
+    kind: str
+    size: int
+    status: str          # new | changed | old | imported | seen_not_kept | lost_track | backed_up
+    action: str          # copy | adopt | skip | blocked
+    reason: str = ""
+    dest_rel: str = ""
+    role: str = "working"
+    capture: str = ""
+    camera: str = ""
+    is_pick: bool = False
+    pick_reasons: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
+    file: SourceFile | None = None
+
+    def to_json(self) -> dict:
+        return {
+            "rel": self.rel, "kind": self.kind, "size": self.size, "status": self.status,
+            "action": self.action, "reason": self.reason, "dest": self.dest_rel,
+            "capture": self.capture, "camera": self.camera, "is_pick": self.is_pick,
+            "pick_reasons": self.pick_reasons, "warnings": self.warnings,
+        }
+
+
+@dataclass
+class Plan:
+    mode: str
+    source: Source
+    options: PlanOptions
+    dest_root: Path
+    dest_volume: Volume | None
+    items: list[PlanItem] = field(default_factory=list)
+    needs: list[dict] = field(default_factory=list)
+    summary: dict = field(default_factory=dict)
+
+    @property
+    def ready(self) -> bool:
+        return not self.needs and not any(i.action == "blocked" for i in self.items)
+
+    def to_json(self, with_items: bool = True) -> dict:
+        out = {
+            "mode": self.mode, "source": self.source.to_json(), "ready": self.ready,
+            "dest_root": str(self.dest_root),
+            "dest_volume": self.dest_volume.to_json() if self.dest_volume else None,
+            "needs": self.needs, "summary": self.summary,
+            "options": self.options.to_json(),
+        }
+        if with_items:
+            out["items"] = [i.to_json() for i in self.items]
+        return out
+
+
+# ---- helpers ---------------------------------------------------------------------
+
+def safe_component(text: str) -> str:
+    """A folder or file name that every file system accepts."""
+    cleaned = _BAD_CHARS.sub(" ", text).strip().strip(".")
+    return re.sub(r"\s+", " ", cleaned)
+
+
+def card_label(source: Source, files: list[SourceFile]) -> str:
+    """A name for the card: its own, or "Sony card" when it only says "Untitled"."""
+    if source.label.strip().lower() not in _GENERIC_LABELS:
+        return safe_component(source.label)
+    makes = Counter(f.meta.make.split()[0].title() for f in files if f.is_primary and f.meta.make)
+    if makes:
+        return f"{makes.most_common(1)[0][0]} card"
+    return "Card"
+
+
+def capture_of(f: SourceFile) -> tuple[str, bool]:
+    """(capture time, came_from_file_time)."""
+    if f.meta.capture:
+        return f.meta.capture, False
+    return mtime_capture(f.mtime_ns), True
+
+
+def member_suffix(member: SourceFile, lead_stem: str) -> str:
+    """What follows the shared base name: ".ARW", ".xmp", "M01.XML"."""
+    if member.name.lower().startswith(lead_stem.lower()):
+        return member.name[len(lead_stem):]
+    return "." + member.ext if member.ext else ""
+
+
+class _Namer:
+    """Hands out final names. Nothing existing is ever reused for a different file."""
+
+    def __init__(self, dest_root: Path, adapter: PlatformAdapter, full_check=None):
+        self.dest_root = dest_root
+        self.adapter = adapter
+        self.full_check = full_check
+        self.taken: set[str] = set()
+
+    def state(self, dest_rel: str, src: SourceFile) -> str:
+        """free | same (the very same file is already there) | different."""
+        if dest_rel.lower() in self.taken:
+            return "different"
+        target = self.dest_root.joinpath(*PurePosixPath(dest_rel).parts)
+        if not os.path.lexists(target):
+            return "free"
+        try:
+            if os.stat(target).st_size == src.size and \
+                    quick_fingerprint(target, src.size, self.adapter.open_read) == src.quick_fp:
+                # A look-alike. The run still reads both files in full before it takes
+                # the existing one as the copy; with the full check that happens now.
+                if self.full_check is None or \
+                        hash_file(target, opener=self.adapter.open_read)[0] == self.full_check(src):
+                    return "same"
+        except OSError:
+            pass
+        return "different"
+
+    def claim(self, dest_rel: str) -> None:
+        self.taken.add(dest_rel.lower())
+
+
+# ---- the plan --------------------------------------------------------------------
+
+def file_status(f: SourceFile, ledger: Ledger, full_check=None) -> str:
+    """How the ledger knows this exact content. Content decides, never the name.
+
+    ``full_check`` (optional) reads the whole file and returns its checksum, for
+    people who want more than the content samples before a file is skipped.
+    """
+    if not f.quick_fp:
+        return "unreadable"
+    row = ledger.find_file(f.quick_fp, f.size)
+    if row is None:
+        return "changed" if ledger.find_same_shot(f) else "new"
+    if full_check is not None and row["full_hash"] and full_check(f) != row["full_hash"]:
+        return "changed"
+    f.file_id = int(row["id"])
+    status = ledger.status_of(f.file_id)
+    return {"imported": "imported", "cleared": "seen_not_kept", "left_out": "seen_not_kept",
+            "lost_track": "lost_track", "backed_up": "backed_up"}.get(status, "new")
+
+
+def build_plan(source: Source, files: list[SourceFile], settings: Settings, ledger: Ledger,
+               adapter: PlatformAdapter, dest_root: Path, dest_volume: Volume | None,
+               options: PlanOptions, today: date) -> Plan:
+    plan = Plan(mode=options.mode, source=source, options=options, dest_root=Path(dest_root),
+                dest_volume=dest_volume)
+    if options.mode == MODE_BACKUP:
+        _plan_field_backup(plan, files, settings, ledger, today)
+    else:
+        _plan_clean_import(plan, files, settings, ledger, adapter, today)
+    _check_never_into_source(plan)
+    _check_space(plan, adapter)
+    return plan
+
+
+def _plan_field_backup(plan: Plan, files: list[SourceFile], settings: Settings, ledger: Ledger,
+                       today: date) -> None:
+    base = settings.folder("card_backups")
+    label = card_label(plan.source, files)
+    name = safe_component(format_date_pattern(
+        settings["folders"]["card_backup_folder"], today.year, today.month, today.day,
+        card_name=label)) or label
+    folder, n = name, 2
+    while os.path.lexists(plan.dest_root.joinpath(*base, folder)):
+        folder = f"{name} ({n})"
+        n += 1
+    prefix = "/".join((*base, folder))
+    counts: Counter = Counter()
+    volume_key = plan.dest_volume.key if plan.dest_volume else ""
+    for f in files:
+        status, action, reason = "new", "copy", ""
+        row = ledger.find_file(f.quick_fp, f.size) if f.quick_fp else None
+        if not f.quick_fp:
+            status, action, reason = "unreadable", "skip", "could not be read from the card"
+        if row is not None:
+            f.file_id = int(row["id"])
+            if not plan.options.recopy_all and _has_live_backup(ledger, f.file_id, volume_key,
+                                                                plan.dest_root):
+                status, action, reason = "backed_up", "skip", "already in a field backup"
+        capture, _ = capture_of(f)
+        item = PlanItem(rel=f.rel, kind=f.kind, size=f.size, status=status, action=action,
+                        reason=reason, dest_rel=f"{prefix}/{f.rel}" if action == "copy" else "",
+                        role="field_backup", capture=capture if f.is_primary else "",
+                        camera=f.meta.model, file=f)
+        plan.items.append(item)
+        counts[(f.kind, action)] += 1
+    to_copy = [i for i in plan.items if i.action == "copy"]
+    plan.summary = {
+        "label": label, "folder": prefix,
+        "files_to_copy": len(to_copy), "bytes_to_copy": sum(i.size for i in to_copy),
+        "photos": counts[(KIND_PHOTO, "copy")], "videos": counts[(KIND_VIDEO, "copy")],
+        "already_backed_up": sum(1 for i in plan.items if i.action == "skip"),
+        "files_on_card": len(plan.items),
+    }
+
+
+def _has_live_backup(ledger: Ledger, file_id: int, volume_key: str, dest_root: Path) -> bool:
+    for c in ledger.copies_of(file_id):
+        if c["role"] == "field_backup" and c["state"] == "verified" and c["volume_key"] == volume_key:
+            if os.path.lexists(dest_root.joinpath(*PurePosixPath(c["rel"]).parts)):
+                return True
+    return False
+
+
+def _working_copy_seen(ledger: Ledger, file_id: int | None, volume_key: str,
+                       dest_root: Path) -> bool:
+    """False only when the working drive is here and none of the file's copies is on it."""
+    if file_id is None:
+        return False
+    looked = False
+    for c in ledger.copies_of(file_id):
+        if c["role"] not in WORKING_ROLES or c["state"] not in PRESENT_STATES:
+            continue
+        if c["volume_key"] != volume_key:
+            return True            # on a drive that is not the one in front of us: cannot look
+        looked = True
+        try:
+            if os.stat(dest_root.joinpath(*PurePosixPath(c["rel"]).parts)).st_size == int(c["size"]):
+                return True
+        except OSError:
+            pass
+    return not looked
+
+
+def _plan_clean_import(plan: Plan, files: list[SourceFile], settings: Settings, ledger: Ledger,
+                       adapter: PlatformAdapter, today: date) -> None:
+    options = plan.options
+    by_rel = {f.rel: f for f in files}
+    include_old = options.include_old
+    if include_old is None:
+        include_old = settings["import"]["old_photos"] == "include"
+    bring_back = set(options.bring_back)
+    leave_out = set(options.leave_out)
+
+    # Group the files of one shot: RAW + JPEG + sidecars share a name and a fate.
+    groups: dict[tuple, list[SourceFile]] = {}
+    sidecars: dict[str, list[SourceFile]] = {}
+    for f in files:
+        if f.is_primary:
+            groups.setdefault(group_key(f), []).append(f)
+        elif f.kind == KIND_SIDECAR and f.parent_rel in by_rel:
+            sidecars.setdefault(f.parent_rel, []).append(f)
+
+    full_check = None
+    if settings["import"].get("confirm_known") == "full":
+        def full_check(f: SourceFile) -> str:
+            return hash_file(f.path, opener=adapter.open_read)[0]
+
+    volume_key = plan.dest_volume.key if plan.dest_volume else ""
+    namer = _Namer(plan.dest_root, adapter, full_check)
+    inbox = settings.folder("inbox")
+    counts: Counter = Counter()
+    pick_groups = 0
+    drafts: list[tuple[list[SourceFile], list[SourceFile], dict[str, PlanItem], Meta]] = []
+
+    # How the ledger knows each file, and for each camera body the newest photo of THIS
+    # card that was already handled (imported, or decided on). Only a file of the card
+    # itself moves that mark: an export or a photo from another card on the working
+    # drive says nothing about which photos of this card were passed over.
+    statuses: dict[str, str] = {}
+    handled_until: dict[str, str] = {}
+    for members in groups.values():
+        for m in members:
+            status = file_status(m, ledger, full_check)
+            if status == "imported" and not _working_copy_seen(ledger, m.file_id, volume_key,
+                                                                plan.dest_root):
+                status = "lost_track"       # the ledger says imported, the drive says otherwise
+            statuses[m.rel] = status
+            if status in _HANDLED and m.meta.capture and m.meta.camera_key:
+                ck = m.meta.camera_key
+                if m.meta.capture > handled_until.get(ck, ""):
+                    handled_until[ck] = m.meta.capture
+
+    for key in sorted(groups):
+        members = sorted(groups[key], key=lead_order)
+        lead = members[0]
+        marks = Meta()
+        for m in members:
+            merge_marks(marks, m.meta)
+        reasons = pick_reasons(marks, settings) if lead.kind == KIND_PHOTO else []
+        items: dict[str, PlanItem] = {}
+        for m in members:
+            status = statuses[m.rel]
+            capture, from_file_time = capture_of(m)
+            # "Old" is only for a file the ledger has never met: one that a run tried and
+            # failed to copy stays "new" and is offered again.
+            if status == "new" and m.file_id is None and m.meta.capture and m.meta.camera_key:
+                if m.meta.capture < handled_until.get(m.meta.camera_key, ""):
+                    status = "old"
+            action, reason = _decide(status, m.rel, include_old, bring_back, leave_out)
+            item = PlanItem(rel=m.rel, kind=m.kind, size=m.size, status=status, action=action,
+                            reason=reason, capture=capture, camera=m.meta.model,
+                            is_pick=bool(reasons), pick_reasons=list(reasons), file=m)
+            if from_file_time:
+                item.warnings.append("no date in the file: the file's own time is used")
+            items[m.rel] = item
+        if reasons and any(i.action == "copy" for i in items.values()):
+            pick_groups += 1
+        drafts.append((members, [s for m in members for s in sidecars.get(m.rel, [])], items,
+                       marks))
+
+    ask_culled = (settings["import"]["ask_already_culled"] and options.already_culled is None
+                  and pick_groups > 0)
+    culled = bool(options.already_culled)
+
+    for members, side, items, marks in drafts:
+        lead = members[0]
+        to_copy = [m for m in members if items[m.rel].action == "copy"]
+        if to_copy:
+            ymd = _ymd(lead)
+            is_pick = items[lead.rel].is_pick
+            if lead.kind == KIND_PHOTO:
+                if culled and is_pick and settings["import"]["picks_by_month"]:
+                    folder = (*inbox, *settings.folder("to_import"),
+                              _month_name(settings, ymd, today))
+                elif culled and is_pick:
+                    folder = (*inbox, *settings.folder("to_import"))
+                else:
+                    folder = (*inbox, *settings.folder("to_cull"))
+            else:
+                folder = _video_folder(settings, ymd, lead)
+            _name_group(lead, to_copy, side, items, folder, ymd, settings, namer, ledger)
+        for m in members:
+            plan.items.append(items[m.rel])
+            for s in side:
+                if s.parent_rel == m.rel and s.rel in items:
+                    plan.items.append(items[s.rel])
+            counts[(m.kind, items[m.rel].status, items[m.rel].action)] += 1
+
+    plan.needs = []
+    if ask_culled:
+        plan.needs.insert(0, {"type": "already_culled", "picks": pick_groups})
+    old_ones = [i for i in plan.items if i.status == "old" and i.kind in (KIND_PHOTO, KIND_VIDEO)]
+    if old_ones and options.include_old is None and settings["import"]["old_photos"] == "ask":
+        days = sorted(i.capture[:10] for i in old_ones if i.capture)
+        plan.needs.insert(0, {"type": "old_photos", "count": len(old_ones),
+                              "from": days[0] if days else "", "to": days[-1] if days else "",
+                              "days": _old_days(plan.items),
+                              "known_on_drive": ledger.count_on_drive(volume_key)})
+    plan.summary = _summary(plan, pick_groups, sum(1 for f in files if f.kind == KIND_AUX), inbox,
+                            settings, sidecars)
+    plan.summary["unrecognised"] = sum(1 for f in files if f.unrecognised)
+
+
+# A card file in one of these states shows the card was dealt with up to its moment.
+_HANDLED = {"imported", "seen_not_kept", "lost_track"}
+
+
+def _old_days(items: list[PlanItem]) -> list[dict]:
+    """The shooting days that hold older photos, each with what became of that day's files.
+
+    One line per day and camera: how many are on the card, how many are already on the
+    working drive, how many are the older ones in question. It lets the person see at a
+    glance that these are the photos left behind on days already brought in.
+    """
+    table: dict[tuple[str, str], dict] = {}
+    for i in items:
+        if i.kind not in (KIND_PHOTO, KIND_VIDEO) or not i.capture:
+            continue
+        row = table.setdefault((i.capture[:10], i.camera), {
+            "day": i.capture[:10], "camera": i.camera, "on_card": 0, "already": 0, "older": 0})
+        row["on_card"] += 1
+        if i.status == "imported":
+            row["already"] += 1
+        elif i.status == "old":
+            row["older"] += 1
+    return [table[k] for k in sorted(table) if table[k]["older"]]
+
+
+def _decide(status: str, rel: str, include_old: bool, bring_back: set[str],
+            leave_out: set[str]) -> tuple[str, str]:
+    if status == "unreadable":
+        return "skip", "could not be read from the card"
+    if rel in leave_out:
+        return "skip", "left out by you"
+    if status in ("new", "changed", "backed_up"):
+        if status == "changed":
+            return "copy", "a photo you imported before, changed on the card since"
+        return "copy", ""
+    if status == "old":
+        if include_old or rel in bring_back:
+            return "copy", "older photo, included"
+        return "skip", "taken before photos of this card you already have, never imported"
+    if status == "imported":
+        return "skip", "already imported"
+    if status == "seen_not_kept":
+        if rel in bring_back:
+            return "copy", "brought back"
+        return "skip", "seen before, not kept"
+    if status == "lost_track":
+        if rel in bring_back:
+            return "copy", "imported again"
+        return "skip", "imported before, but its copy is not where Muninn left it"
+    return "copy", ""
+
+
+def _ymd(f: SourceFile) -> tuple[int, int, int]:
+    capture, _ = capture_of(f)
+    return int(capture[0:4]), int(capture[5:7]), int(capture[8:10])
+
+
+def project_subfolders(settings: Settings, project_folder: str) -> list[str]:
+    """The two folders a new project folder is given, empty: paths inside the drive. One
+    for the photos that are kept, one for the clips that were organized."""
+    return [str(PurePosixPath(project_folder, *settings.folder(key)))
+            for key in ("lightroom", "project_videos")]
+
+
+def _month_name(settings: Settings, ymd: tuple[int, int, int], today: date) -> str:
+    """The name of a month with no project in it, for the picks filed by month."""
+    year, month = ymd[0], ymd[1]
+    if settings["folders"]["month_from"] == "today":
+        year, month = today.year, today.month
+    return safe_component(month_folder_name(settings["folders"]["month_folder"], year, month))
+
+
+def _day_folder(settings: Settings, ymd: tuple[int, int, int]) -> str:
+    return safe_component(format_date_pattern(settings["folders"]["day_folder"], *ymd))
+
+
+def _video_folder(settings: Settings, ymd: tuple[int, int, int],
+                  lead: SourceFile) -> tuple[str, ...]:
+    """Where a clip arrives: the Videos Inbox, what waits to be organized, its day, and
+    its camera when the settings keep cameras apart. No project is asked for."""
+    folder = (*settings.folder("videos_inbox"), *settings.folder("to_organize"),
+              _day_folder(settings, ymd))
+    cams = settings["video_cameras"]
+    mode = cams["mode"]
+    make = lead.meta.make.strip()
+    is_action = any(make.lower().startswith(a.lower()) for a in cams["action_makes"] if a) \
+        if make else False
+    if mode == "per_camera" or (mode == "action_apart" and is_action):
+        name = cams["subfolders"].get(lead.meta.model, "")
+        if not name:
+            if is_action:
+                name = next(a for a in cams["action_makes"] if make.lower().startswith(a.lower()))
+            else:
+                name = lead.meta.model or "Unknown camera"
+        folder = (*folder, safe_component(name))
+    return folder
+
+
+def _already_named(pattern: str, ymd: tuple[int, int, int], stem: str) -> bool:
+    """True when a file already has the name the pattern would give it, so that renaming
+    is skipped: it starts with eight digits and a dash or an underscore, or it already
+    carries what this pattern writes around the name for that day."""
+    if _DATED.match(stem):
+        return True
+    mark = "\x00"
+    before, _, after = format_date_pattern(pattern, *ymd, current_filename=mark).partition(mark)
+    return bool(before or after) and len(stem) > len(before) + len(after) \
+        and stem.startswith(before) and stem.endswith(after)
+
+
+def _name_group(lead: SourceFile, to_copy: list[SourceFile], side: list[SourceFile],
+                items: dict[str, PlanItem], folder: tuple[str, ...],
+                ymd: tuple[int, int, int], settings: Settings, namer: _Namer,
+                ledger: Ledger) -> None:
+    """Give every file of a shot the same new base name, bumping to -2 on a real conflict."""
+    names = settings["names"]
+    stem = lead.stem
+    # Renaming is switched on or off per kind. Off: the camera's name is kept, and the
+    # files that travel with the photo or the clip keep theirs too.
+    kind = "photo" if lead.kind == KIND_PHOTO else "video"
+    pattern = names[kind] if names[f"rename_{kind}s"] else ""
+    if pattern and not _already_named(pattern, ymd, stem):      # never a second date
+        stem = format_date_pattern(pattern, *ymd, current_filename=lead.stem)
+    stem = safe_component(stem)
+    keep_side = [s for s in side if _travels(s, settings)]
+    copied = {m.rel for m in to_copy}
+    travellers = to_copy + [s for s in keep_side if s.parent_rel in copied]
+    n = 1
+    while True:
+        candidate = stem if n == 1 else f"{stem}-{n}"
+        states = {}
+        for m in travellers:
+            dest = "/".join((*folder, candidate + member_suffix(m, lead.stem)))
+            states[m.rel] = (dest, namer.state(dest, m))
+        if all(st != "different" for _, st in states.values()) or n > 999:
+            break
+        n += 1
+    for m in travellers:
+        dest, st = states[m.rel]
+        namer.claim(dest)
+        if m.kind == KIND_SIDECAR:
+            item = PlanItem(rel=m.rel, kind=m.kind, size=m.size, status="new", action="copy",
+                            capture="", camera="", file=m)
+            row = ledger.find_file(m.quick_fp, m.size)
+            if row is not None:
+                m.file_id = int(row["id"])
+            items[m.rel] = item
+        item = items[m.rel]
+        item.dest_rel = dest
+        if st == "same":
+            item.action, item.reason = "adopt", "the same file is already there"
+        if n > 1:
+            item.warnings.append(f"another file already has that name: saved as -{n}")
+    for s in side:
+        if s.rel not in items and s in keep_side and s.parent_rel not in copied:
+            pass     # its photo is not copied in this run, so the sidecar stays put too
+
+
+def _travels(sidecar: SourceFile, settings: Settings) -> bool:
+    """Does this small file go with its photo or clip? A clip's XML, from any camera,
+    only when asked for."""
+    return sidecar.ext != "XML" or bool(settings["names"]["keep_clip_xml"])
+
+
+def _summary(plan: Plan, pick_groups: int, aux_count: int, inbox: tuple[str, ...],
+             settings: Settings, sidecars: dict[str, list[SourceFile]] | None = None) -> dict:
+    sidecars = sidecars or {}
+    primaries = [i for i in plan.items if i.kind in (KIND_PHOTO, KIND_VIDEO)]
+    going = [i for i in primaries if i.action in ("copy", "blocked", "adopt")]
+    old_out = [i for i in primaries if i.status == "old" and i.action == "skip"]
+    copying = [i for i in plan.items if i.action == "copy"]
+    to_import_prefix = "/".join((*inbox, *settings.folder("to_import"))) + "/"
+    to_cull_prefix = "/".join((*inbox, *settings.folder("to_cull"))) + "/"
+    captures = sorted(i.capture for i in going if i.capture)
+
+    def n(kind: str, **match) -> int:
+        return sum(1 for i in primaries if i.kind == kind
+                   and all(getattr(i, k) == v for k, v in match.items()))
+
+    def of_kind(kind: str) -> dict:
+        """The same numbers as below, for photos alone or for videos alone."""
+        return {
+            "new": sum(1 for i in going if i.kind == kind),
+            "with_marks": sum(1 for i in going if i.kind == kind and i.is_pick),
+            "already_imported": n(kind, status="imported"),
+            "old_left_out": n(kind, status="old", action="skip"),
+            "seen_not_kept": n(kind, status="seen_not_kept", action="skip"),
+            "lost_track": n(kind, status="lost_track", action="skip"),
+            "changed": n(kind, status="changed"),
+            "unreadable": n(kind, status="unreadable"),
+        }
+
+    def with_sidecars(items: list[PlanItem]) -> int:
+        """Photos and videos, plus the small files that travel with them."""
+        return len(items) + sum(1 for i in items for s in sidecars.get(i.rel, [])
+                                if _travels(s, settings))
+
+    def coming(items: list[PlanItem]) -> dict:
+        """The same count, said in its parts: a screen that shows "517 files" under
+        "486 photos, 1 video" must be able to say what the other 30 are."""
+        files = with_sidecars(items)
+        return {"photos": sum(1 for i in items if i.kind == KIND_PHOTO),
+                "videos": sum(1 for i in items if i.kind == KIND_VIDEO),
+                "sidecars": files - len(items), "files": files}
+
+    now, older = coming(going), coming(old_out)
+    return {
+        "label": card_label(plan.source, [i.file for i in plan.items if i.file]),
+        "photos_new": sum(1 for i in going if i.kind == KIND_PHOTO),
+        "videos_new": sum(1 for i in going if i.kind == KIND_VIDEO),
+        "photo_shots_with_marks": pick_groups,
+        "to_cull": sum(1 for i in going if i.dest_rel.startswith(to_cull_prefix)),
+        "to_import": sum(1 for i in going if i.dest_rel.startswith(to_import_prefix)),
+        "already_imported": sum(1 for i in primaries if i.status == "imported"),
+        "seen_not_kept": sum(1 for i in primaries if i.status == "seen_not_kept" and i.action == "skip"),
+        "old_left_out": sum(1 for i in primaries if i.status == "old" and i.action == "skip"),
+        "lost_track": sum(1 for i in primaries if i.status == "lost_track" and i.action == "skip"),
+        "changed": sum(1 for i in primaries if i.status == "changed"),
+        "unreadable": sum(1 for i in primaries if i.status == "unreadable"),
+        "blocked": sum(1 for i in plan.items if i.action == "blocked"),
+        "renamed_for_conflict": sum(1 for i in plan.items if any("saved as -" in w for w in i.warnings)),
+        "sidecars": sum(1 for i in copying if i.kind == KIND_SIDECAR),
+        "files_to_copy": len(copying),
+        "bytes_to_copy": sum(i.size for i in copying),
+        "from": captures[0][:10] if captures else "",
+        "to": captures[-1][:10] if captures else "",
+        "cameras": sorted({i.camera for i in going if i.camera}),
+        "photos_on_card": sum(1 for i in primaries if i.kind == KIND_PHOTO),
+        "videos_on_card": sum(1 for i in primaries if i.kind == KIND_VIDEO),
+        "other_files_on_card": aux_count,
+        "by_kind": {KIND_PHOTO: of_kind(KIND_PHOTO), KIND_VIDEO: of_kind(KIND_VIDEO)},
+        # What comes in as the plan stands, and what would if the older photos it
+        # leaves out came too. Counted in files, sidecars included.
+        "files_coming": now["files"],
+        "files_coming_with_old": now["files"] + older["files"],
+        "coming": now,
+        "coming_with_old": {k: now[k] + older[k] for k in now},
+    }
+
+
+# ---- a preview of the layout --------------------------------------------------------
+
+class _NoDrive:
+    """Stands in for the platform when a plan is made for no drive at all."""
+
+    def free_space(self, path: Path) -> int:
+        raise OSError("no drive")
+
+    def open_read(self, path: Path):
+        raise OSError("no drive")
+
+
+def _sample(rel: str, kind: str, capture: str, make: str, model: str, rating: int | None = None,
+            ) -> SourceFile:
+    name = PurePosixPath(rel).name
+    stem, _, ext = name.rpartition(".")
+    return SourceFile(rel=rel, path=Path(rel), size=1, mtime_ns=0, kind=kind, ext=ext.upper(),
+                      stem=stem, quick_fp=f"sample:{rel}",
+                      meta=Meta(make=make, model=model, serial="SAMPLE", capture=capture,
+                                subsec=True, time_source="exif", rating=rating))
+
+
+def preview_layout(settings: Settings, place: str = "Place", today: date | None = None) -> dict:
+    """Where a sample photo, a pick and two clips would go with these settings, and what
+    a new project folder would be called.
+
+    The real planner places four imaginary files on a drive that does not exist, so
+    what is shown can never differ from what an import does. Reads and writes nothing.
+    """
+    from .ledger import Ledger
+
+    today = today or date.today()
+    stamp = today.isoformat()
+    nowhere = Path(os.devnull) / "muninn-preview"         # cannot exist on any system
+    source = Source(root=Path(os.devnull) / "muninn-sample-card", id="sample", label="")
+    files = [
+        _sample("DCIM/100MSDCF/DSC00001.ARW", KIND_PHOTO, f"{stamp}T10:00:00.100", "SONY",
+                "ILCE-7M4"),
+        _sample("DCIM/100MSDCF/DSC00002.ARW", KIND_PHOTO, f"{stamp}T10:00:05.200", "SONY",
+                "ILCE-7M4", rating=5),
+        _sample("PRIVATE/M4ROOT/CLIP/C0001.MP4", KIND_VIDEO, f"{stamp}T10:05:00.000", "SONY",
+                "ILCE-7M4"),
+        _sample("DCIM/100GOPRO/GX010001.MP4", KIND_VIDEO, f"{stamp}T11:00:00.000", "GoPro",
+                "HERO12 Black"),
+    ]
+    ledger = Ledger(None)
+    try:
+        def plan(**options) -> Plan:
+            return build_plan(source, files, settings, ledger, _NoDrive(), nowhere, None,
+                              PlanOptions(include_old=True, **options), today)
+
+        import_plan = plan(already_culled=True)
+        culled = {i.rel: i.dest_rel for i in import_plan.items}
+        loose = {i.rel: i.dest_rel for i in plan(already_culled=False).items}
+        backup = plan(mode=MODE_BACKUP).summary.get("folder", "")
+    finally:
+        ledger.close()
+    project = project_folder_name(settings, today.year, today.month, place or "Place")
+    return {
+        "day": stamp,
+        # The folder of that day inside the videos, so that a screen can tell it from a
+        # camera's folder without working it out by itself.
+        "day_folder": _day_folder(settings, (today.year, today.month, today.day)),
+        "photo": loose["DCIM/100MSDCF/DSC00001.ARW"],
+        "pick": culled["DCIM/100MSDCF/DSC00002.ARW"],
+        "video": culled["PRIVATE/M4ROOT/CLIP/C0001.MP4"],
+        "action_video": culled["DCIM/100GOPRO/GX010001.MP4"],
+        "card_backup": backup,
+        # A project folder as "New project folder" would make it this month, and the two
+        # empty folders it is given. Both are empty when the settings have none.
+        "project_folders": bool(settings["folders"]["project_folders"]),
+        "project_folder": project if settings["folders"]["project_folders"] else "",
+        "project_subfolders": project_subfolders(settings, project)
+        if settings["folders"]["project_folders"] else [],
+    }
+
+
+def project_folder_name(settings: Settings, year: int, month: int, project: str = "") -> str:
+    """The name of a project folder of that month. The project is a word the person
+    types, and may be left empty: the folder is then the month alone."""
+    word = safe_component(project.strip()) if project.strip() else ""
+    return safe_component(month_folder_name(settings["folders"]["month_folder"], year, month, word))
+
+
+def _check_never_into_source(plan: Plan) -> None:
+    """A run must never write inside the card or folder it reads from."""
+    src = Path(os.path.realpath(plan.source.root))
+    for item in plan.items:
+        if item.action != "copy" or not item.dest_rel:
+            continue
+        dest = Path(os.path.realpath(plan.dest_root.joinpath(*PurePosixPath(item.dest_rel).parts)))
+        if dest == src or src in dest.parents:
+            item.action = "blocked"
+            item.reason = "the destination is inside the source"
+            if not any(n["type"] == "destination_inside_source" for n in plan.needs):
+                plan.needs.append({"type": "destination_inside_source"})
+
+
+def _check_space(plan: Plan, adapter: PlatformAdapter) -> None:
+    needed = sum(i.size for i in plan.items if i.action == "copy")
+    try:
+        free = adapter.free_space(plan.dest_root)
+    except OSError:
+        return
+    plan.summary["free_space"] = free
+    # Keep a little room: a full drive is a bad place to discover a problem.
+    if needed and needed + 256 * 1024 * 1024 > free:
+        plan.needs.append({"type": "space", "needed": needed, "free": free})

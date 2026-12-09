@@ -1,0 +1,807 @@
+import AppKit
+import ImageIO
+import SwiftUI
+
+/// Draws every screen with made-up answers into PNG files, to check the look without
+/// a card or a drive: `PTLMuninn --snapshot <folder> [--language fr]`. `--film <folder>`
+/// draws the moving pictures as GIF files. Nothing here talks to the engine.
+@MainActor
+enum Snapshots {
+    static func render(into folder: String) {
+        let out = prepare(folder)
+        for (name, model) in samples() {
+            guard let rep = draw(RootView(model: model, still: 0.4, fixed: RootView.usual)),
+                  let data = rep.representation(using: .png, properties: [:]) else { continue }
+            try? data.write(to: out.appendingPathComponent(name + ".png"))
+            print(name)
+            // A screen that scrolls is also drawn whole, in a window taller than the real one:
+            // the settings are longer than the second step of a first setup.
+            let tall = CGSize(width: RootView.usual.width, height: model.firstSetup ? 1560 : 2140)
+            guard model.screen == .settings,
+                  let whole = draw(RootView(model: model, still: 0.4, fixed: tall), size: tall),
+                  let all = whole.representation(using: .png, properties: [:]) else { continue }
+            try? all.write(to: out.appendingPathComponent(name + "-whole.png"))
+        }
+    }
+
+    /// The moving pictures, drawn at the speed of the window: the welcome, the card and the
+    /// working drive being read, and a copy from the card.
+    static func film(into folder: String) {
+        let out = prepare(folder)
+        func wings(_ i: Int) -> Double { 0.5 - 0.5 * cos(Double(i) / Double(fps) * 2 * .pi * 2.2) }
+
+        // The welcome: one flight of the raven from the card into the drive (3.8 seconds).
+        let welcome = model(.welcome)
+        gif(out.appendingPathComponent("welcome.gif"), 76) { i in
+            RootView(model: welcome, still: Double(i) / 76, fixed: RootView.usual)
+        }
+
+        // The card being read: two turns of the raven round it (3.4 seconds each).
+        let reading = model(.reading) { $0.readTotal = 1216 }
+        gif(out.appendingPathComponent("reading.gif"), 136) { i in
+            reading.readDone = 60 + i * 8
+            return RootView(model: reading, still: Double(i % 68) / 68, fixed: RootView.usual)
+        }
+
+        // The working drive being read: the month folders one after the other.
+        let months = ["2026-03-00-Polynesia", "2026-04-00-Japan", "2026-04-00-Polynesia",
+                      "2026-05-00-Polynesia", "2026-06-00-Polynesia", "2026-07-00-Polynesia",
+                      "2026-08-00-Chicago", "2026-09-00-Polynesia"]
+        let learning = model(.reading) { $0.learning = true; $0.readTotal = 1000 }
+        gif(out.appendingPathComponent("reading-drive.gif"), 136) { i in
+            let done = 2 + Double(i) / 136 * Double(months.count)     // of 12 folders
+            learning.readDone = Int(done / 12 * 1000)
+            learning.learningFolder = months[min(Int(done) - 2, months.count - 1)]
+            return RootView(model: learning, still: Double(i % 68) / 68, fixed: RootView.usual)
+        }
+
+        // A copy from the card, from start to end, then a short rest on the full bar. Each
+        // file goes through the three steps at a pace the eye can follow, every step lit for
+        // half a second or more: drawn file by file, they flashed by.
+        let copying = model(.running) { $0.runIsOfPlan = true }
+        let total = 11_001_827_488.0
+        let run = 144
+        gif(out.appendingPathComponent("copying.gif"), run + 24) { i in
+            let k = min(i, run - 1)
+            let done = Double(k) / Double(run - 1)
+            let cycle = k % 48
+            let phase = i >= run - 1 ? "name" : cycle < 22 ? "copy" : cycle < 36 ? "check" : "name"
+            // The loop starts as the copy passes the middle and takes 1.4 seconds.
+            let turn = min(max(Double(k - run / 2) / 28, 0), 1)
+            copying.progress = JSONValue.parse("""
+                {"phase": "\(phase)", "file": "DCIM/100MSDCF/A7V0\(8650 + (k / 48) * 151).ARW",
+                 "files_done": \(Int(done * 517)), "files_total": 517,
+                 "bytes_done": \(Int(done * total)), "bytes_total": \(Int(total))}
+                """)
+            return RootView(model: copying, still: wings(i), stillLoop: turn, fixed: RootView.usual)
+        }
+
+    }
+
+    // ---- drawing -----------------------------------------------------------------------
+
+    private static func prepare(_ folder: String) -> URL {
+        _ = NSApplication.shared
+        NSApp.appearance = NSAppearance(named: .darkAqua)
+        let out = URL(fileURLWithPath: folder)
+        try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+        return out
+    }
+
+    private static func draw(_ root: RootView, wait: TimeInterval = 0.2,
+                             size: CGSize = RootView.usual) -> NSBitmapImageRep? {
+        let view = NSHostingView(rootView: root)
+        view.frame = NSRect(origin: .zero, size: size)
+        let window = NSWindow(contentRect: view.frame, styleMask: [.borderless],
+                              backing: .buffered, defer: false)
+        window.appearance = NSAppearance(named: .darkAqua)
+        window.contentView = view
+        view.layoutSubtreeIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(wait))
+        guard let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return nil }
+        view.cacheDisplay(in: view.bounds, to: rep)
+        return rep
+    }
+
+    /// The films run at the speed of the window.
+    private static let fps = 20
+
+    private static let ffmpeg = ["/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg"]
+        .first { FileManager.default.isExecutableFile(atPath: $0) }
+
+    /// Draws `frames` pictures and puts them together. With ffmpeg the colours are chosen once
+    /// for the whole film, so flat areas keep their colour from one frame to the next;
+    /// without it, ImageIO writes the GIF.
+    private static func gif(_ url: URL, _ frames: Int, _ frame: (Int) -> RootView) {
+        guard let ffmpeg else { return plainGif(url, frames, frame) }
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("muninn-film-" + UUID().uuidString)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        for i in 0..<frames {
+            guard let rep = draw(frame(i), wait: 0.05),
+                  let data = rep.representation(using: .png, properties: [:]) else { continue }
+            try? data.write(to: dir.appendingPathComponent(String(format: "%04d.png", i)))
+        }
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: ffmpeg)
+        task.arguments = ["-v", "error", "-y", "-framerate", String(fps),
+                          "-i", dir.appendingPathComponent("%04d.png").path,
+                          "-vf", "scale=720:-1:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];"
+                              + "[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle",
+                          "-loop", "0", url.path]
+        guard (try? task.run()) != nil else { return plainGif(url, frames, frame) }
+        task.waitUntilExit()
+        if task.terminationStatus == 0 { print(url.lastPathComponent) }
+    }
+
+    private static func plainGif(_ url: URL, _ frames: Int, _ frame: (Int) -> RootView) {
+        guard let file = CGImageDestinationCreateWithURL(url as CFURL, "com.compuserve.gif" as CFString,
+                                                         frames, nil) else { return }
+        CGImageDestinationSetProperties(file, [kCGImagePropertyGIFDictionary:
+            [kCGImagePropertyGIFLoopCount: 0]] as CFDictionary)
+        for i in 0..<frames {
+            guard let image = draw(frame(i), wait: 0.05)?.cgImage,
+                  let small = shrink(image, width: 720, height: 820) else { continue }
+            CGImageDestinationAddImage(file, small, [kCGImagePropertyGIFDictionary:
+                [kCGImagePropertyGIFDelayTime: 1.0 / Double(fps)]] as CFDictionary)
+        }
+        if CGImageDestinationFinalize(file) { print(url.lastPathComponent) }
+    }
+
+    private static func shrink(_ image: CGImage, width: Int, height: Int) -> CGImage? {
+        guard let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
+                                      bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return nil }
+        context.interpolationQuality = .high
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        return context.makeImage()
+    }
+
+    // ---- made-up answers ---------------------------------------------------------------
+
+    private static let drives = JSONValue.parse("""
+        [{"role": "working", "name": "GEKO 1-1", "connected": true},
+         {"role": "backup", "name": "DRAGON 2-1", "connected": false,
+          "problem": "DRAGON 2-1 is not connected", "problem_code": "volume_not_found"}]
+        """).array
+
+    private static let bothDrives = JSONValue.parse("""
+        [{"role": "working", "name": "GEKO 1-1", "connected": true},
+         {"role": "backup", "name": "DRAGON 2-1", "connected": true}]
+        """).array
+
+    private static let workingOnly = JSONValue.parse("""
+        [{"role": "working", "name": "GEKO 1-1", "connected": true}]
+        """).array
+
+    private static let volumes = JSONValue.parse("""
+        [{"name": "GEKO 1-1", "uuid": "534D35B3"}, {"name": "DRAGON 2-1", "uuid": "9C1"},
+         {"name": "LIBRARY LIZARD 1", "uuid": "77"}]
+        """).array
+
+    /// A clean import that ended well: the photos in the inbox, the video in its month.
+    /// `copy` is what the engine says about copying the card to the backup drive after.
+    private static func imported(copy: String = "null") -> JSONValue {
+        JSONValue.parse("""
+            {"id": 3, "kind": "clean_import", "to": "working", "state": "completed", "files": 517,
+             "done": 517, "failed": 0, "left": 0, "card_copy": \(copy),
+             "folders": [{"root": "/Volumes/GEKO 1-1", "path": "Photos Inbox/To Cull",
+                          "photos": 486, "videos": 0, "files": 516},
+                         {"root": "/Volumes/GEKO 1-1", "path": "Videos Inbox/To Organize",
+                          "photos": 0, "videos": 1, "files": 1}]}
+            """)
+    }
+
+    /// What the engine says after a run onto the working drive, with a backup drive set.
+    private static func cardCopy(_ wanted: String = "ask", here: Bool = true) -> String {
+        "{\"wanted\": \"\(wanted)\", \"name\": \"DRAGON 2-1\", \"connected\": \(here), "
+            + "\"problem_code\": \"\(here ? "" : "volume_not_found")\"}"
+    }
+
+    /// The card copied as it is to the backup drive: one folder, every file of the card.
+    private static let cardCopied = JSONValue.parse("""
+        {"id": 4, "kind": "field_backup", "to": "backup", "state": "completed", "files": 1216,
+         "done": 1216, "failed": 0, "left": 0, "card_copy": null,
+         "folders": [{"root": "/Volumes/DRAGON 2-1", "path": "Card Backups/2026-12-04 Sony card",
+                      "photos": 1037, "videos": 1, "files": 1216}]}
+        """)
+
+    private static let scan = JSONValue.parse("""
+        {"scan_id": "scan-1", "label": "Sony card", "files": 1216, "photos": 1037, "videos": 1,
+         "bytes": 33507695816, "from": "2025-11-27", "to": "2026-12-04",
+         "source": {"root": "/Volumes/Untitled"}}
+        """)
+
+    private static func plan(_ needs: String, summary: String = """
+        {"photos_new": 486, "videos_new": 1, "photo_shots_with_marks": 5, "already_imported": 146,
+         "old_left_out": 405, "blocked": 1, "files_to_copy": 516, "bytes_to_copy": 11001827488, "sidecars": 30,
+         "by_kind": {"photo": {"new": 486, "with_marks": 5, "already_imported": 146, "old_left_out": 405,
+                                "seen_not_kept": 0, "lost_track": 0, "changed": 0, "unreadable": 0},
+                      "video": {"new": 1, "with_marks": 0, "already_imported": 0, "old_left_out": 0,
+                                "seen_not_kept": 0, "lost_track": 0, "changed": 0, "unreadable": 0}},
+         "photos_on_card": 1037, "videos_on_card": 1, "files_coming": 517, "files_coming_with_old": 926,
+         "coming": {"photos": 486, "videos": 1, "sidecars": 30, "files": 517},
+         "coming_with_old": {"photos": 891, "videos": 1, "sidecars": 34, "files": 926},
+         "from": "2025-12-18", "to": "2026-12-04"}
+        """) -> JSONValue {
+        JSONValue.parse("""
+            {"plan_id": "plan-1", "ready": false, "dest_root": "/Volumes/GEKO 1-1",
+             "dest_volume": {"name": "GEKO 1-1"}, "needs": \(needs), "summary": \(summary)}
+            """)
+    }
+
+    /// What each drive holds of a card with `of` files to keep: the working drive has
+    /// them all unless `working` says less, and the backup drive, when one is chosen,
+    /// is given as connected and files.
+    private static func places(of: Int, backup: (Bool, Int)? = (false, 0), working: Int? = nil) -> String {
+        var rows = ["{\"role\": \"working\", \"name\": \"GEKO 1-1\", \"connected\": true, "
+                    + "\"files\": \(working ?? of), \"of\": \(of)}"]
+        if let (here, files) = backup {
+            rows.append("{\"role\": \"backup\", \"name\": \"DRAGON 2-1\", \"connected\": \(here), "
+                        + "\"files\": \(files), \"of\": \(of)}")
+        }
+        return "[" + rows.joined(separator: ", ") + "]"
+    }
+
+    private static func safe(_ copies: Int, _ why: String, notKept: Int = 0,
+                             places: String = "[]") -> JSONValue {
+        // The counts the screens read, taken from the reasons.
+        let reasons = JSONValue.parse(why).array
+        func count(_ code: String) -> Int { reasons.first { $0["code"].string == code }?["count"].int ?? 0 }
+        let away = count("backup_away")
+        return JSONValue.parse("""
+            {"safe": \(copies == 2), "copies": \(copies), "why": \(why),
+             "counts": {"not_kept": \(notKept), "no_second_copy": \(count("no_second_copy") + away),
+                        "backup_away": \(away)},
+             "places": \(places),
+             "reasons": \(why.replacingOccurrences(of: "\"code\"", with: "\"said\""))}
+            """)
+    }
+
+    private static let layout = """
+        {"day": "2026-12-04", "day_folder": "2026-12-04",
+         "photo": "Photos Inbox/To Cull/20261204-DSC00001.ARW",
+         "pick": "Photos Inbox/To Import/20261204-DSC00002.ARW",
+         "video": "Videos Inbox/To Organize/2026-12-04/ILCE-7M4/20261204-C0001.MP4",
+         "action_video": "Videos Inbox/To Organize/2026-12-04/GoPro/20261204-GX010001.MP4",
+         "card_backup": "Card Backups/2026-12-04 Sony card",
+         "project_folders": true, "project_folder": "2026-12-00-Lisbon",
+         "project_subfolders": ["2026-12-00-Lisbon/Photos/RAW", "2026-12-00-Lisbon/Videos"]}
+        """
+
+    private static let settings = JSONValue.parse("""
+        {"working_drive": {"name": "GEKO 1-1", "uuid": "534D35B3"},
+         "backup_drive": {"name": "DRAGON 2-1", "uuid": "9C1"},
+         "import": {"backup_card": "ask", "old_photos": "ask"},
+         "picks": {"stars_min": 1, "color_labels": true, "lightroom_flag": true,
+                   "protected_in_camera": true},
+         "folders": {"inbox": "Photos Inbox", "to_cull": "To Cull", "to_import": "To Import",
+                     "videos_inbox": "Videos Inbox", "to_organize": "To Organize",
+                     "day_folder": "{yyyy}-{mm}-{dd}",
+                     "project_folders": true, "month_folder": "{yyyy}-{mm}-00-{project}",
+                     "lightroom": "Photos/RAW", "project_videos": "Videos",
+                     "card_backups": "Card Backups",
+                     "card_backup_folder": "{yyyy}-{mm}-{dd} {card_name}"},
+         "names": {"rename_photos": true, "photo": "{yyyymmdd}-{current_filename}",
+                   "rename_videos": true, "video": "{yyyymmdd}-{current_filename}",
+                   "keep_clip_xml": false},
+         "video_cameras": {"mode": "per_camera"}}
+        """)
+
+    private static func model(_ screen: AppModel.Screen, _ fill: (AppModel) -> Void = { _ in }) -> AppModel {
+        let m = AppModel()
+        m.remember = false
+        m.drives = drives
+        m.scan = scan
+        m.plan = plan("[]")
+        m.settings = settings
+        m.dataDir = "/Users/you/Pictures/PTLMuninn"
+        fill(m)
+        m.screen = screen
+        return m
+    }
+
+    private static func samples() -> [(String, AppModel)] {
+        [
+            ("00-starting", model(.starting)),
+            ("01-welcome", model(.welcome)),
+            // The welcome seen again from the gear: it can be left the way it was reached.
+            ("01-welcome-again", model(.welcome) { $0.tour = true }),
+            // A first setup, screen 1: the drives. Nothing is chosen yet.
+            ("02-setup-drives", model(.settings) {
+                $0.firstSetup = true
+                $0.setupStep = 1
+                $0.volumes = volumes
+                var draft = SettingsDraft(settings)
+                draft.working = DriveChoice()
+                draft.backup = DriveChoice()
+                $0.draft = draft
+                $0.shown = JSONValue.parse("""
+                    {"layout": \(layout), "drives": [{"role": "working", "name": "", "connected": false}],
+                     "issues": [{"field": "working_drive", "code": "missing", "message": "no working drive is set"}]}
+                    """)
+            }),
+            // The same screen once the drives are chosen: Continue can be clicked.
+            ("03-setup-drives-chosen", model(.settings) {
+                $0.firstSetup = true
+                $0.setupStep = 1
+                $0.volumes = volumes
+                $0.draft = SettingsDraft(settings)
+                $0.shown = JSONValue.parse("""
+                    {"layout": \(layout), "issues": [],
+                     "drives": [{"role": "working", "name": "GEKO 1-1", "connected": true},
+                                {"role": "backup", "name": "DRAGON 2-1", "connected": true}]}
+                    """)
+            }),
+            // A first setup, screen 2: the files and folders.
+            ("04-setup-structure", model(.settings) {
+                $0.firstSetup = true
+                $0.setupStep = 2
+                $0.volumes = volumes
+                $0.draft = SettingsDraft(settings)
+                $0.shown = JSONValue.parse("""
+                    {"layout": \(layout), "issues": [],
+                     "drives": [{"role": "working", "name": "GEKO 1-1", "connected": true},
+                                {"role": "backup", "name": "DRAGON 2-1", "connected": false}]}
+                    """)
+            }),
+            // As the gear opens them: the file names and the folders folded away.
+            ("05-settings-folded", model(.settings) {
+                $0.folded = ["names", "folders", "takes"]
+                $0.volumes = volumes
+                $0.draft = SettingsDraft(settings)
+                $0.shown = JSONValue.parse("""
+                    {"layout": \(layout), "issues": [],
+                     "drives": [{"role": "working", "name": "GEKO 1-1", "connected": true},
+                                {"role": "backup", "name": "DRAGON 2-1", "connected": false}]}
+                    """)
+            }),
+            // The folders alone: the words between braces are explained inside the box.
+            ("05-settings-folders", model(.settings) {
+                $0.folded = ["names", "takes"]
+                $0.volumes = volumes
+                $0.draft = SettingsDraft(settings)
+                $0.shown = JSONValue.parse("""
+                    {"layout": \(layout), "issues": [],
+                     "drives": [{"role": "working", "name": "GEKO 1-1", "connected": true},
+                                {"role": "backup", "name": "DRAGON 2-1", "connected": false}]}
+                    """)
+            }),
+            // What a clean import takes, alone.
+            ("05-settings-clean-import", model(.settings) {
+                $0.folded = ["names", "folders"]
+                $0.volumes = volumes
+                $0.draft = SettingsDraft(settings)
+                $0.shown = JSONValue.parse("""
+                    {"layout": \(layout), "issues": [],
+                     "drives": [{"role": "working", "name": "GEKO 1-1", "connected": true},
+                                {"role": "backup", "name": "DRAGON 2-1", "connected": false}]}
+                    """)
+            }),
+            // Renaming switched off for videos: the box to type in is gone.
+            ("05-settings-rename-off", model(.settings) {
+                $0.folded = ["folders", "takes"]
+                $0.volumes = volumes
+                var draft = SettingsDraft(settings)
+                draft.renameVideos = false
+                $0.draft = draft
+                $0.shown = JSONValue.parse("""
+                    {"layout": \(layout), "issues": [],
+                     "drives": [{"role": "working", "name": "GEKO 1-1", "connected": true},
+                                {"role": "backup", "name": "DRAGON 2-1", "connected": false}]}
+                    """)
+            }),
+            ("05-settings", model(.settings) {
+                $0.volumes = volumes
+                $0.draft = SettingsDraft(settings)
+                $0.shown = JSONValue.parse("""
+                    {"layout": \(layout), "issues": [],
+                     "drives": [{"role": "working", "name": "GEKO 1-1", "connected": true},
+                                {"role": "backup", "name": "DRAGON 2-1", "connected": false}]}
+                    """)
+            }),
+            // With no backup drive: the row stays on None and nothing asks about the card.
+            ("05-settings-no-backup-drive", model(.settings) {
+                $0.folded = ["names", "folders", "takes"]
+                $0.volumes = volumes
+                var draft = SettingsDraft(settings)
+                draft.backup = DriveChoice()
+                $0.draft = draft
+                $0.drives = workingOnly
+                $0.shown = JSONValue.parse("""
+                    {"layout": \(layout), "issues": [],
+                     "drives": [{"role": "working", "name": "GEKO 1-1", "connected": true}]}
+                    """)
+            }),
+            ("06-settings-wrong-name", model(.settings) {
+                $0.volumes = volumes
+                var draft = SettingsDraft(settings)
+                draft.photoName = "{year}-{current_filename}"
+                $0.draft = draft
+                $0.shown = JSONValue.parse("""
+                    {"layout": null,
+                     "drives": [{"role": "working", "name": "GEKO 1-1", "connected": true},
+                                {"role": "backup", "name": "DRAGON 2-1", "connected": true}],
+                     "issues": [{"field": "names.photo", "code": "pattern", "message": "names.photo: 'year'"}]}
+                    """)
+            }),
+            // Another layout, as the engine answers it: the tree follows the settings.
+            ("07-settings-another-layout", model(.settings) {
+                $0.volumes = JSONValue.parse("""
+                    [{"name": "MY SSD", "uuid": "11"}, {"name": "MY BACKUP", "uuid": "12"}]
+                    """).array
+                $0.draft = SettingsDraft(JSONValue.parse("""
+                    {"working_drive": {"name": "MY SSD", "uuid": "11"},
+                     "backup_drive": {"name": "MY BACKUP", "uuid": "12"},
+                     "import": {"backup_card": "always", "old_photos": "leave_out"},
+                     "picks": {"stars_min": 3, "color_labels": false, "lightroom_flag": true,
+                               "protected_in_camera": false},
+                     "folders": {"inbox": "Inbox", "to_cull": "Unsorted", "to_import": "To Import",
+                                 "videos_inbox": "Footage Inbox", "to_organize": "Unsorted",
+                                 "day_folder": "{yyyymmdd}", "project_folders": false,
+                                 "month_folder": "{yyyy}-{mm} {project}",
+                                 "lightroom": "Photos/RAW", "project_videos": "Footage",
+                                 "card_backups": "Card Backups",
+                     "card_backup_folder": "{yyyy}-{mm}-{dd} {card_name}"},
+                     "names": {"rename_photos": true, "photo": "{yyyy}-{mm}-{dd}_{current_filename}",
+                               "rename_videos": false, "video": "{yyyymmdd}-{current_filename}",
+                               "keep_clip_xml": true},
+                     "video_cameras": {"mode": "together"}}
+                    """))
+                $0.shown = JSONValue.parse("""
+                    {"layout": {"day": "2026-12-04", "day_folder": "20261204",
+                                "photo": "Inbox/Unsorted/2026-12-04_DSC00001.ARW",
+                                "pick": "Inbox/To Import/2026-12-04_DSC00002.ARW",
+                                "video": "Footage Inbox/Unsorted/20261204/C0001.MP4",
+                                "action_video": "Footage Inbox/Unsorted/20261204/GX010001.MP4",
+                                "card_backup": "Card Backups/2026-12-04 Sony card",
+                                "project_folders": false, "project_folder": "",
+                                "project_subfolders": []},
+                     "issues": [],
+                     "drives": [{"role": "working", "name": "MY SSD", "connected": true},
+                                {"role": "backup", "name": "MY BACKUP", "connected": true}]}
+                    """)
+            }),
+            // A working drive nothing was imported to yet: a project folder can be made.
+            ("08-no-card", model(.noCard) { $0.overview = overview(cull: 0, imports: 0) }),
+            ("09-reading", model(.reading) { $0.readDone = 512; $0.readTotal = 1216 }),
+            ("10-card", model(.card)),
+            ("11-card-clicked", model(.card) { $0.working = true; $0.busy = "clean_import" }),
+            // A card with a little of everything, to see the two boxes at their fullest.
+            ("11-card-everything", model(.card) {
+                $0.plan = plan("[]", summary: """
+                    {"photos_new": 12, "videos_new": 3, "blocked": 0, "files_to_copy": 17,
+                     "old_left_out": 40, "unrecognised": 2, "files_coming": 17, "files_coming_with_old": 57,
+                     "coming": {"photos": 12, "videos": 3, "sidecars": 2, "files": 17},
+                     "coming_with_old": {"photos": 52, "videos": 3, "sidecars": 2, "files": 57},
+                     "photos_on_card": 763, "videos_on_card": 14, "from": "2026-11-02", "to": "2026-12-04",
+                     "by_kind": {"photo": {"new": 12, "with_marks": 2, "already_imported": 300,
+                                           "old_left_out": 40, "seen_not_kept": 405, "lost_track": 3,
+                                           "changed": 1, "unreadable": 2},
+                                 "video": {"new": 3, "with_marks": 0, "already_imported": 10,
+                                           "old_left_out": 0, "seen_not_kept": 1, "lost_track": 0,
+                                           "changed": 0, "unreadable": 0}}}
+                    """)
+            }),
+            ("12-older-photos", model(.question) { $0.plan = older }),
+            ("12-older-photos-clicked", model(.question) {
+                $0.plan = older
+                $0.working = true
+                $0.busy = "no"
+            }),
+            ("12-older-photos-days", model(.question) {
+                $0.daysOpen = true
+                $0.plan = older
+            }),
+            ("13-already-culled", model(.question) {
+                $0.plan = plan("""
+                    [{"type": "already_culled", "picks": 5}]
+                    """)
+            }),
+        ] + rest() + home()
+    }
+
+    private static let older = plan("""
+                    [{"type": "old_photos", "count": 405, "from": "2025-11-27", "to": "2026-10-25",
+                      "known_on_drive": 8885, "days": [
+                       {"day": "2025-11-27", "camera": "DSC-RX1RM3", "on_card": 7, "already": 2, "older": 5},
+                       {"day": "2026-01-11", "camera": "DSC-RX1RM3", "on_card": 3, "already": 1, "older": 2},
+                       {"day": "2026-01-24", "camera": "DSC-RX1RM3", "on_card": 8, "already": 1, "older": 7},
+                       {"day": "2026-02-08", "camera": "DSC-RX1RM3", "on_card": 51, "already": 18, "older": 33},
+                       {"day": "2026-03-29", "camera": "DSC-RX1RM3", "on_card": 8, "already": 1, "older": 7},
+                       {"day": "2026-04-12", "camera": "DSC-RX1RM3", "on_card": 9, "already": 3, "older": 6},
+                       {"day": "2026-04-13", "camera": "DSC-RX1RM3", "on_card": 1, "already": 0, "older": 1},
+                       {"day": "2026-05-02", "camera": "DSC-RX1RM3", "on_card": 17, "already": 7, "older": 10},
+                       {"day": "2026-07-04", "camera": "DSC-RX1RM3", "on_card": 1, "already": 0, "older": 1},
+                       {"day": "2026-07-18", "camera": "DSC-RX1RM3", "on_card": 26, "already": 9, "older": 17},
+                       {"day": "2026-07-19", "camera": "DSC-RX1RM3", "on_card": 49, "already": 25, "older": 24},
+                       {"day": "2026-08-23", "camera": "ILCE-7M5", "on_card": 8, "already": 7, "older": 1},
+                       {"day": "2026-09-06", "camera": "ILCE-7M5", "on_card": 28, "already": 0, "older": 28},
+                       {"day": "2026-09-20", "camera": "ILCE-7M5", "on_card": 48, "already": 6, "older": 42},
+                       {"day": "2026-10-03", "camera": "ILCE-7M5", "on_card": 45, "already": 13, "older": 32},
+                       {"day": "2026-10-17", "camera": "ILCE-7M5", "on_card": 46, "already": 12, "older": 34},
+                       {"day": "2026-10-25", "camera": "ILCE-7M5", "on_card": 195, "already": 27, "older": 155}]}]
+                    """)
+
+    /// A card whose photos and videos were all imported or decided against.
+    private static let nothingNew = plan("[]", summary: """
+        {"photos_new": 0, "videos_new": 0, "already_imported": 633, "old_left_out": 0,
+         "blocked": 0, "files_to_copy": 0, "bytes_to_copy": 0,
+         "photos_on_card": 1037, "videos_on_card": 1, "files_coming": 0,
+         "coming": {"photos": 0, "videos": 0, "sidecars": 0, "files": 0},
+         "by_kind": {"photo": {"new": 0, "with_marks": 0, "already_imported": 632,
+                               "old_left_out": 0, "seen_not_kept": 405},
+                     "video": {"new": 0, "with_marks": 0, "already_imported": 1,
+                               "old_left_out": 0, "seen_not_kept": 0}}}
+        """)
+
+    private static func rest() -> [(String, AppModel)] {
+        [
+            ("16-copying", model(.running) {
+                $0.runIsOfPlan = true
+                $0.progress = JSONValue.parse("""
+                    {"phase": "check", "file": "DCIM/100MSDCF/A7V08712.ARW", "files_done": 161,
+                     "files_total": 517, "bytes_done": 3897000000, "bytes_total": 11001827488}
+                    """)
+            }),
+            // The copy of the card as it is, onto the backup drive, after an import.
+            ("16-copying-the-card", model(.running) {
+                $0.drives = bothDrives
+                $0.mode = "field_backup"
+                $0.copyTo("backup")
+                $0.runIsOfPlan = true
+                $0.plan = JSONValue.parse("""
+                    {"plan_id": "plan-2", "ready": true, "needs": [],
+                     "summary": {"photos": 1037, "videos": 1, "files": 1216}}
+                    """)
+                $0.progress = JSONValue.parse("""
+                    {"phase": "copy", "file": "DCIM/100MSDCF/A7V08431.ARW", "files_done": 402,
+                     "files_total": 1216, "bytes_done": 11080000000, "bytes_total": 33507695816}
+                    """)
+            }),
+            // An import is done and the settings say "ask": the copy of the card is offered.
+            ("17-done", model(.done) {
+                $0.drives = bothDrives
+                $0.result = imported(copy: cardCopy())
+                $0.safe = safe(1, """
+                    [{"code": "no_second_copy", "count": 633}]
+                    """, notKept: 405, places: places(of: 633, backup: (true, 0)))
+            }),
+            // The same with the backup drive away: it is asked for, and nothing can be clicked.
+            ("17-done-backup-drive-away", model(.done) {
+                $0.result = imported(copy: cardCopy(here: false))
+                $0.safe = safe(1, """
+                    [{"code": "no_second_copy", "count": 633}]
+                    """, notKept: 405, places: places(of: 633))
+            }),
+            // With no backup drive in the settings: one copy, and why it stays one.
+            ("17-done-no-backup-drive", model(.done) {
+                $0.drives = workingOnly
+                $0.result = imported()
+                $0.safe = safe(1, """
+                    [{"code": "no_second_copy", "count": 633}]
+                    """, notKept: 405, places: places(of: 633, backup: nil))
+            }),
+            // The import, then the copy of the card: the screen says both, and the card
+            // is safe to format.
+            ("18-done-safe", model(.done) {
+                $0.drives = bothDrives
+                $0.before = imported(copy: cardCopy("always"))
+                $0.result = cardCopied
+                $0.mode = "field_backup"
+                $0.copyTo("backup")
+                $0.safe = safe(2, "[]", notKept: 405, places: places(of: 633, backup: (true, 633)))
+            }),
+            ("18-done-one-failed", model(.done) {
+                $0.drives = bothDrives
+                $0.result = JSONValue.parse("""
+                    {"id": 3, "kind": "clean_import", "to": "working", "state": "completed_with_errors",
+                     "files": 517, "done": 516, "failed": 1, "left": 1, "card_copy": \(cardCopy()),
+                     "folders": [{"root": "/Volumes/GEKO 1-1", "path": "Photos Inbox/To Cull",
+                                  "photos": 480, "videos": 0, "files": 509},
+                                 {"root": "/Volumes/GEKO 1-1", "path": "Photos Inbox/To Import",
+                                  "photos": 5, "videos": 0, "files": 6},
+                                 {"root": "/Volumes/GEKO 1-1",
+                                  "path": "Videos Inbox/To Organize",
+                                  "photos": 0, "videos": 1, "files": 1}]}
+                    """)
+                $0.safe = safe(0, """
+                    [{"code": "never_imported", "count": 1}, {"code": "no_second_copy", "count": 632}]
+                    """, notKept: 405, places: places(of: 633, backup: (true, 0), working: 632))
+            }),
+            ("19-done-field-backup", model(.done) {
+                $0.drives = bothDrives
+                $0.mode = "field_backup"
+                $0.result = JSONValue.parse("""
+                    {"id": 4, "kind": "field_backup", "to": "working", "state": "completed", "files": 1216,
+                     "done": 1216, "failed": 0, "left": 0, "card_copy": \(cardCopy()),
+                     "folders": [{"root": "/Volumes/GEKO 1-1", "path": "Card Backups/2026-12-04 Sony card",
+                                  "photos": 1037, "videos": 1, "files": 1216}]}
+                    """)
+                $0.safe = safe(1, """
+                    [{"code": "no_second_copy", "count": 1038}]
+                    """, places: places(of: 1038, backup: (true, 0)))
+            }),
+            // The card copied to the backup drive from the card screen, with no import before.
+            ("19-done-card-copied", model(.done) {
+                $0.drives = bothDrives
+                $0.mode = "field_backup"
+                $0.copyTo("backup")
+                $0.result = cardCopied
+                $0.safe = safe(2, "[]", notKept: 405, places: places(of: 633, backup: (true, 633)))
+            }),
+            ("20-stopped", model(.stopped) {
+                $0.result = JSONValue.parse("""
+                    {"id": 3, "state": "interrupted", "files": 517, "done": 161, "failed": 0, "left": 356,
+                     "reason": "GEKO 1-1 is not connected", "reason_code": "destination_gone"}
+                    """)
+            }),
+            ("21-card-unfinished", model(.card) {
+                $0.plan = plan("""
+                    [{"type": "unfinished_run", "session": 3, "kind": "clean_import", "left": 356}]
+                    """)
+            }),
+            ("22-card-nothing-new", model(.card) {
+                $0.plan = nothingNew
+                $0.safe = safe(1, """
+                    [{"code": "no_second_copy", "count": 633}]
+                    """, notKept: 405, places: places(of: 633))
+            }),
+            // The card was copied to the backup drive, which is away now: nothing to
+            // copy again, the drive has to be seen.
+            ("22-card-backup-drive-away", model(.card) {
+                $0.plan = nothingNew
+                $0.safe = safe(1, """
+                    [{"code": "backup_away", "count": 633}]
+                    """, notKept: 405, places: places(of: 633))
+            }),
+            // The same card with the backup drive plugged in: the copy can be clicked.
+            ("22-card-nothing-new-copy", model(.card) {
+                $0.drives = bothDrives
+                $0.plan = nothingNew
+                $0.safe = safe(1, """
+                    [{"code": "no_second_copy", "count": 633}]
+                    """, notKept: 405, places: places(of: 633, backup: (true, 0)))
+            }),
+            // And once the card is on both drives.
+            ("22-card-safe", model(.card) {
+                $0.drives = bothDrives
+                $0.plan = nothingNew
+                $0.safe = safe(2, "[]", notKept: 405, places: places(of: 633, backup: (true, 633)))
+            }),
+            ("23-failure", model(.failure) { $0.message = "GEKO 1-1 is not connected" }),
+            ("24-read-the-drive-first", model(.question) {
+                $0.plan = plan("""
+                    [{"type": "learn_drive", "folders": 12, "names": ["2026-01-00-France"]}]
+                    """)
+            }),
+            ("25-reading-the-drive", model(.reading) {
+                $0.learning = true
+                $0.learningFolder = "2026-06-00-Polynesia"
+                $0.readDone = 430
+                $0.readTotal = 1000
+            }),
+            // The rarer screens: a copy stopped with Cancel, and the three things that keep
+            // an import from starting.
+            ("26-stopped-by-you", model(.stopped) {
+                $0.result = JSONValue.parse("""
+                    {"id": 3, "state": "cancelled", "files": 517, "done": 161, "failed": 0, "left": 356,
+                     "reason": "cancelled", "reason_code": "cancelled"}
+                    """)
+            }),
+            ("27-one-thing-first", model(.question) {
+                $0.plan = plan("""
+                    [{"type": "unfinished_run", "session": 3, "kind": "clean_import", "left": 356}]
+                    """)
+            }),
+            ("28-not-enough-room", model(.question) {
+                $0.plan = plan("""
+                    [{"type": "space", "needed": 11001827488, "free": 4200000000}]
+                    """)
+            }),
+            ("29-drive-read-only", model(.question) {
+                $0.plan = plan("""
+                    [{"type": "destination_read_only"}]
+                    """)
+            }),
+            ("30-drive-inside-card", model(.question) {
+                $0.plan = plan("""
+                    [{"type": "destination_inside_source"}]
+                    """)
+            }),
+        ]
+    }
+
+    // ---- with no card in: the inbox ----------------------------------------------------
+
+    /// What the engine answers to `overview`: the three folders of the inbox and where
+    /// the kept photos are.
+    private static func overview(cull: Int, picks: Int = 0, bin: Int = 0, kept: Int = 0,
+                                 imports: Int = 1, videos: Int = 0) -> JSONValue {
+        let month = "2025-12-00-Polynesia"
+        return JSONValue.parse("""
+            {"working": {"name": "GEKO 1-1", "connected": true, "problem_code": "",
+                         "root": "/Volumes/GEKO 1-1"},
+             "moved": null,
+             "inbox": {"path": "Photos Inbox", "photos": \(cull + picks), "videos": 0, "folders": [
+                {"key": "to_cull", "path": "Photos Inbox/To Cull", "photos": \(cull), "videos": 0,
+                 "others": 0, "from": "\(cull > 0 ? "2025-12-14" : "")", "to": "\(cull > 0 ? "2025-12-18" : "")"},
+                {"key": "to_import", "path": "Photos Inbox/To Import", "photos": \(picks), "videos": 0,
+                 "others": 0, "from": "", "to": ""},
+                {"key": "to_delete", "path": "Photos Inbox/To delete", "photos": \(bin), "videos": 0,
+                 "others": 0, "from": "", "to": ""}]},
+             "videos_inbox": {"path": "Videos Inbox/To Organize", "photos": 0, "videos": \(videos),
+                              "others": 0, "from": "\(videos > 0 ? "2025-12-14" : "")",
+                              "to": "\(videos > 0 ? "2025-12-18" : "")"},
+             "sorted": {"imports": \(imports), "open": \(cull + picks > 0), "waiting": \(cull + picks),
+                        "kept": \(kept), "cleared": \(bin), "missing": 0, "videos": 1,
+                        "folders": \(kept > 0 ? "[{\"path\": \"\(month)/Photos/RAW\", \"photos\": \(kept)}]" : "[]")}}
+            """)
+    }
+
+    /// What the engine answers about a project folder that is not made yet.
+    private static func project(_ name: String, existing: [String] = [], taken: Bool = false) -> JSONValue {
+        let listed = existing.map { "\"\($0)\"" }.joined(separator: ", ")
+        return JSONValue.parse("""
+            {"name": "\(name)", "month": "2026-12", "root": "/Volumes/GEKO 1-1",
+             "months": ["2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11", "2026-12",
+                        "2027-01", "2027-02", "2027-03"],
+             "exists": \(taken), "existing": [\(listed)],
+             "subfolders": ["\(name)/Photos/RAW", "\(name)/Videos"], "created": false}
+            """)
+    }
+
+    private static func home() -> [(String, AppModel)] {
+        [
+            // Right after an import, the card out: everything waits in To Cull.
+            ("31-inbox-to-cull", model(.noCard) {
+                $0.overview = overview(cull: 486, videos: 120)
+            }),
+            // No clip waits: the title is about the photos alone.
+            ("31-inbox-photos-only", model(.noCard) {
+                $0.overview = overview(cull: 486)
+            }),
+            // After the cull: the picks left the inbox for their final folder.
+            ("32-inbox-culled", model(.noCard) {
+                $0.overview = overview(cull: 480, kept: 6, videos: 120)
+            }),
+            ("33-clear-the-rest", model(.clear) {
+                $0.overview = overview(cull: 480, kept: 6)
+            }),
+            ("34-inbox-empty", model(.noCard) {
+                $0.overview = overview(cull: 0, bin: 480, kept: 6)
+                $0.homeNote = t("home.cleared", ["n": 480, "folder": "To delete"])
+            }),
+            // "New project folder": the word, the month, and the folder as it will be.
+            ("35-new-project-folder", model(.project) {
+                $0.projectWord = "Lisbon"
+                $0.projectMonth = "2026-12"
+                $0.projectShown = project("2026-12-00-Lisbon")
+            }),
+            // A second project in a month that already has one.
+            ("36-new-project-same-month", model(.project) {
+                $0.projectWord = "Porto"
+                $0.projectMonth = "2026-12"
+                $0.projectShown = project("2026-12-00-Porto", existing: ["2026-12-00-Lisbon"])
+            }),
+            // A name that is taken: nothing is replaced, another word is asked for.
+            ("37-new-project-name-taken", model(.project) {
+                $0.projectWord = "Lisbon"
+                $0.projectMonth = "2026-12"
+                $0.projectShown = project("2026-12-00-Lisbon", existing: ["2026-12-00-Lisbon"],
+                                          taken: true)
+            }),
+            // The photos are done: only the clips wait.
+            ("39-videos-to-organize", model(.noCard) {
+                $0.overview = overview(cull: 0, bin: 480, kept: 6, videos: 120)
+            }),
+            ("38-project-folder-made", model(.noCard) {
+                $0.overview = overview(cull: 486, videos: 120)
+                $0.homeNote = t("home.project_made", ["folder": "2026-12-00-Lisbon"])
+                $0.homeNoteFolder = "2026-12-00-Lisbon"
+            }),
+        ]
+    }
+}

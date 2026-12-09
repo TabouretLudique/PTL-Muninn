@@ -1,0 +1,412 @@
+# Architecture
+
+Only what matters to understand or change PTL Muninn. Keep it short: when a
+part changes shape, change this page in the same session.
+
+## The two halves
+
+```
+ SwiftUI window (app/)                     Python engine (engine/muninn/)
+ ─────────────────────                     ──────────────────────────────
+ screens, buttons, progress   JSON Lines   scan, plan, copy, check, ledger,
+ no import logic at all      ◄──────────►  Safe to format, receipts
+                             stdin/stdout
+```
+
+- The **engine** does all the work and can be used alone, from a terminal
+  (`muninn plan`, `muninn import`, ...) or by any interface.
+- The **window** starts the engine as a child process (`muninn serve`) and
+  talks to it with the protocol in [PROTOCOL.md](PROTOCOL.md). It decides
+  nothing about files.
+- The tests exercise the engine without the window (`engine/tests/`).
+
+## The engine, module by module
+
+| module | what it does |
+| --- | --- |
+| `platform/base.py` | the contract with the operating system, with a generic version that only uses the Python standard library |
+| `platform/macos.py` | the only Mac-specific file: drives and their disk ID (`diskutil`), writes that really reach the drive, rename without replacing, the default data folder |
+| `config.py` | settings: neutral defaults, profiles, checks |
+| `cards.py` | which files of a card are photos, clips, sidecars, camera housekeeping, or unknown |
+| `metadata.py` | dates and marks, from ExifTool, `.xmp` sidecars and Sony clip notes |
+| `picks.py` | what counts as a pick |
+| `hashing.py` | SHA-256 of a whole file, and the quick fingerprint (size + three content samples) |
+| `ledger.py` | the SQLite ledger: every file ever seen, where its copies are, the journal of each run |
+| `planner.py` | where every file would go and which questions are open. Writes nothing |
+| `copier.py` | one checked copy: write, flush, read back, compare, name |
+| `engine.py` | the operations: scan, plan, run, resume, abandon, Safe to format, reconcile, seed |
+| `server.py` | the protocol for the window |
+| `cli.py` | the `muninn` command |
+
+Rules that keep it portable:
+
+- The core imports the operating system only through `platform`. A test fails
+  if any other module names a Mac path, a drive, or a system-only module.
+- No third-party Python package. ExifTool is an external program, found by the
+  adapter; without it the engine still runs (dates from file times).
+- Paths inside a drive are stored with `/` and joined by `pathlib`.
+
+## Settings and profiles
+
+The code holds defaults with no drive name: the layout of Pierre's setup
+(folders, names, picks, rules) without anything that belongs to him. A
+**profile** is a JSON file of the same shape (`profiles/ptl.json` is Pierre's
+and adds his drives, `profiles/example.json` shows a different layout).
+`muninn setup --profile ptl` merges it into `settings.json` in the data
+folder. A second person needs their drives chosen in the app, or a second
+JSON file, not a second program. A test keeps the defaults and the PTL profile
+filing a card the same way.
+
+`Settings.issues()` says what is wrong or missing as `{field, code, message}`,
+and `preview` shows where a sample photo and clip would go for any setup, saved
+or not, made by the real planner. The settings screen is built on those two:
+it marks the field the engine names and shows the engine's example, and holds
+no rule of its own. The folders are drawn as a tree of the working drive: the
+tree is the example paths of `preview` laid out as folders, with the names that
+are settings typed in place, the day folder (`folders.day_folder`) among them,
+with the choice of camera folders under it. `day_folder`, `project_folder` and
+`project_subfolders` are in the example so that the screen never has to guess
+which folder is which. The two file
+name patterns are not in the tree: a file gets its name whichever folder it
+goes to, so they have their own part above it ("1. File names"), each with the
+engine's example for a file of a given day. A camera's folder is drawn as
+"Camera A" or "Camera B" with the name the engine gives it as the example: the
+name is what the camera writes in its files (ILCE-7M4 for a Sony A7 IV), and
+Muninn keeps no list of the names cameras are sold under.
+
+Marked photos of a card already culled go straight into the To Import folder
+(`import.picks_by_month` puts them in a month folder inside it instead). The
+folder of one field backup is named by `folders.card_backup_folder`.
+
+Renaming is switched on or off per kind (`names.rename_photos`,
+`names.rename_videos`); off, a file keeps the name the camera gave it. The
+small files that travel with a photo or a clip always take its name. The XML
+a camera writes next to a clip is that clip's file on any card (an XML of the
+clip's name in the clip's folder, alone or followed by `M` and two digits);
+it travels only when `names.keep_clip_xml` is on, and left on the card it
+does not hold back "Safe to format".
+
+Clips arrive in the Videos Inbox: `folders.videos_inbox`, then
+`folders.to_organize`, then one folder per day and, as the settings say, per
+camera. An import asks nothing about a project and never writes in a project
+folder (decision 35).
+
+A project folder is made on request (`Engine.project_folder`, the method
+`project_folder`, `muninn project`): a folder at the top of the working drive
+named by the pattern `folders.month_folder`, made empty with its two folders,
+`folders.lightroom` and `folders.project_videos`. The pattern may hold
+`{project}`, a word typed for each folder. It may be left empty: what joined
+it to the date is dropped. A name that is taken is refused, nothing is ever
+replaced. `folders.project_folders` false means there are none: nothing can be
+made, and `reconcile` then looks for a moved file in every folder at the top
+of the working drive except the card backups, instead of the inboxes and the
+project folders.
+
+Data folder (settings, ledger, receipts): `~/Pictures/PTLMuninn` on macOS,
+`~/.ptl-muninn` elsewhere, or `--data-dir`.
+
+## How a file is known (the ledger)
+
+- A file is identified by its **content**: size plus a fingerprint of three
+  64 KB samples (the whole file when small). Its name never decides anything.
+- After a copy, its full SHA-256 is recorded too.
+- Each file has **copies** (role: working, field backup, seeded; state:
+  verified, unverified, missing, cleared, failed, replaced) and possibly a
+  **decision** (cleared, left out). `replaced` is the copy of an edit file (an
+  XMP) that is no longer where it was written: a photo app rewrites those, so
+  it is not counted as missing.
+- "Already imported" means: this content has a copy the ledger knows **and**
+  that copy can be seen on the working drive now.
+- Photos that were on the working drive before Muninn are learned by reading
+  its project folders and its two inboxes once (`learn`). A project folder
+  Muninn made is empty and is never asked to be read. The plan asks for it first while
+  such folders are unread. They are known by sample only: enough to not offer
+  them again, not enough to count as a checked copy.
+- Each copy records its drive's ID and where its folder sits inside that drive,
+  so it is found wherever the drive is mounted.
+
+## How a copy is made
+
+For every file, in this order:
+
+1. Check the card is still the same card and the drive the same drive (disk ID).
+2. Write to a hidden temporary file next to the final place.
+3. Flush it all the way to the drive.
+4. Read it back **from the destination drive** and compare SHA-256 with what
+   was read from the card.
+5. Note "checked" in the journal, then give the file its final name without
+   ever replacing an existing file, keep the camera's file time.
+6. Note "done" and record the copy.
+
+A wrong copy is thrown away and made again once; if it is wrong twice the file
+is reported as failed and never gets its name.
+
+## The backup drive
+
+The settings name at most two drives: the working drive, and a **backup
+drive** (decision 34). The card can be copied as it is, a carbon copy, onto
+the backup drive: `plan` with the mode `field_backup` and the option
+`to: "backup"`, into `Card Backups/<date> <card name>` there. It is a run of
+its own, made from the card, with its own journal and receipt, so it is
+resumed and checked like any other, and when the card comes back only what is
+new on it is copied. The engine refuses it when the backup drive is the
+working drive or a folder on the same disk (`Engine.backup_on_working`).
+
+After a run onto the working drive, the result says whether that copy is now
+wanted (`card_copy`: the setting `import.backup_card`, ask, always or never,
+and whether the backup drive is connected). The window does what it says.
+Muninn does nothing else with a second drive: it keeps no archive, and it
+does not follow a photo once it is imported.
+
+## How an interruption is survived
+
+Every run is a row in `sessions` and every file a row in `items`
+(`planned → copying → verified → done`), written before and after each step
+with SQLite in WAL mode, `synchronous=FULL`.
+
+- **Drive pulled, drive full**: the run stops as `interrupted`.
+- **Crash, force quit, power cut**: the next start finds the run still marked
+  running by a dead process and offers it.
+- **Resume** goes through the items that are not done: removes the leftover
+  temporary file, adopts a file that was checked and named just before the
+  stop, copies the rest.
+- A new plan of the same card is refused until the cut short run is continued
+  or given up.
+
+## Safe to format
+
+Strict by design: the answer is "no" unless it can be proven "yes" right now.
+For every photo, clip and unknown file on the card: either your recorded
+decision not to keep it, or both of these (decision 34):
+
+- a copy that was read back and found identical **when the card was brought
+  in**, on a drive that is not the backup drive. What happened to that file
+  since (a cull, a move, an edit) is not looked at, and the working drive does
+  not have to be connected;
+- a copy of the card as it is on **the backup drive**, made by Muninn, checked
+  then, and seen there at the moment of asking.
+
+The report counts the files left out by a recorded decision
+(`counts.not_kept`), and the panel names them, so a card is never called safe
+without saying what has no copy. A backup drive that is away is said as such
+(`backup_away`), not as a missing copy. See [DECISIONS.md](DECISIONS.md) for
+what does and does not count.
+
+The report also lists the drives of the settings (`places`): for each one,
+how many of the files to keep have their checked copy there, out of how many.
+The count uses the same tests as the verdict (decision 26), so the drawing of
+the drives never says more than the sentence under it.
+
+## With no card: the inbox
+
+`Engine.overview` needs no card and no scan. It counts the files that are in
+the three folders of the inbox now, and the clips that wait in the Videos
+Inbox (`videos_inbox`), and says how far the cull is for the
+imports that still have photos there: how many wait, were kept, were cleared,
+and where the kept ones are. With `look` it first runs `reconcile`, which only
+updates the ledger. `clear_rest` moves what is left in To Cull to To delete.
+
+## The window
+
+`app/` is a Swift package (SwiftUI, macOS 14+, no other package). It holds no
+import logic: every number on screen is the engine's, and every sentence is
+built from the engine's codes and counts.
+
+| file | what it holds |
+| --- | --- |
+| `EngineClient.swift` | finds a Python and the engine (the app's own Python first, when it carries one), starts `muninn serve`, sends requests, hands back answers and events |
+| `AppModel.swift` | which screen is shown, the engine's last answers, one method per button, the draft of the settings screen, and `Sentences`, which turns the engine's codes into words |
+| `Screens.swift` | the header with the gear button, the "Starting" screen, and the screens of the card flow |
+| `Home.swift` | the screens with no card in: the inbox with its three folders and where the kept photos went (`HomeScreen`), the question before "Clear the rest" (`ClearScreen`), and "New project folder" (`ProjectScreen`: a word, a month from the engine's list, and the folder as the engine names it while it is typed) |
+| `Pictures.swift` | the picture pieces the screens share: the box of one kind of file with its big number and its lines, an answer drawn as a picture with its numbers, the small drawings (card, photo, folder, stars), a line with a sign, the steps of a copy as round signs, a folder to open with its count, a drive with its check or its plus, the same drive as a column that says what it holds of the card and what it lacks (`PlaceColumn`, two of them side by side in "Safe copies"), a tile with a sign over a question (`IconTile`), an answer as a row with where the photos go (`RowAnswer`), a tinted box with a sign for what must be seen (`Notice`), and the two layout helpers `Lifted` and `Fits` |
+| `Welcome.swift` | the welcome screen (shown once, and again from the settings) |
+| `SettingsScreen.swift` | the two drives and when the card is copied to the backup drive, the words between braces, the file names (per kind, a switch "Rename on import" and, while it is on, the box to type how with the engine's example under it), the tree of the working drive (the words between braces inside its box, folders typed in place, the engine's example under each pattern, the choice of camera folders, the Videos Inbox, the project folder with its two folders and the choice of having project folders at all), what a clean import takes (what makes a photo a rated or marked one, older photos and videos, the XML files of clips, under a line that says a field backup takes the whole card), the language |
+| `Raven.swift` | the raven, the card and the drive drawn from the icon's outlines: the flight on the welcome screen, the progress bar of a copy, and the turn round the card or the drive while it is read |
+| `L10n.swift` | reads the sentences, picks the plural form, keeps the chosen language |
+| `Theme.swift` | the PTL dark palette, the button styles, how dates and sizes are written |
+| `MuninnApp.swift` | the app itself; quitting closes the engine's stdin, which ends it cleanly |
+| `SelfTest.swift`, `Snapshots.swift` | the two ways to check the window without a person (below) |
+
+**The window's size.** The window opens at 720 by 820 points, can be resized
+and zoomed, and is never smaller than 560 by 640. A screen stays a column of
+at most 860 points in the middle of a wider window (`RootView.usual`, `least`
+and `widest`). The pictures are drawn at the opening size.
+
+**Where a screen sits.** `Page` lays out every screen of the card flow: the
+title, the content, then the buttons right under the content, centered, the
+one that goes on at the right. A screen shorter than the window sits a little
+above the middle (`Lifted`, two fifths of the free height above it), so a
+bigger window never opens a band between the content and the buttons. Content
+that can be taller than the window is wrapped in `Fits`, which scrolls only
+then. The settings form is the one screen with Back and Save at the two edges.
+
+**First start.** Welcome (once per Mac, and again from the settings), then, if
+the engine reports that the settings are not ready, the settings screen in
+first-setup mode, as two screens. "Step 1: Choose your drives": the working drive is
+marked in amber and Continue stays off until it is chosen and connected; the
+backup drive can stay on None. Then "Step 2:
+Choose your structure": the file names and the tree, filled in from the
+engine's defaults, to edit or to leave as they are. There is no list of configurations in the window
+(decision 19). After that the gear button opens all of it on one screen, with
+the language, from anywhere. There "1. File
+names" and "2. Folder structure" start folded (`AppModel.folded`); a part
+with something to correct opens by itself.
+
+**Seeing the setup again.** "See the welcome and the setup again" in the
+settings walks through the welcome and the two setup screens with the current
+settings (`AppModel.tour`). It saves nothing unless Save is pressed, keeps
+what was being edited on the settings screen, and never changes whether the
+welcome was already seen.
+
+**The card flow.** The card screen shows a box for photos and a box for videos
+(`summary.by_kind`), then the two ways to bring the card in. After Clean
+import the engine's questions come one screen each, in the engine's order:
+the older photos (a warning title with their count, the question, two picture
+answers with the files each one brings in, `files_coming` and
+`files_coming_with_old`, and one button that opens the days and turns into
+"Hide details and answer"; "No" also sends `remember_skip`),
+whether the card was already culled (two rows, each with the count going
+to each inbox folder). Nothing is asked about a project. A number shown
+in bold is written `**{n}**` in its sentence.
+
+**The copying screen** shows the files done as one big number, the photos
+and videos of the plan under it, the raven's bar, and the three steps (Copy,
+Check, Name) as round signs, the current one lit from the engine's `phase`.
+
+**The done screen** is drawn from two answers of the engine. `run.folders`
+gives one row per folder the run filled, with its photos, videos and files:
+the title adds them up and names the drive, and a click on a row opens that folder (the window
+joins `root` and `path`, nothing else). `safe_to_format.places` gives one
+drawing per drive: a check when it holds a checked copy of every file to keep,
+"161 of 633" when it holds some, "No copy yet", or "Not connected". The verdict is a box with a shield,
+green for "Safe to format" and amber for "Don't format the card yet"; a file
+that could not be copied gets an amber box of its own above the folders. When the screen has much to say (three
+folders, or a file that failed), the drives are drawn small with their words
+beside them; the card screen with nothing new does the same.
+
+**The copy of the card.** When the settings name a backup drive, the done
+screen follows the run's `card_copy`: with "always" and the drive connected
+the copy starts by itself (`AppModel.startCardCopy`), with "ask" a box offers
+it (`CardCopy`), with "never" nothing is said after an import. When the drive
+is away the box asks for it and looks for it until it is plugged in. After
+the copy, the done screen keeps what the import did (`AppModel.before`) and
+adds the folder of the copy on the backup drive. The card screen with nothing
+new offers the same box for as long as the backup drive lacks files of the
+card (`AppModel.lacksCardCopy`, from the engine's counts). The screen names
+the drive a run writes to (`AppModel.targetName`), from the run's `to`.
+
+**Words.** `app/Resources/Localizable.xcstrings` holds every sentence, with a
+note for the translator. `t("key", ["n": 3, "drive": name])` fills the named
+placeholders. `app/check_strings.py` runs at each build: it fails when the
+code asks for a sentence that is missing, when a sentence is no longer used,
+when a sentence lacks one of the seven languages, when a translation changes
+a placeholder or lacks a plural form, or when it holds an em dash.
+`python3 app/check_strings.py --report` shows how much of each language is
+done. Failure messages (`That did not work`) still arrive in English from the
+engine.
+
+Pierre approved the English on 2026-12-09, and every sentence was then
+brought up to date in all seven languages (299 sentences). A new or changed
+sentence now comes with its six translations in the same change (see
+`CLAUDE.md`). A language that falls under nine tenths would be shown as
+coming. A new sentence should reuse the words already chosen for the same
+things, so the screens stay consistent:
+
+| English | fr | es | de | ja | zh-Hans | pt-BR |
+|---|---|---|---|---|---|---|
+| Field backup | Sauvegarde terrain | Volcado completo | Kartensicherung | 丸ごとバックアップ | 整卡备份 | Backup completo |
+| Clean import | Import propre | Importación limpia | Sauberer Import | 整理して読み込み | 整理导入 | Importação limpa |
+| Safe to format | Formatage sans risque | Es seguro formatear | Sicher formatierbar | フォーマットしても安全 | 可以安全格式化 | Seguro para formatar |
+| Working drive | disque de travail | disco de trabajo | Arbeitslaufwerk | 作業用ドライブ | 工作硬盘 | disco de trabalho |
+| Backup drive | disque de sauvegarde | disco de copia de seguridad | Sicherungslaufwerk | バックアップ用ドライブ | 备份硬盘 | disco de backup |
+| Final folder | dossier définitif | carpeta definitiva | Zielordner | 保存先のフォルダ | 最终文件夹 | pasta definitiva |
+| Project folder | dossier de projet | carpeta de proyecto | Projektordner | プロジェクトフォルダ | 项目文件夹 | pasta de projeto |
+| Sidecar file | fichier annexe | archivo complementario | Begleitdatei | サイドカーファイル | 附属文件 | arquivo complementar |
+| Pick | retenue | elegida | Auswahl | 採用 | 精选 | escolhida |
+| Culling | tri | selección | aussortieren | 選別 | 选片 | seleção |
+| Inbox | dossier d’arrivée | carpeta de entrada | Eingang | インボックス | 收件箱 | pasta de entrada |
+| Older photos | photos plus anciennes | fotos anteriores | ältere Fotos | 以前の写真 | 较早的照片 | fotos anteriores |
+| Rated or marked | notées ou marquées | valoradas o marcadas | bewertet oder markiert | 評価またはマーク済み | 已评分或标记 | avaliadas ou marcadas |
+| Clear inbox (Culling done): a move to To delete, never an erase | Écarter le reste (tri terminé) | Apartar el resto (selección hecha) | Rest beiseitelegen (aussortiert) | 残りを片付ける（選別完了） | 移走其余（选片完成） | Separar o resto (seleção feita) |
+
+French uses vous, Spanish (Spain) and German use tú and du, Portuguese uses
+você. French text gets a narrow no-break space before ? ! ; and a no-break
+space before : and inside « ». Folder names (`To Cull`, `Photos Inbox`) stay
+as the user typed them, in every language.
+
+The day column of the earlier shots table measures the longest date as the
+chosen language writes it ("27 de nov. de 2025", "2025年11月27日"), with 92
+points as the least.
+
+**With no card, the window is on the inbox.** While a card is on screen and
+nothing runs (the card screen, a question about it, the done screen, or the
+settings opened from one of them), `AppModel.leaveIfCardGone` asks the engine
+`source_present` every second and a half, and at once when the Mac says a
+drive went away. When the card that was read is gone, or another one took its
+place, the window shows the inbox; settings that were open stay open and lead
+to the inbox when closed. "Eject card" on a card that is already gone does the
+same. A run, a reading of the working drive and a stop that waits for the card
+are left alone: they say what happened and what to do. A card pulled out while
+it is read leads to the inbox too, unless the card is still listed, in which
+case the failure says why it could not be read.
+
+**A click is always answered.** `AppModel.busy` names the button that was
+pressed while the engine works: that button shows a spinner, the others dim.
+
+**The raven.** On the progress bar of a copy it flies from the card to the
+drive and makes one loop as the copy passes the middle (`RavenBar`). With
+Reduce Motion on, it does not beat its wings and does not loop. While a card
+or the working drive is read it flies round a big drawing of it
+(`RavenOrbit`); with Reduce Motion on it stays in one place.
+
+`app/build.sh` puts the window, the engine, the profiles and the sentences
+into `app/build/PTL Muninn.app`. The app uses the Mac's Python (3.11 or newer)
+and ExifTool from Homebrew. `--card <folder>` makes it read a folder laid out
+like a card instead of looking for a card.
+
+`app/package.sh` makes the app people download from it: the same window, built
+for Apple Silicon and Intel, with Python 3.14 (`Contents/MacOS/muninn-engine`,
+its compiled modules in `Contents/Frameworks`, its library in
+`Contents/Resources/python`) and ExifTool (`Contents/Resources/exiftool`)
+inside, signed with the hardened runtime, notarized, in a disk image whose
+window `DiskImagePicture.swift` draws (`PTLMuninn --dmg-background <folder>`).
+`EngineLocation` starts that Python first when it is there, with `PYTHONHOME`
+on the app's library and the app's ExifTool first in `PATH`; a build of
+`app/build.sh` has none of it and finds the Mac's Python as before. Every step,
+and how to publish, is in [RELEASING.md](RELEASING.md).
+
+### How the window is checked
+
+- `PTLMuninn --snapshot <folder> [--language fr]` draws every screen with
+  made-up answers into PNG files, and `--film <folder>` writes the four
+  animations as GIF files. `docs/screens/` holds the last set. Look at them
+  after any change to a screen, and in each language once it is translated:
+  this is how to see that a longer sentence still fits.
+- `PTLMuninn --selftest --card F --pull-card [eject|settings]` waits on the
+  card screen (or on the done screen after `--do`) until the folder F is gone,
+  and fails unless the window then shows the inbox. Whoever runs it renames
+  the scratch folder or unmounts the trial disk image; the trial never touches
+  the card.
+- `PTLMuninn --selftest --home [--clear]` tries the screens with no card in,
+  on a scratch setup that was imported to before: it says what the inbox
+  holds, then does "Clear the rest".
+- `PTLMuninn --selftest [--card F] [--do clean_import|field_backup]` drives
+  `AppModel`, the same code the buttons call, against a real engine and prints
+  what each screen would show. `--welcome` starts from the welcome screen.
+  When a setup is needed, `--working F` and `--backup-drive F` choose a folder
+  for each drive and `--backup-card ask|always|never` when the card is copied,
+  as a person would on the setup screen. The backup drive must be on another
+  disk than the working folder: a scratch disk image, named with
+  `--trial-volume`. `--card-copy` clicks "Copy the card" on the done screen (to try another
+  layout, apply a profile to the scratch data folder first with
+  `muninn --data-dir D setup --profile example`). `--cancel-after N`
+  presses Cancel then Continue, `--resume-when-back` waits for a pulled drive
+  and continues. With
+  `--do` it refuses any destination under `/Volumes` unless
+  `--trial-volume NAME` names it, and needs `MUNINN_DATA_DIR`, so a trial
+  never lands on a real drive or in the real ledger.
+- Pictures and trials never change what the real app remembers (the language,
+  the welcome screen already seen).
+- `MUNINN_WINDOW_SNAPSHOT=<file>` makes the running app draw its own window
+  into a file after six seconds, with a text file beside it that lists the
+  window's frame, its three title bar buttons and whether it can be resized.

@@ -1,0 +1,51 @@
+{
+  "profile_name": "Pierre's personal config",
+  "profile_note": "GEKO 1-1 to work on, DRAGON 2-1 for the copy of each card, photos and videos each in their inbox, project folders made on request.",
+  "working_drive": { "name": "GEKO 1-1" },
+  "backup_drive": { "name": "DRAGON 2-1" },
+  "cloud": { "method": "freefilesync", "freefilesync_job": "" },
+  "library": {
+    "software": "lightroom_classic",
+    "catalog": "~/Pictures/Lightroom Catalogs/2019+ Lightroom Master Catalog",
+    "check_picks": false,
+    "backup_catalog": false,
+    "backup_drive": "DRAGON 1-1"
+  },
+  "safe_to_format": { "trust_recorded_days": 0 },
+  "picks": {
+    "stars_min": 1,
+    "color_labels": true,
+    "lightroom_flag": true,
+    "protected_in_camera": true
+  },
+  "folders": {
+    "inbox": "Photos Inbox",
+    "to_cull": "To Cull",
+    "to_import": "To Import",
+    "to_delete": "To delete",
+    "videos_inbox": "Videos Inbox",
+    "to_organize": "To Organize",
+    "project_folders": true,
+    "month_folder": "{yyyy}-{mm}-00-{project}",
+    "lightroom": "Photos/RAW",
+    "project_videos": "Videos",
+    "card_backups": "Card Backups"
+  },
+  "names": {
+    "photo": "{yyyymmdd}-{current_filename}",
+    "video": "{yyyymmdd}-{current_filename}",
+    "rename_photos": true,
+    "rename_videos": true,
+    "keep_clip_xml": false
+  },
+  "video_cameras": {
+    "mode": "per_camera",
+    "action_makes": [ "GoPro", "DJI", "Insta360" ],
+    "subfolders": {
+      "ILCE-7M5": "A7V",
+      "DSC-RX1RM3": "RX1R III",
+      "DC-S5M2X": "S5IIX"
+    }
+  },
+  "import": { "ask_already_culled": true, "old_photos": "ask", "confirm_known": "sample", "backup_card": "ask" }
+}
