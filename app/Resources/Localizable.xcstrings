@@ -3749,6 +3749,390 @@
         }
       }
     },
+    "compare.button": {
+      "extractionState": "manual",
+      "comment": "A small button under \"146 files already here, to compare\", in the working drive's box: reads those files in full on the working drive and on the card, and compares them. Nothing is written.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compare with the card"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comparer à la carte"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comparar con la tarjeta"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit der Karte vergleichen"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カードと照合"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "与存储卡比对"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comparar com o cartão"
+          }
+        }
+      }
+    },
+    "compare.different": {
+      "extractionState": "manual",
+      "comment": "A warning after the comparison: {n} files on the working drive {drive} are not identical to the card's. They stop counting as imported, and the card shows its own files as new again. Nothing was erased or changed.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "{n} file on {drive} is not the same as on the card. It no longer counts as imported, so the card offers it again as new."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "{n} files on {drive} are not the same as on the card. They no longer count as imported, so the card offers them again as new."
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "{n} fichier sur {drive} n’est pas identique à celui de la carte. Il ne compte plus comme importé : la carte le propose de nouveau."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "{n} fichiers sur {drive} ne sont pas identiques à ceux de la carte. Ils ne comptent plus comme importés : la carte les propose de nouveau."
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "{n} archivo de {drive} no es igual al de la tarjeta. Ya no cuenta como importado: la tarjeta lo vuelve a ofrecer como nuevo."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "{n} archivos de {drive} no son iguales a los de la tarjeta. Ya no cuentan como importados: la tarjeta los vuelve a ofrecer como nuevos."
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "{n} Datei auf {drive} stimmt nicht mit der Karte überein. Sie zählt nicht mehr als importiert: Die Karte bietet sie wieder als neu an."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "{n} Dateien auf {drive} stimmen nicht mit der Karte überein. Sie zählen nicht mehr als importiert: Die Karte bietet sie wieder als neu an."
+                }
+              }
+            }
+          }
+        },
+        "ja": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "{drive}上の{n}個のファイルはカードと一致しませんでした。読み込み済みとは数えなくなり、カードから新規として読み込めます。"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "{drive} 上有 {n} 个文件与卡上的不一致。它们不再算作已导入：这张卡会把它们重新列为新文件。"
+                }
+              }
+            }
+          }
+        },
+        "pt-BR": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "{n} arquivo no {drive} não é igual ao do cartão. Ele não conta mais como importado: o cartão o oferece de novo como novo."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "{n} arquivos no {drive} não são iguais aos do cartão. Eles não contam mais como importados: o cartão os oferece de novo como novos."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "compare.note": {
+      "extractionState": "manual",
+      "comment": "Under the progress of the comparison: what is being done. {drive} is the working drive. Nothing is written anywhere.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each file is read in full on {drive} and on the card, then the two are compared. Nothing is copied or changed."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chaque fichier est lu en entier sur {drive} et sur la carte, puis les deux sont comparés. Rien n’est copié ni modifié."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada archivo se lee por completo en {drive} y en la tarjeta, y luego se comparan los dos. No se copia ni se cambia nada."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jede Datei wird auf {drive} und auf der Karte vollständig gelesen, dann werden beide verglichen. Nichts wird kopiert oder verändert."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "各ファイルを{drive}とカードの両方で全体まで読み、照合します。コピーも変更もしません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每个文件都会在 {drive} 和卡上完整读取，再相互比对。不会复制或更改任何内容。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada arquivo é lido por inteiro no {drive} e no cartão, depois os dois são comparados. Nada é copiado nem alterado."
+          }
+        }
+      }
+    },
+    "compare.same": {
+      "extractionState": "manual",
+      "comment": "A line after the comparison: {n} files on the working drive {drive} were read in full and are identical to the card's, so each is now a checked copy.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "{n} file on {drive} is the same as on the card: it now counts as a checked copy."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "{n} files on {drive} are the same as on the card: they now count as a checked copy."
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "{n} fichier sur {drive} est identique à celui de la carte : il compte maintenant comme copie vérifiée."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "{n} fichiers sur {drive} sont identiques à ceux de la carte : ils comptent maintenant comme copie vérifiée."
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "{n} archivo de {drive} es igual al de la tarjeta: ahora cuenta como copia comprobada."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "{n} archivos de {drive} son iguales a los de la tarjeta: ahora cuentan como copia comprobada."
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "{n} Datei auf {drive} stimmt mit der Karte überein: Sie zählt jetzt als geprüfte Kopie."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "{n} Dateien auf {drive} stimmen mit der Karte überein: Sie zählen jetzt als geprüfte Kopie."
+                }
+              }
+            }
+          }
+        },
+        "ja": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "{drive}上の{n}個のファイルはカードと同じでした。確認済みのコピーとして数えます。"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "{drive} 上的 {n} 个文件与卡上的一致：现在算作已校验的副本。"
+                }
+              }
+            }
+          }
+        },
+        "pt-BR": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "{n} arquivo no {drive} é igual ao do cartão: agora conta como cópia verificada."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "{n} arquivos no {drive} são iguais aos do cartão: agora contam como cópia verificada."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "compare.title": {
+      "extractionState": "manual",
+      "comment": "Title of the screen shown while files of the working drive are read in full and compared with the card.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comparing with the card"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comparaison avec la carte"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comparando con la tarjeta"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vergleich mit der Karte"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カードと照合中"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在与存储卡比对"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comparando com o cartão"
+          }
+        }
+      }
+    },
     "count.files": {
       "extractionState": "manual",
       "localizations": {
@@ -9778,6 +10162,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "{n} de {total}"
+          }
+        }
+      }
+    },
+    "place.quick": {
+      "extractionState": "manual",
+      "comment": "Safe copies: files of the card that this drive already held before, recognised by a quick look and not yet compared in full with the card. Read after a count of files, like \"copied here, to check again\".",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "already here, to compare"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "déjà ici, à comparer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ya aquí, por comparar"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "schon hier, zu vergleichen"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すでにあり、照合が必要"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已在这里，待比对"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "já aqui, a comparar"
           }
         }
       }
@@ -18019,6 +18451,126 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "{n} arquivos estão só no {backup}: nunca foram trazidos para o {drive}."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "why.quick_look": {
+      "extractionState": "manual",
+      "comment": "Why the card is not safe to format: {n} files were on the working drive {drive} already (not imported by PTL Muninn). They were recognised by a sample of their content, and were never read in full and compared with the card.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "{n} file was already on {drive}: not yet compared in full with the card."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "{n} files were already on {drive}: not yet compared in full with the card."
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "{n} fichier était déjà sur {drive} : pas encore comparé en entier à la carte."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "{n} fichiers étaient déjà sur {drive} : pas encore comparés en entier à la carte."
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "{n} archivo ya estaba en {drive}: aún sin comparar por completo con la tarjeta."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "{n} archivos ya estaban en {drive}: aún sin comparar por completo con la tarjeta."
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "{n} Datei lag schon auf {drive}: noch nicht vollständig mit der Karte verglichen."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "{n} Dateien lagen schon auf {drive}: noch nicht vollständig mit der Karte verglichen."
+                }
+              }
+            }
+          }
+        },
+        "ja": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "{n}個のファイルは、すでに{drive}にありました。カードとの完全な照合はまだです。"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "有 {n} 个文件原本就在 {drive} 上：尚未与卡上的完整比对。"
+                }
+              }
+            }
+          }
+        },
+        "pt-BR": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "{n} arquivo já estava no {drive}: ainda não comparado por inteiro com o cartão."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "{n} arquivos já estavam no {drive}: ainda não comparados por inteiro com o cartão."
                 }
               }
             }

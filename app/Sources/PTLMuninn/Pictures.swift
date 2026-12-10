@@ -399,6 +399,10 @@ struct PlaceColumn: View {
     var place: JSONValue
     /// Files that were copied to this drive, which cannot be seen while it is away.
     var unseen = 0
+    /// Files this drive already held, known by a quick look and not compared in full.
+    var quick = 0
+    /// What a click on "Compare with the card" does, when the comparison can be asked.
+    var compare: (() -> Void)? = nil
     var compact = false
 
     var body: some View {
@@ -410,6 +414,8 @@ struct PlaceColumn: View {
         // Away, a backup drive holds nothing the engine can count: what was copied to it
         // is said apart from what was never copied.
         let waits = here ? 0 : min(unseen, lacks)
+        // Already on this drive, and only recognised: not a checked copy, and not missing.
+        let known = min(quick, lacks - waits)
         let tone = full ? Theme.green.opacity(0.7) : !here ? Theme.muted.opacity(0.35)
             : Theme.amber.opacity(0.75)
         VStack(alignment: .leading, spacing: compact ? 6 : 9) {
@@ -426,9 +432,26 @@ struct PlaceColumn: View {
                 row("questionmark.circle.fill", Theme.amber, t("place.unseen"),
                     t("count.files", ["n": waits]), Theme.amber)
             }
-            if lacks - waits > 0 {
+            if known > 0 {
+                row("questionmark.circle.fill", Theme.amber, t("place.quick"),
+                    t("count.files", ["n": known]), Theme.amber)
+                // The button is under the row it is about, in the drive it reads.
+                if let compare {
+                    Button(action: compare) {
+                        HStack(spacing: 6) {
+                            Image(systemName: "arrow.left.arrow.right")
+                                .font(.system(size: 11, weight: .semibold)).accessibilityHidden(true)
+                            Text(t("compare.button")).lineLimit(1).minimumScaleFactor(0.8)
+                        }
+                    }
+                    .buttonStyle(SmallButton())
+                    .padding(.leading, compact ? 40 : 33)
+                    .padding(.top, compact ? 0 : 2)
+                }
+            }
+            if lacks - waits - known > 0 {
                 row("exclamationmark.circle.fill", Theme.amber, t("place.missing"),
-                    t("count.files", ["n": lacks - waits]), Theme.amber)
+                    t("count.files", ["n": lacks - waits - known]), Theme.amber)
             }
         }
         .padding(compact ? 8 : 11)

@@ -254,7 +254,7 @@ enum Snapshots {
         return JSONValue.parse("""
             {"safe": \(copies == 2), "copies": \(copies), "why": \(why),
              "counts": {"not_kept": \(notKept), "no_second_copy": \(count("no_second_copy") + away),
-                        "backup_away": \(away)},
+                        "backup_away": \(away), "quick_look": \(count("quick_look"))},
              "places": \(places),
              "reasons": \(why.replacingOccurrences(of: "\"code\"", with: "\"said\""))}
             """)
@@ -569,6 +569,15 @@ enum Snapshots {
                     [{"code": "no_second_copy", "count": 633}]
                     """, notKept: 405, places: places(of: 633, backup: (true, 0)))
             }),
+            // The card also holds photos the working drive already had: the comparison is
+            // offered above the copy of the card.
+            ("17-done-to-compare", model(.done) {
+                $0.drives = bothDrives
+                $0.result = imported(copy: cardCopy())
+                $0.safe = safe(0, """
+                    [{"code": "quick_look", "count": 146}, {"code": "no_second_copy", "count": 633}]
+                    """, notKept: 405, places: places(of: 633, backup: (true, 0), working: 487))
+            }),
             // The same with the backup drive away: it is asked for, and nothing can be clicked.
             ("17-done-backup-drive-away", model(.done) {
                 $0.result = imported(copy: cardCopy(here: false))
@@ -664,6 +673,33 @@ enum Snapshots {
                 $0.safe = safe(1, """
                     [{"code": "no_second_copy", "count": 633}]
                     """, notKept: 405, places: places(of: 633, backup: (true, 0)))
+            }),
+            // Photos that were on the working drive before, known by a quick look: they
+            // are said apart, and a click compares them in full with the card.
+            ("22-card-to-compare", model(.card) {
+                $0.drives = bothDrives
+                $0.plan = nothingNew
+                $0.safe = safe(0, """
+                    [{"code": "quick_look", "count": 146}, {"code": "no_second_copy", "count": 633}]
+                    """, notKept: 405, places: places(of: 633, backup: (true, 0), working: 487))
+            }),
+            ("22-card-comparing", model(.comparing) {
+                $0.drives = bothDrives
+                $0.safe = safe(0, """
+                    [{"code": "quick_look", "count": 146}]
+                    """, places: places(of: 633, backup: (true, 0), working: 487))
+                $0.progress = JSONValue.parse("""
+                    {"phase": "verify", "done": 52, "total": 146, "file": "DCIM/100MSDCF/A7V04211.ARW"}
+                    """)
+            }),
+            // After it: they count, and a line says what was found.
+            ("22-card-compared", model(.card) {
+                $0.drives = bothDrives
+                $0.plan = nothingNew
+                $0.safe = safe(1, """
+                    [{"code": "no_second_copy", "count": 633}]
+                    """, notKept: 405, places: places(of: 633, backup: (true, 0)))
+                $0.note = t("compare.same", ["n": 146, "drive": "GEKO 1-1"])
             }),
             // And once the card is on both drives.
             ("22-card-safe", model(.card) {

@@ -58,6 +58,7 @@ struct RootView: View {
         case .card: CardScreen(model: model)
         case .question: QuestionScreen(model: model)
         case .running: RunningScreen(model: model, still: still, stillLoop: stillLoop)
+        case .comparing: ComparingScreen(model: model, still: still, stillLoop: stillLoop)
         case .done: DoneScreen(model: model)
         case .stopped: StoppedScreen(model: model)
         case .failure: FailureScreen(model: model)
@@ -403,14 +404,19 @@ struct SafePanel: View {
                 }
                 // One drawing per drive: the working drive, then the backup drive when
                 // one is chosen. The engine counted what each one holds.
-                if places.count > 1 {
+                if places.count > 1 || (model.quickLook > 0 && !places.isEmpty) {
                     // Two drives: two columns, one per drive, row facing row, so that what
-                    // is on one and not on the other is read across.
-                    let unseen = model.safe["counts"]["backup_away"].int
+                    // is on one and not on the other is read across. A working drive alone
+                    // is drawn the same way when it has files to compare: the row and its
+                    // button need the room.
+                    let unseen = model.reason("backup_away")
                     HStack(alignment: .top, spacing: compact ? 8 : 10) {
                         ForEach(Array(places.enumerated()), id: \.offset) { _, place in
                             PlaceColumn(place: place,
                                         unseen: place["role"].string == "backup" ? unseen : 0,
+                                        quick: place["role"].string == "working" ? model.quickLook : 0,
+                                        compare: place["role"].string == "working" && model.offersCompare
+                                            ? { model.compare() } : nil,
                                         compact: compact)
                         }
                     }
@@ -670,7 +676,11 @@ struct CardScreen: View {
                     }
                     if nothingNew && run.isNull && !model.safe.isNull {
                         SafePanel(model: model, compact: true)
-                        if offersCopy { CardCopy(model: model) }
+                        if offersCopy { CardCopy(model: model, brief: model.offersCompare) }
+                    } else if !model.note.isEmpty {
+                        // After a comparison that found other files: why they are new.
+                        SignLine(symbol: "exclamationmark.triangle", text: model.note,
+                                 tone: Theme.amber)
                     }
                 }
                 .padding(1)         // the outline of the boxes is not cut by the scrolling edge
@@ -1192,8 +1202,9 @@ struct DoneScreen: View {
                     }
                     // With much to say above it, the drives are drawn small.
                     SafePanel(model: model,
-                              compact: folders.count + copy.count > 2 || failed > 0 || offersCopy)
-                    if offersCopy { CardCopy(model: model) }
+                              compact: folders.count + copy.count > 2 || failed > 0 || offersCopy
+                                  || model.offersCompare)
+                    if offersCopy { CardCopy(model: model, brief: model.offersCompare) }
                 }
                 .padding(1)
             }
@@ -1230,6 +1241,9 @@ struct DoneScreen: View {
 /// When the drive is away it says so, and looks for it until it is plugged in.
 struct CardCopy: View {
     @ObservedObject var model: AppModel
+    /// On a screen with much to say above it, the question and its button only. A drive
+    /// that is away is still asked for.
+    var brief = false
 
     var body: some View {
         let drive = model.backupName
@@ -1238,9 +1252,12 @@ struct CardCopy: View {
             HStack(alignment: .center, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(t("cardcopy.title", ["drive": drive])).font(.system(size: 15, weight: .semibold))
-                    Text(here ? t("cardcopy.detail") : t("cardcopy.away", ["drive": drive]))
-                        .font(.system(size: 13)).foregroundStyle(here ? Theme.muted : Theme.amber)
                         .fixedSize(horizontal: false, vertical: true)
+                    if !brief || !here {
+                        Text(here ? t("cardcopy.detail") : t("cardcopy.away", ["drive": drive]))
+                            .font(.system(size: 13)).foregroundStyle(here ? Theme.muted : Theme.amber)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 Spacer(minLength: 0)
                 ActionButton(model: model, title: t("cardcopy.button"), tag: "card_copy",
@@ -1257,6 +1274,52 @@ struct CardCopy: View {
                 try? await Task.sleep(nanoseconds: 2_500_000_000)
                 await model.refreshDrives()
             }
+        }
+    }
+}
+
+/// While the files the working drive already held are read in full and compared with
+/// the card. Nothing is copied: the screen says so, and how far the reading is.
+struct ComparingScreen: View {
+    @ObservedObject var model: AppModel
+    var still: Double? = nil
+    var stillLoop: Double? = nil
+
+    var body: some View {
+        let p = model.progress
+        // Before the engine's first word, the count it gave for the card.
+        let total = p["total"].int > 0 ? p["total"].int : model.quickLook
+        let done = p["done"].int
+        Page(title: t("compare.title")) {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 8) {
+                    CardGlyph(color: Theme.teal).frame(width: 12, height: 16)
+                        .accessibilityHidden(true)
+                    Text(t("running.subtitle"))
+                        .font(.system(size: 15)).foregroundStyle(Theme.muted)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.top, -12)
+                Text(big(t("running.files", ["done": done, "n": total]), size: 50, rest: 18))
+                    .lineLimit(1).minimumScaleFactor(0.6)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 14)
+                RavenBar(fraction: total > 0 ? Double(done) / Double(total) : 0, beat: still,
+                         loop: stillLoop)
+                    .padding(.top, 12)
+                Text(p["file"].string).font(.system(size: 12.5, design: .monospaced))
+                    .foregroundStyle(Theme.muted).lineLimit(1).truncationMode(.middle)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.top, 10)
+                Text(t("compare.note", ["drive": model.driveName])).font(.system(size: 13))
+                    .foregroundStyle(Theme.muted)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 30)
+            }
+        } actions: {
+            Button(t("common.cancel")) { model.cancel() }.buttonStyle(QuietButton())
         }
     }
 }

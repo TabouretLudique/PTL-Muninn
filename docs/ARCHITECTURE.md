@@ -114,7 +114,11 @@ Data folder (settings, ledger, receipts): `~/Pictures/PTLMuninn` on macOS,
   verified, unverified, missing, cleared, failed, replaced) and possibly a
   **decision** (cleared, left out). `replaced` is the copy of an edit file (an
   XMP) that is no longer where it was written: a photo app rewrites those, so
-  it is not counted as missing.
+  it is not counted as missing. A `seeded` copy is `unverified`: a photo the
+  working drive already held, known by its content sample only ("a quick
+  look"). `confirm_copies` reads it and the card's file in full: identical, it
+  becomes a `working` copy that is `verified`; there and not identical, it is
+  `failed` and the card's file is new again for the plan.
 - "Already imported" means: this content has a copy the ledger knows **and**
   that copy can be seen on the working drive now.
 - Photos that were on the working drive before Muninn are learned by reading
@@ -218,7 +222,7 @@ built from the engine's codes and counts.
 | `AppModel.swift` | which screen is shown, the engine's last answers, one method per button, the draft of the settings screen, and `Sentences`, which turns the engine's codes into words |
 | `Screens.swift` | the header with the gear button, the "Starting" screen, and the screens of the card flow |
 | `Home.swift` | the screens with no card in: the inbox with its three folders and where the kept photos went (`HomeScreen`), the question before "Clear the rest" (`ClearScreen`), and "New project folder" (`ProjectScreen`: a word, a month from the engine's list, and the folder as the engine names it while it is typed) |
-| `Pictures.swift` | the picture pieces the screens share: the box of one kind of file with its big number and its lines, an answer drawn as a picture with its numbers, the small drawings (card, photo, folder, stars), a line with a sign, the steps of a copy as round signs, a folder to open with its count, a drive with its check or its plus, the same drive as a column that says what it holds of the card and what it lacks (`PlaceColumn`, two of them side by side in "Safe copies"), a tile with a sign over a question (`IconTile`), an answer as a row with where the photos go (`RowAnswer`), a tinted box with a sign for what must be seen (`Notice`), and the two layout helpers `Lifted` and `Fits` |
+| `Pictures.swift` | the picture pieces the screens share: the box of one kind of file with its big number and its lines, an answer drawn as a picture with its numbers, the small drawings (card, photo, folder, stars), a line with a sign, the steps of a copy as round signs, a folder to open with its count, a drive with its check or its plus, the same drive as a column that says what it holds of the card and what it lacks (`PlaceColumn`, two of them side by side in "Safe copies"; the working drive's column also has the row of the files it already held, with the button that compares them), a tile with a sign over a question (`IconTile`), an answer as a row with where the photos go (`RowAnswer`), a tinted box with a sign for what must be seen (`Notice`), and the two layout helpers `Lifted` and `Fits` |
 | `Welcome.swift` | the welcome screen (shown once, and again from the settings) |
 | `SettingsScreen.swift` | the two drives and when the card is copied to the backup drive, the words between braces, the file names (per kind, a switch "Rename on import" and, while it is on, the box to type how with the engine's example under it), the tree of the working drive (the words between braces inside its box, folders typed in place, the engine's example under each pattern, the choice of camera folders, the Videos Inbox, the project folder with its two folders and the choice of having project folders at all), what a clean import takes (what makes a photo a rated or marked one, older photos and videos, the XML files of clips, under a line that says a field backup takes the whole card), the language |
 | `Raven.swift` | the raven, the card and the drive drawn from the icon's outlines: the flight on the welcome screen, the progress bar of a copy, and the turn round the card or the drive while it is read |
@@ -306,7 +310,7 @@ done. Failure messages (`That did not work`) still arrive in English from the
 engine.
 
 Pierre approved the English on 2026-12-09, and every sentence was then
-brought up to date in all seven languages (299 sentences). A new or changed
+brought up to date in all seven languages (306 sentences on 2026-12-09). A new or changed
 sentence now comes with its six translations in the same change (see
 `CLAUDE.md`). A language that falls under nine tenths would be shown as
 coming. A new sentence should reuse the words already chosen for the same
@@ -327,6 +331,8 @@ things, so the screens stay consistent:
 | Inbox | dossier d’arrivée | carpeta de entrada | Eingang | インボックス | 收件箱 | pasta de entrada |
 | Older photos | photos plus anciennes | fotos anteriores | ältere Fotos | 以前の写真 | 较早的照片 | fotos anteriores |
 | Rated or marked | notées ou marquées | valoradas o marcadas | bewertet oder markiert | 評価またはマーク済み | 已评分或标记 | avaliadas ou marcadas |
+| A quick look (a file known by a sample of its content) | coup d’œil rapide | vistazo rápido | kurzer Blick | 簡易チェック | 快速识别 | olhada rápida |
+| Compared in full (with the card) | comparé en entier | comparado por completo | vollständig verglichen | 完全に照合 | 完整比对 | comparado por inteiro |
 | Clear inbox (Culling done): a move to To delete, never an erase | Écarter le reste (tri terminé) | Apartar el resto (selección hecha) | Rest beiseitelegen (aussortiert) | 残りを片付ける（選別完了） | 移走其余（选片完成） | Separar o resto (seleção feita) |
 
 French uses vous, Spanish (Spain) and German use tú and du, Portuguese uses
@@ -349,6 +355,21 @@ same. A run, a reading of the working drive and a stop that waits for the card
 are left alone: they say what happened and what to do. A card pulled out while
 it is read leads to the inbox too, unless the card is still listed, in which
 case the failure says why it could not be read.
+
+**Photos the working drive already held.** The engine counts the files of
+the card that the working drive only knows by a quick look
+(`counts.quick_look`, and a reason of that name). The working drive's column
+of "Safe copies" shows them on a row of their own, with a small button under
+it, "Compare with the card". `AppModel.compare` asks `confirm_copies` and
+shows the screen `comparing` (`ComparingScreen`): how many are done, the
+raven, and "Cancel", which keeps what was compared so far. Then the window is
+back where the click was made, with a line that says what was found. When
+some files are not the card's, the engine no longer counts them as imported:
+the plan is asked again and the card screen shows them as new, with a line
+that says why. A card pulled out leads to the inbox; a working drive pulled
+out is said on the screen the click came from. While the row and its button
+are shown, `CardCopy` is drawn `brief` (its question and its button), so the
+screen still fits in every language.
 
 **A click is always answered.** `AppModel.busy` names the button that was
 pressed while the engine works: that button shows a spinner, the others dim.
@@ -387,6 +408,10 @@ and how to publish, is in [RELEASING.md](RELEASING.md).
   and fails unless the window then shows the inbox. Whoever runs it renames
   the scratch folder or unmounts the trial disk image; the trial never touches
   the card.
+- `PTLMuninn --selftest --card F [--learn] --compare [--cancel-after N]`
+  clicks "Compare with the card" on a scratch setup (it needs
+  `MUNINN_DATA_DIR`) and says what the window shows after: the line, what is
+  left to compare, the plan and the safe copies.
 - `PTLMuninn --selftest --home [--clear]` tries the screens with no card in,
   on a scratch setup that was imported to before: it says what the inbox
   holds, then does "Clear the rest".

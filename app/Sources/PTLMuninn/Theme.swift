@@ -52,6 +52,21 @@ struct QuietButton: ButtonStyle {
     }
 }
 
+/// A small button inside a box, next to the line it acts on.
+struct SmallButton: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 12.5, weight: .medium))
+            .foregroundStyle(Theme.text)
+            .padding(.horizontal, 11).padding(.vertical, 5.5)
+            .background(configuration.isPressed ? Theme.border : Theme.panelRaised,
+                        in: RoundedRectangle(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.borderStrong, lineWidth: 1))
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(.easeOut(duration: 0.08), value: configuration.isPressed)
+    }
+}
+
 /// A big choice with a title and one line under it. `lit` keeps it bright after the
 /// click, while the engine answers: the click was heard.
 struct ChoiceButton: ButtonStyle {

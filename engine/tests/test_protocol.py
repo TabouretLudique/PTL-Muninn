@@ -408,6 +408,22 @@ def test_reading_the_working_drive_first(client, tmp_path):
     assert plan["summary"]["already_imported"] == 1 and plan["summary"]["photos_new"] == 2
     assert sorted(p.name for p in work.rglob("*") if p.is_file()) == ["filed-long-ago.ARW"]
 
+    # Known by a quick look is said as such, apart from the photos never brought in,
+    # and the full comparison turns it into a checked copy.
+    safe = client.call("safe_to_format", scan_id=scan["scan_id"])
+    assert safe["counts"]["quick_look"] == 1 and safe["counts"]["never_imported"] == 3
+    assert safe["why"][:2] == [{"code": "never_imported", "count": 2},
+                               {"code": "quick_look", "count": 1}]
+    assert safe["places"][0]["files"] == 0
+    client.events.clear()
+    assert client.call("confirm_copies", scan_id=scan["scan_id"]) == {
+        "looked_at": 1, "confirmed": 1, "different": 0}
+    steps = [e["data"] for e in client.events if e["data"].get("phase") == "verify"]
+    assert (steps[0]["done"], steps[0]["total"]) == (0, 1)      # later ones may be spaced out
+    safe = client.call("safe_to_format", scan_id=scan["scan_id"])
+    assert safe["counts"]["quick_look"] == 0 and safe["places"][0]["files"] == 1
+    assert sorted(p.name for p in work.rglob("*") if p.is_file()) == ["filed-long-ago.ARW"]
+
 
 def test_profiles_say_whose_they_are_and_what_they_would_do(tmp_path):
     """The first start shows each setup with where a photo and a clip would go."""

@@ -134,6 +134,7 @@ content and writes nothing to the drive. It can be skipped for one card, or
 turned off with `import.learn_working_drive: "never"`. A copy known this way is
 "already imported" for the plan but is **not** a checked copy: it does not
 count for Safe to format until both files were read in full (`confirm_copies`).
+Decision 38 says how the window shows these copies and lets them be compared.
 
 ## 16. "Earlier shots" are measured against this card only (2026-12-07)
 
@@ -639,3 +640,36 @@ Tests: none in `engine/tests` (nothing changed in the engine). `app/package.sh`
 itself checks the engine with the app's Python and ExifTool, that every piece
 of code holds both versions, the signature, and, once notarized, what
 Gatekeeper says.
+
+## 38. A photo known by a quick look is said apart, and compared on a click (2026-12-09)
+
+A card with nothing new showed "146 files with no checked copy here" next to
+"405 you chose not to keep", and the question was: which files? They were photos
+that sat in project folders of the working drive before Muninn: read once
+(decision 15), "already imported" for the plan, never a checked copy. The
+window said neither what they were nor what to do, and had no button for
+`confirm_copies`, so that card could not become safe to format.
+
+- `safe_to_format` counts them as `quick_look` and gives a reason of that
+  name. The reasons `never_imported` and `no_working_copy` leave them out.
+  What the backup drive lacks is said for them too, so the number in the
+  reason is the number in the backup drive's column.
+- The working drive's column shows them on a row of their own, "already here,
+  to compare", with a button under it. A click leads to a screen of its own
+  (`comparing`) with the count, the raven and "Cancel". What was compared
+  before a stop is kept.
+- A copy that is the card's file becomes a checked working copy. A copy that
+  is there and is **not** the card's file (same size, same samples, another
+  content) is marked `failed`: it stops counting as imported and the next
+  plan offers the card's file as new. This is what `import.confirm_known:
+  "full"` already did inside a plan (decision 4). The file on the drive is not
+  touched. Left as "already imported", the card's photo would never be brought
+  in and the button would be offered for ever. Only a copy that was never
+  checked can be marked this way: a copy checked when the card was brought in
+  keeps counting whatever happened to it since (decision 33).
+- A copy that is no longer where it was is neither: `reconcile` finds where it
+  went. A drive pulled out during the comparison is `source_gone` or
+  `destination_gone`, never a different file.
+- When this row and its button are on screen, the box that offers the copy of
+  the card shows its question and its button only, so that the screen still
+  fits in every language.

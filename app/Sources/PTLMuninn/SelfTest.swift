@@ -26,6 +26,11 @@ import Foundation
 /// never touches it. `--pull-card eject` presses "Eject card" once the folder is gone,
 /// and `--pull-card settings` has the settings open meanwhile and closes them after.
 ///
+/// `--compare` clicks "Compare" on the card screen, for the files the working drive
+/// already held: it reads the card and the working drive and writes on neither, and it
+/// needs MUNINN_DATA_DIR, so that a trial never changes a real ledger. With
+/// `--cancel-after N` it is stopped after N files.
+///
 /// Without `--do` it only reads and plans. With `--do` it refuses any drive under
 /// /Volumes unless that volume is named with `--trial-volume` (a disk image made for it).
 @MainActor
@@ -111,6 +116,7 @@ enum SelfTest {
             + "\(reasons(model))")
         places(model)
         guard let action = value("--do") else {
+            if args.contains("--compare") { return await compared(model, cancelAfter) }
             if args.contains("--pull-card") { return await pulled(model, value("--pull-card") ?? "") }
             model.quit()
             return 0
@@ -238,6 +244,42 @@ enum SelfTest {
     /// The card on screen is pulled out: the window has to go back to the inbox by itself,
     /// or when "Eject card" is pressed on a card that is already gone, or when the
     /// settings that were open are closed.
+    /// "Compare" on the card screen, as a click does it, then what the window says.
+    private static func compared(_ model: AppModel, _ cancelAfter: Int?) async -> Int32 {
+        guard ProcessInfo.processInfo.environment["MUNINN_DATA_DIR"] != nil else {
+            return fail(model, "--compare is for a scratch setup only: set MUNINN_DATA_DIR")
+        }
+        say("known by a quick look: \(model.quickLook), comparison offered: \(model.offersCompare)")
+        guard model.offersCompare else { return fail(model, "nothing to compare") }
+        model.compare()
+        var cancelSent = false
+        var seen = 0
+        let deadline = Date().addingTimeInterval(1800)
+        try? await Task.sleep(nanoseconds: 20_000_000)
+        while model.screen == .comparing, Date() < deadline {
+            seen = max(seen, model.progress["done"].int)
+            if let n = cancelAfter, !cancelSent, model.progress["done"].int >= n {
+                cancelSent = true
+                say("cancel sent at \(model.progress["done"].int) of \(model.progress["total"].int)")
+                model.cancel()
+            }
+            try? await Task.sleep(nanoseconds: 20_000_000)
+        }
+        say("screen: \(model.screen), progress seen up to \(seen)")
+        if model.screen == .failure { return fail(model, model.message) }
+        say("note: \(model.note.isEmpty ? "none" : model.note)")
+        say("known by a quick look: \(model.quickLook), comparison offered: \(model.offersCompare)")
+        if model.screen == .card {
+            let s = model.plan["summary"]
+            say("new: \(s["photos_new"].int) photos, already imported \(s["already_imported"].int)")
+        }
+        say("safe copies: \(model.safe["copies"].int) of 2, safe: \(model.safe["safe"].bool), "
+            + "\(reasons(model))")
+        places(model)
+        model.quit()
+        return 0
+    }
+
     private static func pulled(_ model: AppModel, _ how: String) async -> Int32 {
         let root = model.scan["source"]["root"].string
         if how == "settings" {

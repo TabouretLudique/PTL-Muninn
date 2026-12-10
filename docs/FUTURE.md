@@ -108,3 +108,13 @@ would not stay in macOS forever; Python 2 went in macOS 12.3, Perl is still
 there in macOS 27. If it goes, the app would carry a Perl of its own, or read
 dates and ratings another way. Until then nothing to do: without ExifTool
 the engine still works, with the files' own dates, and says so.
+
+## Comparing the photos a drive already held by itself (2026-12-09)
+
+When a card holds photos that the working drive already had before Muninn,
+the window offers "Compare with the card" (decision 38). It could do it by
+itself as soon as the card is read. Set aside: on a first card whose photos
+are all on the drive already, that is the whole card read twice, many minutes
+with the card held in, for someone who only wanted to see what is new. The
+click costs little and says what is about to happen. `import.confirm_known:
+"full"` stays for people who want every known file read in full by a plan.

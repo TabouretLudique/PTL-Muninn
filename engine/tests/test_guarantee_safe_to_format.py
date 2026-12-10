@@ -282,6 +282,129 @@ def test_a_copy_known_only_by_a_quick_look_does_not_count_until_read_in_full(wor
     assert _safe(world, scan)["safe"] is True
 
 
+def test_photos_known_by_a_quick_look_are_said_apart_from_photos_never_brought_in(world):
+    """A photo that was on the working drive before Muninn is not "never imported": the
+    answer says it is there, known by a quick look, and what is missing is the full
+    comparison. Said wrongly, a person cannot tell what to do about it."""
+    old = world.card.photo("A7V00001.ARW", "2026-11-09T10:00:00.000", size=30_000)
+    world.card.photo("A7V00002.ARW", "2026-12-04T10:00:00.000", size=30_000)     # never seen
+    raw = world.work / "2026-11-00-Hawaii/Photos/RAW"
+    raw.mkdir(parents=True)
+    (raw / "20261109-A7V00001.ARW").write_bytes(old.read_bytes())       # there before Muninn
+    world.engine.seed(world.work / "2026-11-00-Hawaii")
+    scan = world.engine.scan(world.card_root)
+
+    report = _safe(world, scan)
+    assert report["safe"] is False and report["copies"] == 0
+    assert report["counts"]["never_imported"] == 2 and report["counts"]["quick_look"] == 1
+    assert {"code": "never_imported", "count": 1} in report["why"]
+    assert {"code": "quick_look", "count": 1} in report["why"]
+    # It is on the working drive, so what the backup drive lacks is said for it too.
+    assert {"code": "no_second_copy", "count": 1} in report["why"]
+    assert report["examples"]["quick_look"] == ["DCIM/100MSDCF/A7V00001.ARW"]
+    assert report["places"][0]["files"] == 0            # known is not checked
+
+    # With the card on the backup drive, it is still not "on the backup drive only".
+    world.copy_card()
+    report = _safe(world, scan)
+    assert report["counts"]["no_working_copy"] == 2 and report["counts"]["quick_look"] == 1
+    assert {"code": "no_working_copy", "count": 1} in report["why"]
+    assert {"code": "quick_look", "count": 1} in report["why"]
+    assert not [w for w in report["why"] if w["code"] == "no_second_copy"]
+
+    # With the backup drive away, its copy cannot be seen: said as such, not as missing.
+    hidden = world.adapter.unplug("BACKUP")
+    report = _safe(world, scan)
+    assert {"code": "quick_look", "count": 1} in report["why"]
+    assert {"code": "backup_away", "count": 1} in report["why"]
+    assert not [w for w in report["why"] if w["code"] == "no_second_copy"]
+    world.adapter.replug("BACKUP", hidden, "B-UUID")
+
+    # The full comparison makes it a checked copy, and the count goes away.
+    assert world.engine.confirm_copies(scan)["confirmed"] == 1
+    report = _safe(world, scan)
+    assert report["counts"]["quick_look"] == 0 and report["places"][0]["files"] == 1
+    assert not [w for w in report["why"] if w["code"] == "quick_look"]
+
+
+def test_a_copy_that_a_full_comparison_finds_different_stops_counting_as_imported(world):
+    """Same size and same samples, another content in between: the quick look took it
+    for the card's photo. Left as "already imported", the card's photo would never be
+    brought in and the card could never be formatted. The card offers it again."""
+    photo = world.card.photo("A7V00001.ARW", "2026-11-09T10:00:00.000", size=400_000)
+    raw = world.work / "2026-11-00-Hawaii/Photos/RAW"
+    raw.mkdir(parents=True)
+    data = bytearray(photo.read_bytes())
+    data[150_000] ^= 0xFF                               # between two samples
+    there = raw / "20261109-A7V00001.ARW"
+    there.write_bytes(bytes(data))
+    world.engine.seed(world.work / "2026-11-00-Hawaii")
+    scan = world.engine.scan(world.card_root)
+    assert _safe(world, scan)["counts"]["quick_look"] == 1  # taken for the same photo
+    assert world.engine.plan(scan).summary["photos_new"] == 0
+
+    assert world.engine.confirm_copies(scan) == {"looked_at": 1, "confirmed": 0, "different": 1}
+    report = _safe(world, scan)
+    assert report["safe"] is False and report["places"][0]["files"] == 0
+    assert report["counts"]["quick_look"] == 0 and report["counts"]["never_imported"] == 1
+    assert world.engine.plan(scan).summary["photos_new"] == 1
+    assert there.read_bytes() == bytes(data)            # the file on the drive is not touched
+    # Asked again, there is nothing left to compare.
+    assert world.engine.confirm_copies(scan)["looked_at"] == 0
+
+
+def test_a_known_photo_that_was_moved_since_is_not_called_different(world):
+    """Moved or renamed in Finder after the drive was read: the comparison cannot find
+    it where it was. That is not a different file, and the photo is not offered again."""
+    photo = world.card.photo("A7V00001.ARW", "2026-11-09T10:00:00.000", size=30_000)
+    raw = world.work / "2026-11-00-Hawaii/Photos/RAW"
+    raw.mkdir(parents=True)
+    (raw / "20261109-A7V00001.ARW").write_bytes(photo.read_bytes())
+    world.engine.seed(world.work / "2026-11-00-Hawaii")
+    scan = world.engine.scan(world.card_root)
+    (raw / "20261109-A7V00001.ARW").rename(raw / "renamed.ARW")
+
+    assert world.engine.confirm_copies(scan) == {"looked_at": 1, "confirmed": 0, "different": 0}
+    assert _safe(world, scan)["counts"]["quick_look"] == 1  # still known, still to compare
+
+
+def test_the_comparison_never_takes_away_a_copy_that_was_checked_at_import(world):
+    """Decision 33. A photo Muninn imported and checked, then changed on the drive: the
+    comparison is for copies that were never checked. This one keeps counting, and the
+    card does not offer the photo again."""
+    scan = _both(world)
+    copy = world.engine.ledger.db.execute(
+        "SELECT id FROM copies WHERE role='working' AND rel LIKE '%A7V00002.ARW'").fetchone()
+    world.engine.ledger.update_copy(int(copy["id"]), state="unverified")
+    damage(world.work / CULL / "20261204-A7V00002.ARW", at=20_000)
+
+    out = world.engine.confirm_copies(scan)
+    assert out["confirmed"] == 0 and out["different"] == 0
+    report = _safe(world, scan)
+    assert report["safe"] is True and report["counts"]["quick_look"] == 0
+    assert world.engine.plan(scan).summary["photos_new"] == 0
+
+
+def test_a_working_drive_pulled_during_the_comparison_is_not_called_a_different_file(world):
+    import pytest
+    from muninn.errors import DestinationGone
+    photo = world.card.photo("A7V00001.ARW", "2026-11-09T10:00:00.000", size=30_000)
+    raw = world.work / "2026-11-00-Hawaii/Photos/RAW"
+    raw.mkdir(parents=True)
+    (raw / "20261109-A7V00001.ARW").write_bytes(photo.read_bytes())
+    world.engine.seed(world.work / "2026-11-00-Hawaii")
+    scan = world.engine.scan(world.card_root)
+
+    real = world.engine._mounted_roots
+    def pulled():
+        roots = real()
+        world.adapter.unplug("WORK")
+        return roots
+    world.engine._mounted_roots = pulled
+    with pytest.raises(DestinationGone):
+        world.engine.confirm_copies(scan)
+
+
 def test_a_file_that_could_not_be_read_keeps_the_card_unsafe(world):
     world.card.photo("A7V00001.ARW", size=30_000)
     world.card.photo("A7V00002.ARW", "2026-12-04T10:00:01.000", size=30_000)

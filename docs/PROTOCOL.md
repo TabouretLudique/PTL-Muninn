@@ -384,14 +384,21 @@ true, 1 when every file of the card was checked on the working drive, 0
 otherwise. `reasons` are sentences in English. `why` has one `{code, count}`
 for each of them, in the same order, so an interface in another language can
 say every reason and never drops one: `unreadable`, `never_imported`,
-`unrecognised`, `empty_card`, `no_working_copy` (on the backup drive, and never
+`quick_look` (on the working drive since before Muninn, recognised by a sample
+of its content and never compared in full with the card: `confirm_copies` does
+that), `unrecognised`, `empty_card`, `no_working_copy` (on the backup drive, and never
 brought onto the working drive), `no_second_copy` (no checked copy on the
 backup drive: none is set, or the card was not copied there) and `backup_away`
 (copied to the backup drive, which is not connected now, so the copy cannot be
 seen). A code the interface does not know is shown with its sentence. `counts`:
 `on_card`, `covered`, `not_kept`, `never_imported`, `no_working_copy`,
 `no_second_copy`, `backup_away` (a part of `no_second_copy`), `unreadable`,
-`unrecognised`, `kept`.
+`unrecognised`, `kept`, and `quick_look`: the files with no checked first copy
+that are on the working drive all the same, known by a quick look. They are a
+part of `never_imported` and of `no_working_copy`, and the reasons `why` give
+for those two leave them out. One that the backup drive does not hold either
+is counted by the reason `no_second_copy` (or `backup_away`) as well, with the
+imported files: what each drive lacks is said once per drive.
 
 `places` is the same answer drive by drive, for a screen that draws them:
 `[{role, name, connected, files, of}]`. First the working drive, then the
@@ -403,7 +410,16 @@ that is not connected holds nothing.
 
 `confirm_copies` `{scan_id}` → `{looked_at, confirmed, different}`. Compares in
 full the working copies the ledger only knows by a quick look (photos that were
-there before Muninn) with the files on the card.
+there before Muninn) with the files on the card. A copy that is identical
+becomes a checked copy. One that is there and is not the card's file is counted
+in `different` and stops counting as a copy: the next `plan` offers the card's
+file as new. That is only for a copy that was never checked: one that was
+checked when the card was brought in is left as it is. One that is no longer
+where it was is neither, and is left for `reconcile`. It reads the card and the working drive and writes on neither.
+Events: `{phase: "verify", done, total, file}`, first with `done` 0. It can be
+cancelled: what was compared so far is kept, and the answer is the error
+`cancelled`. A drive pulled out meanwhile is `source_gone` or
+`destination_gone`, never a "different" file.
 
 `mark_left_out` `{scan_id, rels}` → `{marked}`. Records that you do not want
 these files, so they stop blocking the card.

@@ -105,7 +105,8 @@ struct SettingsDraft: Equatable {
 final class AppModel: ObservableObject {
     enum Screen: Equatable {
         case starting, welcome, settings
-        case noCard, clear, project, reading, card, question, running, done, stopped, failure
+        case noCard, clear, project, reading, card, question, running, comparing, done, stopped
+        case failure
     }
 
     @Published var screen: Screen = .starting
@@ -761,9 +762,84 @@ final class AppModel: ObservableObject {
     }
 
     /// Some files of the card have no copy on the backup drive, not counting those whose
-    /// copy is on it while it is away. The engine counted both.
-    var lacksCardCopy: Bool {
-        safe["counts"]["no_second_copy"].int > safe["counts"]["backup_away"].int
+    /// copy is on it while it is away. The engine gives it as a reason, with the files
+    /// the working drive only knows by a quick look.
+    var lacksCardCopy: Bool { reason("no_second_copy") > 0 }
+
+    /// How many files one of the engine's reasons is about, or 0 when it is not given.
+    func reason(_ code: String) -> Int {
+        safe["why"].array.first { $0["code"].string == code }?["count"].int ?? 0
+    }
+
+    /// Files of the card the working drive already held, which the engine knows by a
+    /// quick look only: not a checked copy until both are read in full. The engine
+    /// counted them.
+    var quickLook: Int { safe["counts"]["quick_look"].int }
+
+    /// The comparison is offered: there are such files, and the working drive is here.
+    var offersCompare: Bool {
+        quickLook > 0 && safe["places"].array.contains {
+            $0["role"].string == "working" && $0["connected"].bool
+        }
+    }
+
+    /// Compare in full, with the card, the files the working drive already held. The
+    /// engine reads both and writes on neither; a screen of its own says how far it is,
+    /// and it can be stopped: what was compared so far is kept.
+    func compare() {
+        guard let client, !working, screen == .card || screen == .done else { return }
+        let back = screen
+        let id = scan["scan_id"].string
+        progress = .null
+        note = ""
+        screen = .comparing
+        Task {
+            do {
+                let outcome = try await client.call("confirm_copies", ["scan_id": id], started: { [weak self] id in
+                    Task { @MainActor in self?.runRequest = id }
+                }, onEvent: { [weak self] event in
+                    Task { @MainActor in self?.progress = event }
+                })
+                runRequest = nil
+                let different = outcome["different"].int, same = outcome["confirmed"].int
+                if different > 0 {
+                    // Files that are not the card's are new again for the plan: the card
+                    // is shown with them, and a line says why.
+                    before = .null
+                    mode = "clean_import"
+                    options = [:]
+                    try await showCard(client)
+                    note = t("compare.different", ["n": different, "drive": driveName])
+                } else {
+                    await backFromCompare(client, to: back)
+                    if same > 0 { note = t("compare.same", ["n": same, "drive": driveName]) }
+                }
+            } catch let error as EngineError where error.code == "cancelled" {
+                runRequest = nil
+                await backFromCompare(client, to: back)
+            } catch let error as EngineError where error.code == "source_gone" {
+                // The card was pulled out: with no card, the inbox is the screen to be on.
+                runRequest = nil
+                before = .null
+                await showHome(client)
+            } catch let error as EngineError where error.code == "destination_gone" {
+                runRequest = nil
+                let drive = driveName
+                await backFromCompare(client, to: back)
+                note = t("stop.destination_gone", ["drive": drive])
+            } catch {
+                runRequest = nil
+                fail(error)
+            }
+        }
+    }
+
+    /// Back on the screen the comparison was asked from, with what the engine counts now.
+    private func backFromCompare(_ client: EngineClient, to back: Screen) async {
+        let id = scan["scan_id"].string
+        if let now = try? await client.call("safe_to_format", ["scan_id": id]) { safe = now }
+        if let found = try? await client.call("drives")["drives"].array { drives = found }
+        screen = back
     }
 
     /// The run on screen went, or goes, to the backup drive.

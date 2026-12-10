@@ -2,6 +2,17 @@
 
 What changed in PTL Muninn, newest first.
 
+## Since 0.1.0
+
+- **Photos that were already on the working drive** are now said as such.
+  "Safe copies" shows them apart ("146 files already here, to compare") with a
+  button, "Compare with the card", that reads each one in full on the working
+  drive and on the card. Identical ones become checked copies. One that is not
+  the card's file stops counting as imported, and the card offers it again as
+  new. Nothing is copied or changed on either side, and the comparison can be
+  stopped. Before, these photos were counted as "with no checked copy here"
+  and the card could never reach "Safe to format" from the window.
+
 ## 0.1.0 (2026-12-09): first public version
 
 - **Clean import**: new photos go to `Photos Inbox/To Cull`, or to `To Import`

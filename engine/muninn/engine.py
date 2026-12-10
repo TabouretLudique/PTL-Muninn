@@ -887,7 +887,8 @@ class Engine:
         report: dict = {"safe": False, "reasons": [], "why": [],
                         "counts": {"on_card": 0, "kept": 0, "not_kept": 0, "never_imported": 0,
                                    "unreadable": 0, "unrecognised": 0, "no_working_copy": 0,
-                                   "no_second_copy": 0, "backup_away": 0, "covered": 0}}
+                                   "no_second_copy": 0, "backup_away": 0, "quick_look": 0,
+                                   "covered": 0}}
         counts = report["counts"]
         mounted = self._mounted_roots()
         places = {d["role"]: {"role": d["role"], "name": d["name"], "connected": d["connected"],
@@ -909,7 +910,12 @@ class Engine:
                 return Path(copy["root"]) == Path(spec["path"]).expanduser()
             return bool(spec.get("name")) and copy["volume_name"] == spec["name"]
         examples: dict[str, list[str]] = {"never_imported": [], "no_working_copy": [],
-                                          "no_second_copy": [], "unrecognised": []}
+                                          "no_second_copy": [], "unrecognised": [],
+                                          "quick_look": []}
+        # Files with no checked first copy that are on the working drive all the same,
+        # known by a quick look: said apart from the ones that were never brought in.
+        quick = {"never_imported": 0, "no_working_copy": 0, "no_second_copy": 0,
+                 "backup_away": 0}
         # Photos and clips, plus anything Muninn has no rule for: a file it would never
         # import must not be forgotten when the card is wiped.
         for f in [*scan.primaries, *scan.unrecognised]:
@@ -926,8 +932,8 @@ class Engine:
             if row["decision"] in ("cleared", "left_out"):
                 counts["not_kept"] += 1
                 continue
-            copies = [c for c in self.ledger.copies_of(int(row["id"]))
-                      if c["role"] in ("working", "field_backup")]
+            every = self.ledger.copies_of(int(row["id"]))
+            copies = [c for c in every if c["role"] in ("working", "field_backup")]
             # The first copy: proven when the card was brought in, on a drive that is not
             # the backup drive. Where the file went since is not looked at.
             first = any(self._was_checked(c, row) for c in copies if not on_backup(c))
@@ -948,10 +954,25 @@ class Engine:
             else:
                 bucket = "covered"
             counts[bucket] += 1
-            if bucket == "no_second_copy" and away and any(
-                    c["role"] == "field_backup" and on_backup(c) and self._was_checked(c, row)
-                    for c in copies):
+            # It was on the working drive before Muninn: recognised by a sample of its
+            # content, never compared in full (decision 15). Not a checked copy, and not
+            # a photo that was never brought in either.
+            by_look = not first and any(
+                c["role"] == "seeded" and c["state"] == "unverified" and not on_backup(c)
+                for c in every)
+            if by_look:
+                counts["quick_look"] += 1
+                quick[bucket] += 1
+                _note(examples["quick_look"], f.rel)
+            unseen = not second and away and any(
+                c["role"] == "field_backup" and on_backup(c) and self._was_checked(c, row)
+                for c in copies)
+            if bucket == "no_second_copy" and unseen:
                 counts["backup_away"] += 1      # part of no_second_copy: the copy cannot be seen
+            if by_look and not second:
+                # It is on the working drive, so what the backup drive lacks is said for
+                # it too, with the files that were imported.
+                quick["backup_away" if unseen else "no_second_copy"] += 1
             if bucket != "never_imported":
                 counts["kept"] += 1
             if bucket != "covered":
@@ -972,28 +993,35 @@ class Engine:
         if scan.warnings or counts["unreadable"]:
             n = counts["unreadable"] or len(scan.warnings)
             because("unreadable", n, _count(n, "file", "files") + " on the card could not be read")
-        if counts["never_imported"]:
-            because("never_imported", counts["never_imported"], _count(
-                counts["never_imported"], "photo or video on this card has",
+        never = counts["never_imported"] - quick["never_imported"]
+        if never:
+            because("never_imported", never, _count(
+                never, "photo or video on this card has",
                 "photos or videos on this card have") + " no checked copy")
+        if counts["quick_look"]:
+            because("quick_look", counts["quick_look"], _count(
+                counts["quick_look"], "file was", "files were")
+                + " already on the working drive, recognised by a quick look and not yet"
+                  " compared in full with the card")
         if counts["unrecognised"]:
             because("unrecognised", counts["unrecognised"], _count(
                 counts["unrecognised"], "file on this card is of a kind Muninn does not know and was",
                 "files on this card are of a kind Muninn does not know and were") + " not imported")
         if not counts["on_card"]:
             because("empty_card", 0, "No photos or videos were found on this card")
-        if counts["no_working_copy"]:
-            because("no_working_copy", counts["no_working_copy"], _count(
-                counts["no_working_copy"], "file is on the backup drive and was",
+        only_backup = counts["no_working_copy"] - quick["no_working_copy"]
+        if only_backup:
+            because("no_working_copy", only_backup, _count(
+                only_backup, "file is on the backup drive and was",
                 "files are on the backup drive and were") + " never brought onto the working drive")
-        missing = counts["no_second_copy"] - counts["backup_away"]
+        missing = counts["no_second_copy"] - counts["backup_away"] + quick["no_second_copy"]
         if missing:
             because("no_second_copy", missing, _count(missing, "file has", "files have")
                     + " no checked copy on the backup drive")
-        if counts["backup_away"]:
-            because("backup_away", counts["backup_away"], _count(
-                counts["backup_away"], "file was", "files were")
-                + " copied to the backup drive, which is not connected")
+        unseen = counts["backup_away"] + quick["backup_away"]
+        if unseen:
+            because("backup_away", unseen, _count(unseen, "file was", "files were")
+                    + " copied to the backup drive, which is not connected")
         report["safe"] = (not report["reasons"]
                           and counts["covered"] + counts["not_kept"] == counts["on_card"])
         # What an interface shows as "Safe copies, N of 2". Two means safe, nothing less.
@@ -1106,10 +1134,14 @@ class Engine:
 
         That is the case of photos that were on the working drive before Muninn
         existed. The card's file and the copy are both read in full; when the
-        checksums are equal the copy becomes a verified one.
+        checksums are equal the copy becomes a verified one. A copy that is there and
+        is not the card's file stops counting as one, so the card offers its file again
+        as new: nothing on the drive is touched. A copy that is no longer where it was
+        is left for `reconcile` to find.
         """
         mounted = self._mounted_roots()
         confirmed = different = 0
+        read: dict[int, str] = {}       # the card's files read in full here, once each
         todo = []
         for f in scan.primaries:
             row = self.ledger.find_file(f.quick_fp, f.size) if f.quick_fp else None
@@ -1118,25 +1150,45 @@ class Engine:
             for c in self.ledger.copies_of(int(row["id"])):
                 if c["state"] == "unverified" and self._copy_root(c, mounted) is not None:
                     todo.append((f, row, c))
+        if progress and todo:
+            progress({"phase": "verify", "done": 0, "total": len(todo)})
         for n, (f, row, c) in enumerate(todo, 1):
             if cancel and cancel():
                 raise Cancelled("stopped")
-            digest = row["full_hash"]
-            if not digest:
-                digest, _ = hash_file(f.path, opener=self.adapter.open_read)
-            target = self._copy_root(c, mounted).joinpath(*PurePosixPath(c["rel"]).parts)
+            root = self._copy_root(c, mounted)
+            target = root.joinpath(*PurePosixPath(c["rel"]).parts)
+            digest = row["full_hash"] or read.get(int(row["id"]), "")
+            try:
+                if not digest:
+                    digest, _ = hash_file(f.path, opener=self.adapter.open_read, cancel=cancel)
+                    read[int(row["id"])] = digest
+                same = verify_existing(target, digest, f.size, adapter=self.adapter,
+                                       cancel=cancel)
+            except OSError as exc:
+                # A drive pulled in the middle is not "a different file": say which went.
+                told = self._classify(exc, Path(scan.source.root), root, scan.source.id)
+                if told is exc:
+                    raise
+                raise told from exc
+            if not same and not self._alive(root):
+                raise DestinationGone(f"{root.name or root} was disconnected. "
+                                      f"Plug it back in and compare again.")
             now = self.ledger.clock()
-            if verify_existing(target, digest, f.size, adapter=self.adapter):
+            if same:
                 with self.ledger.tx():
                     self.ledger.set_full_hash(int(row["id"]), digest, ALGO)
                     self.ledger.update_copy(int(c["id"]), state="verified", hash=digest,
                                             hash_algo=ALGO, verified_at=now, checked_at=now,
                                             role="working" if c["role"] == "seeded" else c["role"])
                 confirmed += 1
-            else:
+            elif c["role"] == "seeded" and os.path.lexists(target):
+                # There, and not the card's file: it was only ever taken for it. A copy
+                # that was checked when the card was brought in is never taken away
+                # here: what happened to it since is not this comparison's to judge.
+                self.ledger.update_copy(int(c["id"]), state="failed", checked_at=now)
                 different += 1
             if progress:
-                progress({"phase": "verify", "done": n, "total": len(todo)})
+                progress({"phase": "verify", "done": n, "total": len(todo), "file": f.rel})
         return {"looked_at": len(todo), "confirmed": confirmed, "different": different}
 
     def mark_left_out(self, scan: Scan, rels: list[str]) -> int:
