@@ -162,6 +162,19 @@ enum Words {
         date(iso, "yyyy-MM").map { written($0, "MMMMyyyy") } ?? iso
     }
 
+    /// A day of a month ("2026-12", 9) as the chosen language writes it alone: "9", "9日".
+    static func dayOfMonth(_ day: Int, in month: String) -> String {
+        date(month + String(format: "-%02d", day), "yyyy-MM-dd").map { written($0, "d") } ?? "\(day)"
+    }
+
+    /// Does the chosen language write the day before the month ("9 December")?
+    static var dayFirst: Bool {
+        let format = DateFormatter.dateFormat(fromTemplate: "dMMMM", options: 0,
+                                              locale: L10n.shared.locale) ?? "d MMMM"
+        guard let d = format.firstIndex(of: "d"), let m = format.firstIndex(of: "M") else { return true }
+        return d < m
+    }
+
     /// One day, or "4 Dec 2026 to 9 Dec 2026".
     static func days(_ from: String, _ to: String) -> String {
         from == to || to.isEmpty ? day(from) : t("dates.from_to", ["from": day(from), "to": day(to)])

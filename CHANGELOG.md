@@ -4,6 +4,16 @@ What changed in PTL Muninn, newest first.
 
 ## Since 0.1.0
 
+- **New project folder** is now on the card's screens too: when a card is
+  read, on the question about reading the working drive (the first screen
+  after the welcome when a card is in) and after an import. You come back to
+  the same screen once the folder is made.
+- **A day in a project folder's name** (`{dd}` or `{yyyymmdd}`) is now a real
+  day. It was written `00`. The screen offers the days of the month, today
+  first. A name with no day in it is unchanged.
+- **The two folders inside a project folder** take the same words as its name,
+  so `Photos/{project} RAW` becomes `Photos/Lisbon RAW`. They were made as
+  typed, braces included. The settings show what each one becomes.
 - **Photos that were already on the working drive** are now said as such.
   "Safe copies" shows them apart ("146 files already here, to compare") with a
   button, "Compare with the card", that reads each one in full on the working

@@ -380,7 +380,8 @@ def cmd_inbox(engine: Engine, args) -> int:
 
 
 def cmd_project(engine: Engine, args) -> int:
-    out = engine.project_folder(args.name or "", args.month or "", create=bool(args.yes))
+    out = engine.project_folder(args.name or "", args.month or "", create=bool(args.yes),
+                                day=args.day or 0)
     if out["created"]:
         _say(f"Made {out['name']} on the working drive, with:")
     elif out["exists"]:
@@ -424,7 +425,11 @@ def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="muninn", description="PTL Muninn: checked card imports.")
     p.add_argument("--version", action="version",
                    version=f"muninn {__version__} (protocol {PROTOCOL_VERSION})")
-    p.add_argument("--data-dir", help="where settings, the ledger and receipts live")
+    # The window reads the same variable: a trial on scratch folders names its data
+    # folder once, and no command of that trial can open the real one by mistake.
+    p.add_argument("--data-dir", default=os.environ.get("MUNINN_DATA_DIR") or None,
+                   help="where settings, the ledger and receipts live "
+                        "(or the variable MUNINN_DATA_DIR)")
     sub = p.add_subparsers(dest="command", required=True)
 
     def add(name: str, fn, text: str) -> argparse.ArgumentParser:
@@ -486,6 +491,8 @@ def build_parser() -> argparse.ArgumentParser:
     sp = add("project", cmd_project, "make an empty project folder on the working drive")
     sp.add_argument("name", nargs="?", help="the project, for example Lisbon (may be left out)")
     sp.add_argument("--month", metavar="YYYY-MM", help="the month of the folder (this month)")
+    sp.add_argument("--day", type=int, metavar="D",
+                    help="the day, when a name of the settings holds one (today)")
     sp.add_argument("--yes", action="store_true", help="really make it")
     add("learn", cmd_learn, "read once what is already on the working drive")
     sp = add("seed", cmd_seed, "learn the photos already in a folder of the working drive")

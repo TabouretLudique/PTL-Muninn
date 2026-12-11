@@ -7,6 +7,7 @@ no interface code, so the same calls serve the command line, the SwiftUI app
 
 from __future__ import annotations
 
+import calendar
 import csv
 import errno
 import json
@@ -19,7 +20,7 @@ from typing import Callable, Iterator
 
 from . import cards
 from .config import (LEDGER_FILE, RECEIPTS_DIR, Settings, any_month_folder_regex, load_settings,
-                     month_folder_regex, save_settings)
+                     month_folder_regex, pattern_has_day, save_settings)
 from .copier import copy_verified, temp_name, verify_existing
 from .errors import (Busy, Cancelled, ConfigError, DestinationExists, DestinationFull,
                      DestinationGone, MuninnError, NeedsAnswer,
@@ -1461,24 +1462,40 @@ class Engine:
 
     # ---- project folders, made on request ------------------------------------------------
 
-    def project_folder(self, project: str = "", month: str = "", create: bool = False) -> dict:
+    def project_folder(self, project: str = "", month: str = "", create: bool = False,
+                       day: int = 0) -> dict:
         """The project folder of a month, and with ``create`` its making.
 
         A project folder is made empty, with its two folders, when a person asks for
         one. An import never makes one and never writes in one. Nothing that exists
         is ever replaced: a name that is taken is refused.
+
+        When a name of the settings holds a day (``{dd}`` or ``{yyyymmdd}``), the
+        folder takes ``day``: today when it is left out and the month is this one,
+        else the first of the month.
         """
-        if not self.settings["folders"]["project_folders"]:
+        folders = self.settings["folders"]
+        if not folders["project_folders"]:
             raise ConfigError("Project folders are switched off in the settings")
+        today = self.today()
         try:
-            year, mon = (int(x) for x in month.split("-")) if month else (
-                self.today().year, self.today().month)
+            year, mon = (int(x) for x in month.split("-")) if month else (today.year, today.month)
             date(year, mon, 1)
         except ValueError as exc:
             raise ConfigError(f"A month is written like 2026-12, not {month!r}") from exc
-        name = project_folder_name(self.settings, year, mon, project)
+        # The days a screen can offer: none when no name of the settings holds a day.
+        days = calendar.monthrange(year, mon)[1] if any(
+            pattern_has_day(str(folders[k]))
+            for k in ("month_folder", "lightroom", "project_videos")) else 0
+        if not days:
+            day = 0
+        elif not day:
+            day = today.day if (year, mon) == (today.year, today.month) else 1
+        elif not 1 <= day <= days:
+            raise ConfigError(f"{year:04d}-{mon:02d} has no day {day}")
+        name = project_folder_name(self.settings, year, mon, project, day)
         root, vol = self.working_drive()
-        rx = month_folder_regex(self.settings["folders"]["month_folder"], year, mon)
+        rx = month_folder_regex(folders["month_folder"], year, mon)
         try:
             existing = sorted(n for n in os.listdir(root) if rx.match(n) and (root / n).is_dir())
         except OSError:
@@ -1488,9 +1505,10 @@ class Engine:
         months = sorted({f"{n // 12:04d}-{n % 12 + 1:02d}" for n in range(now - 6, now + 4)}
                         | {f"{year:04d}-{mon:02d}"})
         out = {"name": name, "month": f"{year:04d}-{mon:02d}", "months": months,
-               "root": str(root),
+               "day": day, "days": days, "root": str(root),
                "exists": os.path.lexists(root / name), "existing": existing,
-               "subfolders": project_subfolders(self.settings, name), "created": False}
+               "subfolders": project_subfolders(self.settings, name, year, mon, day, project),
+               "created": False}
         if not create:
             return out
         if out["exists"]:

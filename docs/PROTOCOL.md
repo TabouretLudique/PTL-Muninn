@@ -128,6 +128,9 @@ the Videos Inbox (`videos_inbox`, with `to_organize` inside it, then
 project folders: `project_folders` (true or false), the pattern of their name
 `month_folder`, and the two folders a new one is given, `lightroom` for the
 photos that are kept and `project_videos` for the clips that were organized.
+These three take the words `{yyyy}`, `{mm}`, `{dd}`, `{yyyymmdd}` and
+`{project}`; another word between braces in one of them is an issue with the
+code `pattern`.
 Version 2 had `videos` (a holding folder inside the month) and
 `new_month_subfolders`: a settings file that still has them is read into the
 new ones, and a patch that names them is refused as unknown.
@@ -182,9 +185,10 @@ by the pattern `folders.card_backup_folder`, whose words are `{yyyy}`, `{mm}`,
 `{dd}`, `{yyyymmdd}` for the day of the backup and `{card_name}` for the
 card's name, or its camera brand when it has none), `project_folders` (the
 setting `folders.project_folders`), `project_folder` (the name
-`project_folder` would give this month with `place`, or `""` when the settings
+`project_folder` would give today with `place`, or `""` when the settings
 have no project folders) and `project_subfolders` (the two folders it is
-given, empty: `folders.lightroom` and `folders.project_videos`). The real planner places the files, on a drive that does not exist, so
+given, empty: `folders.lightroom` and `folders.project_videos`, with their
+words between braces filled in the same way). The real planner places the files, on a drive that does not exist, so
 the preview cannot differ from an import. Reads and writes nothing.
 
 `issues` and `problems` are those of the settings being looked at, so a
@@ -437,12 +441,12 @@ Nothing is erased.
 
 ### Project folders
 
-`project_folder` `{project, month, create}` → `{name, month, months, root, exists, existing, subfolders, created}`
+`project_folder` `{project, month, day, create}` → `{name, month, months, day, days, root, exists, existing, subfolders, created}`
 
 The project folder of a month: a folder at the top of the working drive, named
 by the pattern `folders.month_folder`, for example `2026-12-00-Lisbon`.
 `project` is the word a person types and may be empty (the folder is then the
-month alone); `month` is `"2026-12"`, or left out for this month. Without
+date alone); `month` is `"2026-12"`, or left out for this month. Without
 `create` it writes nothing: `name` is what the folder would be called, `exists`
 whether that name is taken, `existing` the folders of that month that are
 there, `months` the months a screen can offer (the last six, this one, the next
@@ -453,6 +457,18 @@ Nothing that exists is replaced: a name that is taken fails with
 folders or when the month cannot be read, and with `volume_not_found` when the
 working drive is not connected. An import never makes a project folder and
 never writes in one.
+
+The day. When the pattern of the name, or of one of the two folders, holds
+`{dd}` or `{yyyymmdd}`, the folder is of one day: `days` is the number of days
+`month` has, and `day` the one the names were made with. That is the `day`
+that was sent; with none (or `0`), today when `month` is this month and
+otherwise the 1st. A day the month does not have fails with `config`, and a
+`day` that is not a number with `bad_request`. When no name holds a day, `day`
+and `days` are both `0`, a `day` that is sent changes nothing, and a screen
+has no day to offer. `existing` holds the folders of the whole month, whatever
+their day. The two folders take the same words as the name: `{project}` is the
+word that was typed, and when it is empty what joined it is dropped, in each
+part of the path on its own (`Photos/{project} RAW` gives `Photos/RAW`).
 
 ### The inbox, with no card
 

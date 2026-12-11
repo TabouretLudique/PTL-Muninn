@@ -16,7 +16,7 @@ from datetime import date
 from pathlib import Path, PurePosixPath
 
 from .cards import RAW_EXTS, group_key, lead_order
-from .config import Settings, format_date_pattern, month_folder_name
+from .config import Settings, format_date_pattern, month_folder_name, pattern_words
 from .hashing import hash_file, quick_fingerprint
 from .ledger import PRESENT_STATES, WORKING_ROLES, Ledger
 from .metadata import merge_marks, mtime_capture
@@ -455,11 +455,29 @@ def _ymd(f: SourceFile) -> tuple[int, int, int]:
     return int(capture[0:4]), int(capture[5:7]), int(capture[8:10])
 
 
-def project_subfolders(settings: Settings, project_folder: str) -> list[str]:
+def project_subfolders(settings: Settings, project_folder: str, year: int, month: int,
+                       day: int = 0, project: str = "") -> list[str]:
     """The two folders a new project folder is given, empty: paths inside the drive. One
-    for the photos that are kept, one for the clips that were organized."""
-    return [str(PurePosixPath(project_folder, *settings.folder(key)))
-            for key in ("lightroom", "project_videos")]
+    for the photos that are kept, one for the clips that were organized.
+
+    Their names take the words of the project folder's own name: the date, and the
+    word the person typed. With no word, what joined it to the rest is dropped.
+    """
+    word = safe_component(project.strip()) if project.strip() else ""
+    out: list[str] = []
+    for key in ("lightroom", "project_videos"):
+        parts = []
+        for raw in settings.folder(key):
+            text = format_date_pattern(raw, year, month, day, project=word)
+            if not word and "project" in pattern_words(raw):
+                text = text.strip(" -_.")
+            text = safe_component(text)
+            if text:
+                parts.append(text)
+        rel = str(PurePosixPath(project_folder, *parts))
+        if parts and rel not in out:
+            out.append(rel)
+    return out
 
 
 def _month_name(settings: Settings, ymd: tuple[int, int, int], today: date) -> str:
@@ -695,7 +713,8 @@ def preview_layout(settings: Settings, place: str = "Place", today: date | None 
         backup = plan(mode=MODE_BACKUP).summary.get("folder", "")
     finally:
         ledger.close()
-    project = project_folder_name(settings, today.year, today.month, place or "Place")
+    project = project_folder_name(settings, today.year, today.month, place or "Place",
+                                  today.day)
     return {
         "day": stamp,
         # The folder of that day inside the videos, so that a screen can tell it from a
@@ -706,20 +725,24 @@ def preview_layout(settings: Settings, place: str = "Place", today: date | None 
         "video": culled["PRIVATE/M4ROOT/CLIP/C0001.MP4"],
         "action_video": culled["DCIM/100GOPRO/GX010001.MP4"],
         "card_backup": backup,
-        # A project folder as "New project folder" would make it this month, and the two
+        # A project folder as "New project folder" would make it today, and the two
         # empty folders it is given. Both are empty when the settings have none.
         "project_folders": bool(settings["folders"]["project_folders"]),
         "project_folder": project if settings["folders"]["project_folders"] else "",
-        "project_subfolders": project_subfolders(settings, project)
+        "project_subfolders": project_subfolders(settings, project, today.year, today.month,
+                                                 today.day, place or "Place")
         if settings["folders"]["project_folders"] else [],
     }
 
 
-def project_folder_name(settings: Settings, year: int, month: int, project: str = "") -> str:
+def project_folder_name(settings: Settings, year: int, month: int, project: str = "",
+                        day: int = 0) -> str:
     """The name of a project folder of that month. The project is a word the person
-    types, and may be left empty: the folder is then the month alone."""
+    types, and may be left empty: the folder is then the date alone. ``day`` is for a
+    pattern that names one."""
     word = safe_component(project.strip()) if project.strip() else ""
-    return safe_component(month_folder_name(settings["folders"]["month_folder"], year, month, word))
+    return safe_component(month_folder_name(settings["folders"]["month_folder"], year, month,
+                                            word, day))
 
 
 def _check_never_into_source(plan: Plan) -> None:

@@ -673,3 +673,39 @@ window said neither what they were nor what to do, and had no button for
 - When this row and its button are on screen, the box that offers the copy of
   the card shows its question and its button only, so that the screen still
   fits in every language.
+
+## 39. A project folder's day is a real day, and the folder can be made with a card in (2026-12-11)
+
+Pierre put `{dd}` in the name of his project folders and every new folder came
+out with `00`. The name was made from the month alone, so the engine had no
+day to give and wrote none. The words he put in the two folders inside
+(`Photos/{project} RAW`) were made as typed, braces and all. And the button
+was only on the screens with no card, when the moment he wants a project
+folder is often with the card in, before the import.
+
+- When the name of a project folder, or of one of its two folders, holds
+  `{dd}` or `{yyyymmdd}`, the folder is of one day. `project_folder` takes a
+  `day` and says `days` (how many the month has) and `day` (the one it used):
+  today for this month, the 1st for another, unless one was sent. The screen
+  shows a menu of the days next to the month, in the order the language
+  writes a date. With no day in any name there is no menu and nothing changes:
+  a `00` typed in the pattern stays the `00` it always was.
+- The two folders take the words of the name. An empty `{project}` drops what
+  joined it, in each part of the path on its own, as it does in the name.
+  Another word (`{card_name}`, `{current_filename}`) is refused when the
+  settings are checked, so the tree can never promise a folder that is not
+  made.
+- The example in the settings is the folder as it would be made today, and
+  shows under each of the two folders what its words become.
+- "New project folder" is on every screen where a card is at rest: the card
+  screen (new photos or none), the one-time question about reading the working
+  drive, which is the first screen after the welcome when a card is in, and
+  the screen after a run. It is not on a screen that waits for another answer
+  (older photos, already culled, a run to continue) or on one that works.
+  "Back" and "Create folder" return to the screen the button was on, as it
+  was; a card pulled out meanwhile leaves the project screen open and "Back"
+  then leads to the inbox. A project folder changes nothing about an import:
+  the plan on screen stays the plan.
+- `_month_name` (photos already marked, filed by month when
+  `import.picks_by_month` is on) keeps its `00`: there it names a month, not a
+  day.

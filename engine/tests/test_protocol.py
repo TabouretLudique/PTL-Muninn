@@ -241,7 +241,7 @@ def test_a_project_folder_is_made_on_request_and_never_replaced(client, tmp_path
     months = shown.pop("months")
     assert "2026-12" in months and months == sorted(months) and len(months) >= 10
     assert shown == {"name": "2026-12-00-Lisbon", "month": "2026-12", "root": str(work),
-                     "exists": False, "existing": [], "created": False,
+                     "day": 0, "days": 0, "exists": False, "existing": [], "created": False,
                      "subfolders": ["2026-12-00-Lisbon/Photos/RAW", "2026-12-00-Lisbon/Videos"]}
     assert list(work.iterdir()) == []                               # asking wrote nothing
 
@@ -257,6 +257,17 @@ def test_a_project_folder_is_made_on_request_and_never_replaced(client, tmp_path
     assert client.fail("project_folder", project="X", month="December")["code"] == "config"
     # With no month, it is this month. With no project, the month alone.
     assert client.call("project_folder")["name"].endswith("-00")
+
+    # A name that holds a day takes the day that is sent, and says the days of the month.
+    client.call("set_settings", patch={"folders": {"month_folder": "{yyyy}-{mm}-{dd}-{project}",
+                                                   "project_videos": "{project} Videos"}})
+    dated = client.call("project_folder", project="Porto", month="2026-11", day=28)
+    assert dated["name"] == "2026-11-28-Porto" and (dated["day"], dated["days"]) == (28, 30)
+    assert dated["subfolders"] == ["2026-11-28-Porto/Photos/RAW", "2026-11-28-Porto/Porto Videos"]
+    assert client.call("project_folder", project="Porto", month="2026-11")["day"] == 1
+    assert client.fail("project_folder", project="Porto", month="2026-11", day=31)["code"] == "config"
+    assert client.fail("project_folder", project="Porto", day="soon")["code"] == "bad_request"
+    assert not (work / "2026-11-28-Porto").exists()
 
     client.call("set_settings", patch={"folders": {"project_folders": False}})
     assert client.fail("project_folder", project="Porto", create=True)["code"] == "config"

@@ -468,6 +468,11 @@ enum Snapshots {
             ("08-no-card", model(.noCard) { $0.overview = overview(cull: 0, imports: 0) }),
             ("09-reading", model(.reading) { $0.readDone = 512; $0.readTotal = 1216 }),
             ("10-card", model(.card)),
+            // A project folder was just made from the card screen, before the import.
+            ("10-card-project-made", model(.card) {
+                $0.homeNote = t("home.project_made", ["folder": "2026-12-00-Lisbon"])
+                $0.homeNoteFolder = "2026-12-00-Lisbon"
+            }),
             ("11-card-clicked", model(.card) { $0.working = true; $0.busy = "clean_import" }),
             // A card with a little of everything, to see the two boxes at their fullest.
             ("11-card-everything", model(.card) {
@@ -778,14 +783,17 @@ enum Snapshots {
     }
 
     /// What the engine answers about a project folder that is not made yet.
-    private static func project(_ name: String, existing: [String] = [], taken: Bool = false) -> JSONValue {
+    private static func project(_ name: String, existing: [String] = [], taken: Bool = false,
+                                day: Int = 0, inside: [String] = ["Photos/RAW", "Videos"]) -> JSONValue {
         let listed = existing.map { "\"\($0)\"" }.joined(separator: ", ")
+        let folders = inside.map { "\"\(name)/\($0)\"" }.joined(separator: ", ")
         return JSONValue.parse("""
             {"name": "\(name)", "month": "2026-12", "root": "/Volumes/GEKO 1-1",
              "months": ["2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11", "2026-12",
                         "2027-01", "2027-02", "2027-03"],
+             "day": \(day), "days": \(day > 0 ? 31 : 0),
              "exists": \(taken), "existing": [\(listed)],
-             "subfolders": ["\(name)/Photos/RAW", "\(name)/Videos"], "created": false}
+             "subfolders": [\(folders)], "created": false}
             """)
     }
 
@@ -828,6 +836,15 @@ enum Snapshots {
                 $0.projectMonth = "2026-12"
                 $0.projectShown = project("2026-12-00-Lisbon", existing: ["2026-12-00-Lisbon"],
                                           taken: true)
+            }),
+            // A name that holds a day: the day is chosen too, and the two folders take
+            // the words of the name.
+            ("40-new-project-day", model(.project) {
+                $0.projectWord = "Lisbon"
+                $0.projectMonth = "2026-12"
+                $0.projectDay = 11
+                $0.projectShown = project("2026-12-11-Lisbon", day: 11,
+                                          inside: ["Photos/Lisbon RAW", "Lisbon Videos"])
             }),
             // The photos are done: only the clips wait.
             ("39-videos-to-organize", model(.noCard) {

@@ -6435,7 +6435,7 @@
     },
     "home.new_project": {
       "extractionState": "manual",
-      "comment": "Home screen: a button that opens the screen to make a project folder.",
+      "comment": "The inbox, and the screens of a card before and after an import: a button that opens the screen to make a project folder.",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6483,7 +6483,7 @@
     },
     "home.new_project.help": {
       "extractionState": "manual",
-      "comment": "Home screen: tooltip of 'New project folder'.",
+      "comment": "Tooltip of 'New project folder'.",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6531,7 +6531,7 @@
     },
     "home.project_made": {
       "extractionState": "manual",
-      "comment": "Home screen: one line after a project folder was made. {folder} is its name.",
+      "comment": "One line after a project folder was made, on the screen the button was on. {folder} is its name.",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -10526,6 +10526,54 @@
         }
       }
     },
+    "project.day": {
+      "extractionState": "manual",
+      "comment": "New project folder screen: the name of the menu that chooses the day of the month. Read aloud by VoiceOver; the menu itself shows the number. The menu is there only when the folder's name holds a day.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jour"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Día"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tag"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dia"
+          }
+        }
+      }
+    },
     "project.fact.empty": {
       "extractionState": "manual",
       "comment": "New project folder screen: the project word may be left empty.",
@@ -12963,51 +13011,51 @@
     },
     "settings.legend.project": {
       "extractionState": "manual",
+      "comment": "What {project} stands for, and what the date words stand for in a project folder. Shown beside the word itself.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A word you type when you make a project folder, such as a project or a place. It can stay empty."
+            "value": "A word you type when you make a project folder, such as a project or a place. It can stay empty. In a project folder, the date is the one you choose when you make it."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un mot que vous tapez en créant un dossier de projet, comme un projet ou un lieu. Il peut rester vide."
+            "value": "Un mot que vous tapez en créant un dossier de projet, comme un projet ou un lieu. Il peut rester vide. Dans un dossier de projet, la date est celle que vous choisissez en le créant."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una palabra que escribes al crear una carpeta de proyecto, como un proyecto o un lugar. Puede quedar vacía."
+            "value": "Una palabra que escribes al crear una carpeta de proyecto, como un proyecto o un lugar. Puede quedar vacía. En una carpeta de proyecto, la fecha es la que eliges al crearla."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ein Wort, das du beim Anlegen eines Projektordners eingibst, etwa ein Projekt oder ein Ort. Es darf leer bleiben."
+            "value": "Ein Wort, das du beim Anlegen eines Projektordners eingibst, etwa ein Projekt oder ein Ort. Es darf leer bleiben. In einem Projektordner ist das Datum das, das du beim Anlegen wählst."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "プロジェクトフォルダを作るときに入力する言葉。プロジェクト名や場所など。空のままでもかまいません。"
+            "value": "プロジェクトフォルダを作るときに入力する言葉。プロジェクト名や場所など。空のままでもかまいません。プロジェクトフォルダでは、日付は作るときに選んだ日になります。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "新建项目文件夹时输入的一个词，比如项目或地点。可以留空。"
+            "value": "新建项目文件夹时输入的一个词，比如项目或地点。可以留空。在项目文件夹里，日期是你新建时选的那一天。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uma palavra que você digita ao criar uma pasta de projeto, como um projeto ou um local. Pode ficar vazia."
+            "value": "Uma palavra que você digita ao criar uma pasta de projeto, como um projeto ou um local. Pode ficar vazia. Em uma pasta de projeto, a data é a que você escolhe ao criá-la."
           }
         }
-      },
-      "comment": "What {project} stands for. Shown beside the word itself."
+      }
     },
     "settings.link.welcome": {
       "extractionState": "manual",
@@ -15628,43 +15676,43 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A project folder. Made when you ask for one, with New project folder on the home screen. {project} is asked each time and can stay empty. Pierre uses the place he shot at."
+            "value": "A project folder. Made when you ask for one, with New project folder. {project} is asked each time and can stay empty. Pierre uses the place he shot at."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un dossier de projet. Créé quand vous le demandez, avec « Nouveau dossier de projet » sur l’écran d’accueil. {project} est demandé à chaque fois et peut rester vide. Pierre y met le lieu de la prise de vue."
+            "value": "Un dossier de projet. Créé quand vous le demandez, avec « Nouveau dossier de projet ». {project} est demandé à chaque fois et peut rester vide. Pierre y met le lieu de la prise de vue."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una carpeta de proyecto. Se crea cuando la pides, con «Nueva carpeta de proyecto» en la pantalla de inicio. {project} se pregunta cada vez y puede quedar vacío. Pierre pone el lugar donde fotografió."
+            "value": "Una carpeta de proyecto. Se crea cuando la pides, con «Nueva carpeta de proyecto». {project} se pregunta cada vez y puede quedar vacío. Pierre pone el lugar donde fotografió."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ein Projektordner. Er wird angelegt, wenn du ihn anforderst, mit „Neuer Projektordner“ auf dem Startbildschirm. {project} wird jedes Mal abgefragt und darf leer bleiben. Pierre nimmt den Ort, an dem er fotografiert hat."
+            "value": "Ein Projektordner. Er wird angelegt, wenn du ihn anforderst, mit „Neuer Projektordner“. {project} wird jedes Mal abgefragt und darf leer bleiben. Pierre nimmt den Ort, an dem er fotografiert hat."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "プロジェクトフォルダ。ホーム画面の「新しいプロジェクトフォルダ」で、頼んだときに作られます。{project}は毎回尋ねられ、空のままでもかまいません。Pierreは撮影した場所を入れています。"
+            "value": "プロジェクトフォルダ。「新しいプロジェクトフォルダ」で、頼んだときに作られます。{project}は毎回尋ねられ、空のままでもかまいません。Pierreは撮影した場所を入れています。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "项目文件夹。在主屏幕上点“新建项目文件夹”时才会创建。{project} 每次都会询问，可以留空。Pierre 用的是拍摄地点。"
+            "value": "项目文件夹。点“新建项目文件夹”时才会创建。{project} 每次都会询问，可以留空。Pierre 用的是拍摄地点。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uma pasta de projeto. Criada quando você pede, com “Nova pasta de projeto” na tela inicial. {project} é perguntado toda vez e pode ficar vazio. O Pierre usa o lugar onde fotografou."
+            "value": "Uma pasta de projeto. Criada quando você pede, com “Nova pasta de projeto”. {project} é perguntado toda vez e pode ficar vazio. O Pierre usa o lugar onde fotografou."
           }
         }
       }

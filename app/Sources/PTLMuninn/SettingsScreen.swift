@@ -712,11 +712,20 @@ private struct FolderTree: View {
             rows.append(TreeRow(id: "month", level: 1, kind: .folder, field: "folders.month_folder",
                                 text: $model.draft.monthFolder, hint: t("settings.tree.month"),
                                 example: layout["project_folder"].string))
+            // The two folders take the words of the name. What they become is the
+            // engine's: shown under the one that holds a word between braces.
+            let inside = layout["project_subfolders"].strings
+            func made(_ i: Int, _ typed: String) -> String {
+                guard typed.contains("{"), inside.count == 2 else { return "" }
+                return String(inside[i].dropFirst(layout["project_folder"].string.count + 1))
+            }
             rows.append(TreeRow(id: "lightroom", level: 2, kind: .folder, field: "folders.lightroom",
-                                text: $model.draft.lightroom, hint: t("settings.tree.lightroom")))
+                                text: $model.draft.lightroom, hint: t("settings.tree.lightroom"),
+                                example: made(0, model.draft.lightroom)))
             rows.append(TreeRow(id: "project_videos", level: 2, kind: .folder,
                                 field: "folders.project_videos",
-                                text: $model.draft.projectVideos, hint: t("settings.tree.project_videos")))
+                                text: $model.draft.projectVideos, hint: t("settings.tree.project_videos"),
+                                example: made(1, model.draft.projectVideos)))
         }
         rows.append(TreeRow(id: "card_backups", level: 1, kind: .folder, field: "folders.card_backups",
                             text: $model.draft.cardBackups, hint: t("settings.tree.card_backups")))

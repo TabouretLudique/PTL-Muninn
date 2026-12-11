@@ -5,12 +5,14 @@ folder is made empty, on request, with its two folders. Clips wait in the Videos
 """
 
 import shutil
+from datetime import date
 
 import pytest
 
 from helpers import World
 from muninn.config import DEFAULTS, Settings
 from muninn.errors import ConfigError, DestinationExists, VolumeNotFound
+from muninn.planner import preview_layout
 
 VIDEOS = "Videos Inbox/To Organize"
 
@@ -110,6 +112,83 @@ def test_with_project_folders_switched_off_none_can_be_made(tmp_path):
     # Clips arrive in the Videos Inbox all the same.
     assert _imported_clip(world).is_file()
     world.engine.close()
+
+
+def test_a_day_in_the_name_is_a_real_day_never_00(tmp_path):
+    """`{dd}` in the name of a project folder used to come out as "00": no day was
+    ever given to it. It is today, the first of another month, or the day asked for."""
+    world = World(tmp_path, profile={"folders": {"month_folder": "{yyyy}-{mm}-{dd}-{project}"}})
+    shown = world.engine.project_folder("Lisbon")                    # the test's today
+    assert shown["name"] == "2026-12-05-Lisbon" and (shown["day"], shown["days"]) == (5, 31)
+    other = world.engine.project_folder("Lisbon", "2026-11")         # not this month
+    assert other["name"] == "2026-11-01-Lisbon" and (other["day"], other["days"]) == (1, 30)
+    asked = world.engine.project_folder("Lisbon", "2026-11", day=28)
+    assert asked["name"] == "2026-11-28-Lisbon" and asked["day"] == 28
+    assert world.engine.project_folder("", "2026-12", day=9)["name"] == "2026-12-09"
+    for wrong in (31, 32, -1):
+        with pytest.raises(ConfigError):
+            world.engine.project_folder("Lisbon", "2026-11", day=wrong)
+    assert list(world.work.iterdir()) == []                          # asking wrote nothing
+
+    made = world.engine.project_folder("Lisbon", "2026-12", create=True, day=9)
+    assert made["name"] == "2026-12-09-Lisbon" and (world.work / made["name"] / "Videos").is_dir()
+    # The folders of that month are found whatever their day, and no other month's.
+    world.engine.project_folder("Sintra", "2026-11", create=True, day=30)
+    porto = world.engine.project_folder("Porto", "2026-12", day=20)
+    assert porto["existing"] == ["2026-12-09-Lisbon"] and porto["exists"] is False
+    with pytest.raises(DestinationExists):
+        world.engine.project_folder("Lisbon", "2026-12", create=True, day=9)
+    assert world.engine.project_folder("Lisbon", "2026-12", day=10)["exists"] is False
+    # The whole date in one word is a day too.
+    world.engine.close()
+    whole = World(tmp_path / "b", profile={"folders": {"month_folder": "{yyyymmdd} {project}"}})
+    shown = whole.engine.project_folder("Lisbon", "2026-11", day=7)
+    assert shown["name"] == "20261107 Lisbon" and shown["days"] == 30
+    whole.engine.project_folder("Lisbon", "2026-11", create=True, day=7)
+    assert whole.engine.project_folder("Porto", "2026-11")["existing"] == ["20261107 Lisbon"]
+    whole.engine.close()
+
+
+def test_a_name_with_no_day_asks_for_none(world):
+    """The month folders of the first setup ("2026-12-00-Lisbon") stay as they were."""
+    shown = world.engine.project_folder("Lisbon", "2026-12")
+    assert shown["name"] == "2026-12-00-Lisbon" and (shown["day"], shown["days"]) == (0, 0)
+    sent = world.engine.project_folder("Lisbon", "2026-12", day=9)     # a day nobody needs
+    assert sent["name"] == "2026-12-00-Lisbon" and sent["day"] == 0
+
+
+def test_the_two_folders_take_the_words_of_the_name(tmp_path):
+    """`{project}` or a date typed in the name of the photos or the videos folder was
+    made as it was typed, braces included."""
+    world = World(tmp_path, profile={"folders": {
+        "lightroom": "Photos/{yyyymmdd} {project} RAW", "project_videos": "{project}-Videos"}})
+    shown = world.engine.project_folder("Lisbon", "2026-12", day=9)
+    # The name has no day, one of its folders has: a day is asked for all the same.
+    assert shown["name"] == "2026-12-00-Lisbon" and (shown["day"], shown["days"]) == (9, 31)
+    assert shown["subfolders"] == ["2026-12-00-Lisbon/Photos/20261209 Lisbon RAW",
+                                   "2026-12-00-Lisbon/Lisbon-Videos"]
+    # With no word, what joined it to the rest is dropped.
+    bare = world.engine.project_folder("", "2026-12", day=9)
+    assert bare["subfolders"] == ["2026-12-00/Photos/20261209 RAW", "2026-12-00/Videos"]
+    made = world.engine.project_folder("Lisbon", "2026-12", create=True, day=9)
+    folder = world.work / made["name"]
+    assert sorted(p.relative_to(folder).as_posix() for p in folder.rglob("*")) == [
+        "Lisbon-Videos", "Photos", "Photos/20261209 Lisbon RAW"]
+    assert not [p for p in world.work.rglob("*") if "{" in p.name]
+    # A word that would leave the folder cannot.
+    sly = world.engine.project_folder("../Up", "2026-12", day=9)
+    assert all(rel.startswith(sly["name"] + "/") and ".." not in rel.split("/")
+               for rel in sly["subfolders"])
+    world.engine.close()
+
+
+def test_the_settings_show_a_project_folder_as_it_would_be_made_today():
+    settings = Settings({"folders": {"month_folder": "{yyyy}-{mm}-{dd} {project}",
+                                     "lightroom": "{project} RAW"}})
+    shown = preview_layout(settings, "Lisbon", date(2026, 12, 11))
+    assert shown["project_folder"] == "2026-12-11 Lisbon"
+    assert shown["project_subfolders"] == ["2026-12-11 Lisbon/Lisbon RAW",
+                                           "2026-12-11 Lisbon/Videos"]
 
 
 def test_a_folder_muninn_made_is_not_asked_to_be_read_first(world):
@@ -214,3 +293,19 @@ def test_the_new_folder_settings_are_checked():
     assert fields(to_organize=" ") == ["folders.to_organize"]
     assert fields(project_videos="../up") == ["folders.project_videos"]
     assert fields(project_folders="yes") == ["folders.project_folders"]
+    # The two folders of a project folder take the words of its name, and no other.
+    assert fields(lightroom="Photos/{project} RAW", project_videos="{yyyy} Videos") == []
+    assert fields(lightroom="Photos/{place}") == ["folders.lightroom"]
+    assert fields(project_videos="{card_name}") == ["folders.project_videos"]
+
+
+def test_the_command_line_takes_its_data_folder_from_the_same_variable_as_the_window(tmp_path, monkeypatch):
+    """A trial sets MUNINN_DATA_DIR for the window. The command line must go to the
+    same folder, or a check meant for scratch folders opens the real ledger."""
+    from muninn.cli import build_parser
+
+    monkeypatch.delenv("MUNINN_DATA_DIR", raising=False)
+    assert build_parser().parse_args(["settings"]).data_dir is None
+    monkeypatch.setenv("MUNINN_DATA_DIR", str(tmp_path / "data"))
+    assert build_parser().parse_args(["settings"]).data_dir == str(tmp_path / "data")
+    assert build_parser().parse_args(["--data-dir", "/x", "settings"]).data_dir == "/x"

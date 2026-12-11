@@ -13,6 +13,7 @@ import copy
 import json
 import os
 import re
+import string
 from pathlib import Path
 from typing import Any
 
@@ -294,6 +295,11 @@ class Settings:
                     add(f"folders.{key}", "empty", f"folders.{key} is empty")
             except ConfigError as exc:
                 add(f"folders.{key}", "path", str(exc))
+        for key in ("lightroom", "project_videos"):
+            # The two folders of a project folder take the words of its name.
+            if "{" in str(d["folders"][key]):
+                self._check_pattern(add, f"folders.{key}", str(d["folders"][key]),
+                                    {"project": "x"})
         for key in ("month_folder", "day_folder"):
             pattern = str(d["folders"][key])
             if "{" not in pattern:
@@ -418,10 +424,25 @@ def format_date_pattern(pattern: str, year: int, month: int, day: int = 0, **ext
         raise ConfigError(f"Unknown placeholder in pattern {pattern!r}: {exc}") from exc
 
 
-def month_folder_name(pattern: str, year: int, month: int, project: str = "") -> str:
+def pattern_words(pattern: str) -> set[str]:
+    """The words between braces of a pattern."""
+    try:
+        return {name for _, name, _, _ in string.Formatter().parse(pattern) if name}
+    except ValueError:
+        return set()
+
+
+def pattern_has_day(pattern: str) -> bool:
+    """Does the pattern name a day of the month, with ``{dd}`` or ``{yyyymmdd}``?"""
+    return bool(pattern_words(pattern) & {"dd", "yyyymmdd"})
+
+
+def month_folder_name(pattern: str, year: int, month: int, project: str = "",
+                      day: int = 0) -> str:
     """The name of a month folder. The project is a word the person types, and may be
-    left empty: what joined it to the date is then dropped ("2026-12-00-" is "2026-12-00")."""
-    text = format_date_pattern(pattern, year, month, project=project)
+    left empty: what joined it to the date is then dropped ("2026-12-00-" is "2026-12-00").
+    A pattern that names a day takes ``day``."""
+    text = format_date_pattern(pattern, year, month, day, project=project)
     if not project:
         text = text.strip(" -_.")
     return text or f"{year:04d}-{month:02d}"
@@ -434,12 +455,24 @@ def _with_or_without_project(with_project: str, without: str) -> re.Pattern:
 
 
 def month_folder_regex(pattern: str, year: int, month: int) -> re.Pattern:
-    """A regular expression matching every folder of that month, whatever the project,
-    and the folder of that month made with no project at all."""
-    marker = "\x00PROJECT\x00"
-    text = format_date_pattern(pattern, year, month, project=marker)
-    named = re.escape(text).replace(re.escape(marker), "(?P<project>.+)")
-    return _with_or_without_project(named, re.escape(month_folder_name(pattern, year, month)))
+    """A regular expression matching every folder of that month, whatever the project
+    and whatever the day when the pattern names one, and the folder of that month made
+    with no project at all."""
+    marker, any_day = "\x00PROJECT\x00", "\x00D\x00"
+    values = {"yyyy": f"{year:04d}", "yy": f"{year % 100:02d}", "mm": f"{month:02d}",
+              "dd": any_day, "yyyymmdd": f"{year:04d}{month:02d}{any_day}"}
+
+    def expression(project: str) -> str:
+        try:
+            text = pattern.format(project=project, **values)
+        except (KeyError, IndexError) as exc:
+            raise ConfigError(f"Unknown placeholder in pattern {pattern!r}: {exc}") from exc
+        if not project:
+            text = text.strip(" -_.") or f"{year:04d}-{month:02d}"
+        return (re.escape(text).replace(re.escape(marker), "(?P<project>.+)")
+                .replace(re.escape(any_day), r"\d{2}"))
+
+    return _with_or_without_project(expression(marker), expression(""))
 
 
 def any_month_folder_regex(pattern: str) -> re.Pattern:

@@ -171,6 +171,29 @@ struct NewProjectButton: View {
     }
 }
 
+/// Under a card at rest: a project folder can be made before or after an import, and
+/// the card ejected when nothing is left to choose. Then the line about the folder
+/// that was just made.
+struct CardFoot: View {
+    @ObservedObject var model: AppModel
+    var eject = true
+
+    var body: some View {
+        if eject || model.offersProject || !model.homeNote.isEmpty {
+            VStack(spacing: 12) {
+                if eject || model.offersProject {
+                    HStack(spacing: 10) {
+                        if model.offersProject { NewProjectButton(model: model) }
+                        if eject { EjectButton(model: model) }
+                    }
+                }
+                HomeNote(model: model)
+            }
+            .frame(maxWidth: .infinity)
+        }
+    }
+}
+
 /// What was just done from this screen, in one line. A folder that was made can be
 /// opened from it.
 struct HomeNote: View {
@@ -200,15 +223,34 @@ struct HomeNote: View {
 
 /// "New project folder": the word of the project, the month, and the folder the engine
 /// would make of them, with its two folders. The name is the engine's, as it is typed.
+/// When a name of the settings holds a day, the engine says how many days the month
+/// has and the day is chosen too.
 struct ProjectScreen: View {
     @ObservedObject var model: AppModel
     @FocusState private var focused: Bool
+
+    /// The days of the month, in a menu that shows the one that is chosen.
+    private func dayMenu(_ days: Int) -> some View {
+        let month = model.projectMonth
+        let chosen = model.projectDay > 0 ? model.projectDay : model.projectShown["day"].int
+        return PickMenu(label: Words.dayOfMonth(chosen, in: month)) {
+            ForEach(Array(1...max(days, 1)), id: \.self) { day in
+                Button(Words.dayOfMonth(day, in: month)) {
+                    model.projectDay = day
+                    model.projectChanged()
+                }
+            }
+        }
+        .accessibilityLabel(t("project.day"))
+    }
 
     var body: some View {
         let shown = model.projectShown
         let name = shown["name"].string
         let taken = shown["exists"].bool
         let others = shown["existing"].strings.filter { $0 != name }
+        let days = shown["days"].int
+        let dayFirst = Words.dayFirst
         Page(title: t("project.title"),
              subtitle: t("project.subtitle", ["drive": model.driveName]),
              mark: AnyView(IconTile(symbol: "folder", badge: "plus"))) {
@@ -226,6 +268,9 @@ struct ProjectScreen: View {
                             .onSubmit { if !taken { model.createProject() } }
                             .onChange(of: model.projectWord) { _, _ in model.projectChanged() }
                             .accessibilityLabel(t("project.prompt"))
+                        // The date reads as the language writes it: "9 December 2026",
+                        // or the month first.
+                        if days > 0 && dayFirst { dayMenu(days) }
                         PickMenu(label: Words.month(model.projectMonth)) {
                             ForEach(shown["months"].strings.reversed(), id: \.self) { month in
                                 Button(Words.month(month)) {
@@ -234,6 +279,7 @@ struct ProjectScreen: View {
                                 }
                             }
                         }
+                        if days > 0 && !dayFirst { dayMenu(days) }
                     }
                     // The folder as it will be on the drive: its name, and what is in it.
                     VStack(alignment: .leading, spacing: 9) {
@@ -269,7 +315,7 @@ struct ProjectScreen: View {
         } actions: {
             // The one that goes on is at the right.
             ActionButton(model: model, title: t("common.back"), tag: "back", quiet: true) {
-                model.backHome()
+                model.backFromProject()
             }
             ActionButton(model: model, title: t("project.create"), tag: "create",
                          symbol: "folder.badge.plus") {

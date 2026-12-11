@@ -14,17 +14,21 @@ import Foundation
 ///
 /// The screens with no card in, on a setup that was imported to before:
 ///
-///     ... --selftest --home [--clear] [--new-project WORD [--month YYYY-MM]] [--trial-volume NAME]
+///     ... --selftest --home [--clear] [--new-project WORD [--month YYYY-MM] [--day D]] [--trial-volume NAME]
 ///
 /// `--home` leaves a connected card alone and says what the inbox holds. `--clear`
 /// does "Clear the rest". `--new-project` makes a project folder as the button does,
-/// then asks for the same one again, which must be refused.
+/// then asks for the same one again, which must be refused. With `--card` and no
+/// `--home`, the folder is made from the first screen the card leads to (the question
+/// about the working drive, or the card screen), and the window must come back to it.
 ///
 /// A card pulled out while it is on screen: `--pull-card` waits on the card screen, or
 /// on the done screen after `--do`, until the card's folder is gone, and the window must
 /// then show the inbox. Whoever runs the trial renames the scratch folder; the trial
 /// never touches it. `--pull-card eject` presses "Eject card" once the folder is gone,
 /// and `--pull-card settings` has the settings open meanwhile and closes them after.
+/// `--pull-card project` has "New project folder" open meanwhile: it must stay open, and
+/// "Back" must then lead to the inbox, not to a card that is gone.
 ///
 /// `--compare` clicks "Compare" on the card screen, for the files the working drive
 /// already held: it reads the card and the working drive and writes on neither, and it
@@ -82,6 +86,12 @@ enum SelfTest {
             model.saveSettings()
             try? await Task.sleep(nanoseconds: 200_000_000)
             await settle(model)
+        }
+        if let word = value("--new-project"), !args.contains("--home") {
+            guard await projectWithCard(model, word: word, month: value("--month"),
+                                        day: value("--day").flatMap { Int($0) }) else {
+                return fail(model, "the project folder was not made from the card's screen")
+            }
         }
         if model.screen == .question, model.need["type"].string == "learn_drive" {
             say("the drive has \(model.need["folders"].int) folders Muninn has not read: "
@@ -280,6 +290,43 @@ enum SelfTest {
         return 0
     }
 
+    /// "New project folder" with a card in, as the button does it: asked from the screen
+    /// the model is on, made, and the window must be back on that screen with its line.
+    private static func projectWithCard(_ model: AppModel, word: String, month: String?,
+                                        day: Int?) async -> Bool {
+        guard ProcessInfo.processInfo.environment["MUNINN_DATA_DIR"] != nil else {
+            say("--new-project is for a scratch setup only: set MUNINN_DATA_DIR")
+            return false
+        }
+        func wait() async {
+            try? await Task.sleep(nanoseconds: 200_000_000)
+            while model.working { try? await Task.sleep(nanoseconds: 50_000_000) }
+        }
+        let from = model.screen
+        say("on \(from): new project folder offered \(model.offersProject)")
+        guard model.offersProject else { return false }
+        model.askProject()
+        await wait()
+        guard model.screen == .project else { return false }
+        let root = model.projectShown["root"].string
+        guard !root.isEmpty, !root.hasPrefix("/Volumes/") else {
+            say("--new-project is for scratch folders only. Working drive: \(root)")
+            return false
+        }
+        model.projectWord = word
+        if let month { model.projectMonth = month }
+        if let day { model.projectDay = day }
+        model.projectChanged()
+        try? await Task.sleep(nanoseconds: 700_000_000)
+        let p = model.projectShown
+        say("project folder: \(p["name"].string) in \(p["month"].string), day \(p["day"].int) "
+            + "of \(p["days"].int), taken \(p["exists"].bool), inside \(p["subfolders"].strings)")
+        model.createProject()
+        await wait()
+        say("after create: screen \(model.screen), \(model.homeNote)")
+        return model.screen == from && !model.homeNote.isEmpty
+    }
+
     private static func pulled(_ model: AppModel, _ how: String) async -> Int32 {
         let root = model.scan["source"]["root"].string
         if how == "settings" {
@@ -287,6 +334,13 @@ enum SelfTest {
             try? await Task.sleep(nanoseconds: 200_000_000)
             await settle(model)
             say("screen: \(model.screen), opened from the card")
+        }
+        if how == "project" {
+            model.askProject()
+            try? await Task.sleep(nanoseconds: 200_000_000)
+            await settle(model)
+            say("screen: \(model.screen), opened from the card")
+            guard model.screen == .project else { return fail(model, "New project folder did not open") }
         }
         say("waiting for the card to be pulled out: \(root)")
         let deadline = Date().addingTimeInterval(120)
@@ -303,6 +357,14 @@ enum SelfTest {
             try? await Task.sleep(nanoseconds: 4_000_000_000)
             say("screen: \(model.screen), closing the settings")
             model.closeSettings()
+        }
+        if how == "project" {
+            try? await Task.sleep(nanoseconds: 4_000_000_000)
+            say("screen: \(model.screen), going back")
+            guard model.screen == .project else {
+                return fail(model, "New project folder was closed under the person's hands")
+            }
+            model.backFromProject()
         }
         while model.screen != .noCard, Date() < gone.addingTimeInterval(20) {
             try? await Task.sleep(nanoseconds: 50_000_000)
@@ -361,7 +423,8 @@ enum SelfTest {
             }
             func shown() {
                 let p = model.projectShown
-                say("project folder: \(p["name"].string) in \(p["month"].string), taken \(p["exists"].bool), "
+                say("project folder: \(p["name"].string) in \(p["month"].string), day \(p["day"].int) "
+                    + "of \(p["days"].int), taken \(p["exists"].bool), "
                     + "that month has \(p["existing"].strings), inside \(p["subfolders"].strings)")
             }
             for round in 1...2 {
@@ -372,6 +435,7 @@ enum SelfTest {
                 }
                 model.projectWord = args[i + 1]
                 if let m = args.firstIndex(of: "--month"), m + 1 < args.count { model.projectMonth = args[m + 1] }
+                if let d = args.firstIndex(of: "--day"), d + 1 < args.count { model.projectDay = Int(args[d + 1]) ?? 0 }
                 model.projectChanged()
                 try? await Task.sleep(nanoseconds: 700_000_000)
                 shown()

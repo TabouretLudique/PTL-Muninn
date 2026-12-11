@@ -351,9 +351,13 @@ class Server:
         return engine.clear_rest()
 
     def do_project_folder(self, engine: Engine, params: dict, rid: Any) -> dict:
+        try:
+            day = int(params.get("day") or 0)
+        except (TypeError, ValueError) as exc:
+            raise BadRequest("project_folder needs day as a number") from exc
         return engine.project_folder(str(params.get("project") or ""),
                                      str(params.get("month") or ""),
-                                     create=bool(params.get("create")))
+                                     create=bool(params.get("create")), day=day)
 
     def do_overview(self, engine: Engine, params: dict, rid: Any) -> dict:
         look = params.get("look")

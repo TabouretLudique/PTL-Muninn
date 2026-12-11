@@ -728,9 +728,9 @@ struct CardScreen: View {
                         }
                         .buttonStyle(ChoiceButton(strong: true, lit: clean, padding: 14))
                         .opacity(dim("clean_import"))
-                    } else {
-                        EjectButton(model: model).frame(maxWidth: .infinity).padding(.top, 8)
                     }
+                    // A project folder can be made before the card is imported.
+                    CardFoot(model: model, eject: nothingNew).padding(.top, nothingNew ? 8 : 4)
                 }
             }
             .disabled(model.working)
@@ -815,10 +815,18 @@ struct QuestionScreen: View {
             }
             .frame(maxWidth: .infinity)
         } actions: {
-            ActionButton(model: model, title: t("common.skip"), tag: "skip", quiet: true) {
-                model.skipLearn()
+            VStack(spacing: 16) {
+                HStack(spacing: 12) {
+                    ActionButton(model: model, title: t("common.skip"), tag: "skip", quiet: true) {
+                        model.skipLearn()
+                    }
+                    Button(t("learn.read", ["drive": drive])) { model.learn() }
+                        .buttonStyle(PrimaryButton())
+                }
+                // The first screen a card can lead to: a project folder can be made
+                // from here too.
+                CardFoot(model: model, eject: false)
             }
-            Button(t("learn.read", ["drive": drive])) { model.learn() }.buttonStyle(PrimaryButton())
         }
     }
 
@@ -1209,7 +1217,7 @@ struct DoneScreen: View {
                 .padding(1)
             }
         } actions: {
-            EjectButton(model: model)
+            CardFoot(model: model)
         }
         .disabled(model.working)
     }

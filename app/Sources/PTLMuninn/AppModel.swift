@@ -141,10 +141,14 @@ final class AppModel: ObservableObject {
     @Published var homeNoteFolder = ""
     /// "New project folder": the word typed, the month chosen, and what the engine
     /// makes of them (the folder's name, whether it is taken, what else that month has).
+    /// The day is chosen only when a name of the settings holds one: the engine says so.
     @Published var projectWord = ""
     @Published var projectMonth = ""
+    @Published var projectDay = 0
     @Published var projectShown: JSONValue = .null
     private var projectTask: Task<Void, Never>?
+    /// The screen "New project folder" was opened from: the one to come back to.
+    private var projectFrom: Screen = .noCard
     /// On the question about older photos: the list of days is open.
     @Published var daysOpen = false
     /// The parts of the settings that are folded away ("names", "folders", "takes").
@@ -446,7 +450,7 @@ final class AppModel: ObservableObject {
     /// A card that was pulled out takes the window back to the screen with no card: the
     /// inbox. The engine says whether the card that was read is still in.
     func leaveIfCardGone() async {
-        let shown = screen == .settings ? returnTo : screen
+        let shown = screen == .settings ? returnTo : screen == .project ? projectFrom : screen
         guard Self.cardScreens.contains(shown), !working, !learning, let client else { return }
         let id = scan["scan_id"].string
         guard !id.isEmpty,
@@ -460,6 +464,11 @@ final class AppModel: ObservableObject {
                 returnTo = .noCard
                 await loadOverview(client)
             }
+            return
+        }
+        if screen == .project {
+            // The folder can still be made: leaving this screen then leads to the inbox.
+            projectFrom = .noCard
             return
         }
         guard Self.cardScreens.contains(screen) else { return }
@@ -555,27 +564,50 @@ final class AppModel: ObservableObject {
     /// The settings say whether there are project folders at all.
     var hasProjectFolders: Bool { settings["folders"]["project_folders"].bool }
 
+    /// With a card in: "New project folder" is offered when the settings have project
+    /// folders and the working drive is connected.
+    var offersProject: Bool {
+        hasProjectFolders
+            && (drives.first { $0["role"].string == "working" }?["connected"].bool ?? false)
+    }
+
     /// "New project folder": the engine says what this month's folder would be called.
+    /// It can be asked for with no card in, and with a card on screen before or after
+    /// an import; the screen it was asked from is the one to come back to.
     func askProject() {
+        let from = screen
         request("project") { client in
             self.projectWord = ""
             self.projectMonth = ""
+            self.projectDay = 0
             self.projectShown = try await client.call("project_folder")
             self.projectMonth = self.projectShown["month"].string
+            self.projectDay = self.projectShown["day"].int
+            self.projectFrom = from
             self.screen = .project
         }
     }
 
-    /// The word or the month changed: ask the engine, a moment later, for the name.
+    private var projectAsk: [String: Any] {
+        ["project": projectWord, "month": projectMonth, "day": projectDay]
+    }
+
+    /// The word, the month or the day changed: ask the engine, a moment later, for the
+    /// name. A day the new month does not have (the 31st) is refused: the engine then
+    /// says which day it takes.
     func projectChanged() {
         projectTask?.cancel()
         projectTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 200_000_000)
             guard let self, !Task.isCancelled, let client = self.client else { return }
-            if let answer = try? await client.call(
-                "project_folder", ["project": self.projectWord, "month": self.projectMonth]),
-               !Task.isCancelled {
+            var answer = try? await client.call("project_folder", self.projectAsk)
+            if answer == nil, self.projectDay != 0, !Task.isCancelled {
+                answer = try? await client.call(
+                    "project_folder", self.projectAsk.merging(["day": 0]) { $1 })
+            }
+            if let answer, !Task.isCancelled {
                 self.projectShown = answer
+                self.projectDay = answer["day"].int
             }
         }
     }
@@ -585,10 +617,10 @@ final class AppModel: ObservableObject {
     func createProject() {
         projectTask?.cancel()
         request("create") { client in
-            let ask: [String: Any] = ["project": self.projectWord, "month": self.projectMonth]
+            let ask = self.projectAsk
             do {
                 let made = try await client.call("project_folder", ask.merging(["create": true]) { $1 })
-                await self.showHome(client)
+                await self.leaveProject(client)
                 self.homeNote = t("home.project_made", ["folder": made["name"].string])
                 self.homeNoteFolder = made["name"].string
             } catch let error as EngineError where error.code == "destination_exists" {
@@ -597,9 +629,27 @@ final class AppModel: ObservableObject {
         }
     }
 
+    func backFromProject() {
+        projectTask?.cancel()
+        request("back") { client in await self.leaveProject(client) }
+    }
+
+    /// Back where "New project folder" was asked from. A card that is still in keeps its
+    /// screen as it was: a project folder changes nothing about an import.
+    private func leaveProject(_ client: EngineClient) async {
+        if Self.cardScreens.contains(projectFrom) {
+            screen = projectFrom
+        } else {
+            await showHome(client)
+        }
+    }
+
     /// Open a folder of the working drive in Finder. The engine named it.
     func openOnWorking(_ path: String) {
-        let root = overview["working"]["root"].string
+        // With a card in, the inbox was not counted: the root is the one the engine gave
+        // for the project folder.
+        var root = overview["working"]["root"].string
+        if root.isEmpty { root = projectShown["root"].string }
         guard !root.isEmpty else { return }
         NSWorkspace.shared.open(URL(fileURLWithPath: root).appendingPathComponent(path))
     }
@@ -611,6 +661,8 @@ final class AppModel: ObservableObject {
         readDone = 0
         readTotal = 0
         note = ""
+        homeNote = ""
+        homeNoteFolder = ""
         do {
             scan = try await client.call("scan", ["root": root], onEvent: { [weak self] event in
                 Task { @MainActor in
@@ -658,6 +710,8 @@ final class AppModel: ObservableObject {
         learningFolder = ""
         readDone = 0
         readTotal = 0
+        homeNote = ""
+        homeNoteFolder = ""
         screen = .reading
         Task {
             do {
@@ -792,6 +846,8 @@ final class AppModel: ObservableObject {
         let id = scan["scan_id"].string
         progress = .null
         note = ""
+        homeNote = ""
+        homeNoteFolder = ""
         screen = .comparing
         Task {
             do {
@@ -884,6 +940,8 @@ final class AppModel: ObservableObject {
     private func carryOut(_ method: String, _ params: [String: Any]) async {
         guard let client else { return }
         progress = .null
+        homeNote = ""
+        homeNoteFolder = ""
         screen = .running
         do {
             let outcome = try await client.call(method, params, started: { [weak self] id in
@@ -997,6 +1055,9 @@ final class AppModel: ObservableObject {
         guard let client, !working else { return }
         working = true
         busy = tag
+        // The line about the last thing done is said once: any other click forgets it.
+        homeNote = ""
+        homeNoteFolder = ""
         Task {
             do { try await work(client) } catch { self.fail(error) }
             self.working = false
