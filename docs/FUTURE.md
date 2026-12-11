@@ -135,3 +135,19 @@ The words of your own (`{client}`, decision 42) are asked when a project folder
 is made. They could go in the names of photos and clips too, but a file is
 named at import, when no project folder is chosen, so there is nothing to fill
 them with. Pierre said to leave file names out for now.
+
+## More about opening when a card goes in (2026-12-11)
+
+Set aside when the switch "Open Muninn when a memory card goes in" was made
+(decision 44):
+
+- **A card already in when the Mac starts.** The watcher only answers drives
+  mounted after it starts. Opening for a card found at login would also open
+  Muninn at every login while a card sits in the reader.
+- **Two cards at once.** Muninn takes the first card; the watcher brings the
+  window to the front for the second one, which then waits. Choosing between
+  them is a screen of its own.
+- **Only real cards.** Pierre's first wish was "a memory card, not just a
+  SSD". A drive's bus (SD, USB) or its size could tell a card from an SSD, but
+  a card in a USB reader and an SSD look alike to macOS, and cards pass 512 GB.
+  The DCIM folder was kept as the only rule.

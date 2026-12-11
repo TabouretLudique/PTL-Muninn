@@ -1,4 +1,5 @@
 import AppKit
+import ServiceManagement
 import SwiftUI
 
 /// A drive as the settings name it: a volume by name and disk ID, or a plain folder.
@@ -130,6 +131,14 @@ final class AppModel: ObservableObject {
     @Published var volumes: [JSONValue] = []    // every drive connected now
     @Published var settings: JSONValue = .null
     @Published var dataDir = ""
+    /// "Open Muninn when a memory card goes in": whether macOS starts the card watcher
+    /// (`muninn-cards`) at login. It belongs to this Mac, not to the settings of the engine,
+    /// and macOS keeps it: the switch reads it from there.
+    @Published var opensOnCard = false
+    /// The person turned the watcher off in System Settings: it waits for their approval.
+    @Published var opensOnCardWaits = false
+    /// What macOS answered when the watcher could not be turned on or off.
+    @Published var opensOnCardProblem = ""
     @Published var scan: JSONValue = .null
     @Published var plan: JSONValue = .null
     @Published var readDone = 0
@@ -314,8 +323,34 @@ final class AppModel: ObservableObject {
         }
         draft = SettingsDraft(settings)
         settingsError = ""
+        readOpensOnCard()
         shown = try await client.call("preview", ["patch": patch(), "place": t("example.project")])
     }
+
+    // ---- opening on a card ---------------------------------------------------------------
+
+    private static var cardWatcher: SMAppService {
+        SMAppService.agent(plistName: "com.pierretlambert.muninn.cards.plist")
+    }
+
+    func readOpensOnCard() {
+        let status = Self.cardWatcher.status
+        opensOnCard = status == .enabled || status == .requiresApproval
+        opensOnCardWaits = status == .requiresApproval
+    }
+
+    /// Turned on or off at once, like the language: nothing to save.
+    func setOpensOnCard(_ on: Bool) {
+        opensOnCardProblem = ""
+        do {
+            if on { try Self.cardWatcher.register() } else { try Self.cardWatcher.unregister() }
+        } catch {
+            opensOnCardProblem = error.localizedDescription
+        }
+        readOpensOnCard()
+    }
+
+    func openLoginItems() { SMAppService.openSystemSettingsLoginItems() }
 
     /// The draft as a change to the settings. A backup drive left on "None" is sent
     /// empty: the engine then knows of no backup drive.

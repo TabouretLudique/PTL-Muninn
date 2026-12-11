@@ -26,9 +26,13 @@ if pgrep -f "$APP/Contents/MacOS/PTLMuninn" >/dev/null 2>&1; then
     exit 1
 fi
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/engine" "$APP/Contents/Resources/profiles"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/engine" "$APP/Contents/Resources/profiles" \
+    "$APP/Contents/Library/LaunchAgents"
 
 cp "$BIN/PTLMuninn" "$APP/Contents/MacOS/PTLMuninn"
+# The card watcher, and what macOS needs to start it at login once the setting is on.
+cp "$BIN/MuninnCards" "$APP/Contents/MacOS/muninn-cards"
+cp Resources/com.pierretlambert.muninn.cards.plist "$APP/Contents/Library/LaunchAgents/"
 cp Resources/AppIcon.icns Resources/logo-white.png Resources/Localizable.xcstrings \
    "$APP/Contents/Resources/"
 rsync -a --exclude '__pycache__' ../engine/muninn "$APP/Contents/Resources/engine/"
@@ -57,5 +61,6 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </plist>
 PLIST
 
-codesign --force --sign - "$APP" >/dev/null 2>&1 || echo "Not signed: the app still runs on this Mac."
+{ codesign --force --sign - --identifier com.pierretlambert.muninn.cards "$APP/Contents/MacOS/muninn-cards" &&
+  codesign --force --sign - "$APP"; } >/dev/null 2>&1 || echo "Not signed: the app still runs on this Mac."
 echo "Built $APP"

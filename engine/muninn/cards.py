@@ -46,7 +46,11 @@ _DOUBLE_EXT = re.compile(r"^(?P<stem>.+)\.(?P<ext>[A-Za-z0-9]{2,5})$")
 
 
 def looks_like_card(root: Path) -> bool:
-    """True for a folder laid out by a camera (DCIM, or Sony's PRIVATE/M4ROOT)."""
+    """True for a folder laid out by a camera (DCIM, or Sony's PRIVATE/M4ROOT).
+
+    The card watcher of the app (`app/Sources/MuninnCards/main.swift`) holds the same
+    rule, to open the window when a card goes in: change both together.
+    """
     try:
         names = {n.upper() for n in os.listdir(root)}
     except OSError:

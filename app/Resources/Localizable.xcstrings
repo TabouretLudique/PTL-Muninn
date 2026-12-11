@@ -12578,6 +12578,241 @@
         }
       }
     },
+    "settings.card_opens": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Muninn when a memory card goes in"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir Muninn quand une carte mémoire est insérée"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir Muninn al insertar una tarjeta de memoria"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn öffnen, wenn eine Speicherkarte eingesteckt wird"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メモリーカードを挿入したらMuninnを開く"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "插入存储卡时打开 Muninn"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir o Muninn quando um cartão de memória for inserido"
+          }
+        }
+      }
+    },
+    "settings.card_opens.failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS did not accept it: {reason}"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS ne l’a pas accepté : {reason}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS no lo aceptó: {reason}"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS hat es nicht angenommen: {reason}"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOSに受け付けられませんでした：{reason}"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS 未接受：{reason}"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O macOS não aceitou: {reason}"
+          }
+        }
+      }
+    },
+    "settings.card_opens.help": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A card is a drive with a camera's DCIM folder, whatever its size. Your other drives do not open Muninn. macOS lists this among the items allowed in the background, in System Settings."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une carte est un disque avec le dossier DCIM d’un appareil photo, quelle que soit sa taille. Vos autres disques n’ouvrent pas Muninn. macOS l’indique parmi les éléments autorisés en arrière-plan, dans Réglages Système."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una tarjeta es un disco con la carpeta DCIM de una cámara, sea cual sea su tamaño. Tus otros discos no abren Muninn. macOS lo muestra entre los elementos permitidos en segundo plano, en Ajustes del Sistema."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Karte ist ein Laufwerk mit dem DCIM-Ordner einer Kamera, egal wie groß. Deine anderen Laufwerke öffnen Muninn nicht. macOS zeigt dies unter den Objekten, die im Hintergrund laufen dürfen, in den Systemeinstellungen."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カードとは、カメラのDCIMフォルダがあるドライブのことです。容量は問いません。ほかのドライブではMuninnは開きません。macOSでは、システム設定の「バックグラウンドでの実行を許可」の項目に表示されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存储卡是指带有相机 DCIM 文件夹的硬盘，不论容量大小。你的其他硬盘不会打开 Muninn。macOS 会在“系统设置”中允许在后台运行的项目里列出它。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um cartão é um disco com a pasta DCIM de uma câmera, seja qual for o tamanho. Seus outros discos não abrem o Muninn. O macOS mostra isso entre os itens permitidos em segundo plano, nos Ajustes do Sistema."
+          }
+        }
+      }
+    },
+    "settings.card_opens.system_settings": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open System Settings"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir Réglages Système"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir Ajustes del Sistema"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Systemeinstellungen öffnen"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "システム設定を開く"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开系统设置"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir Ajustes do Sistema"
+          }
+        }
+      }
+    },
+    "settings.card_opens.waits": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS has it turned off. Allow PTL Muninn in the background, in System Settings."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS l’a désactivé. Autorisez PTL Muninn en arrière-plan, dans Réglages Système."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS lo tiene desactivado. Permite PTL Muninn en segundo plano, en Ajustes del Sistema."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS hat es ausgeschaltet. Erlaube PTL Muninn im Hintergrund, in den Systemeinstellungen."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOSでオフになっています。システム設定で、PTL Muninnのバックグラウンドでの実行を許可してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS 已将其关闭。请在“系统设置”中允许 PTL Muninn 在后台运行。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O macOS desativou isso. Permita o PTL Muninn em segundo plano, nos Ajustes do Sistema."
+          }
+        }
+      }
+    },
     "settings.drive.away": {
       "extractionState": "manual",
       "localizations": {

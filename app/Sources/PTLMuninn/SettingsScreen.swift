@@ -174,6 +174,29 @@ struct SettingsScreen: View {
 
     private var more: some View {
         Section(title: t("settings.section.more")) {
+            // Applied at once, like the language: it is this Mac's, not the engine's.
+            VStack(alignment: .leading, spacing: 5) {
+                Switch(on: Binding(get: { model.opensOnCard }, set: { model.setOpensOnCard($0) }),
+                       label: t("settings.card_opens"))
+                Text(t("settings.card_opens.help")).font(.system(size: 12)).foregroundStyle(Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.leading, 40)
+                if model.opensOnCardWaits {
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        SignLine(symbol: "exclamationmark.triangle", text: t("settings.card_opens.waits"),
+                                 tone: Theme.amber)
+                        LinkButton(title: t("settings.card_opens.system_settings")) { model.openLoginItems() }
+                    }
+                    .padding(.leading, 40)
+                }
+                if !model.opensOnCardProblem.isEmpty {
+                    SignLine(symbol: "exclamationmark.triangle",
+                             text: t("settings.card_opens.failed", ["reason": model.opensOnCardProblem]),
+                             tone: Theme.amber)
+                        .padding(.leading, 40)
+                }
+            }
+            .padding(.bottom, 4)
             HStack(spacing: 10) {
                 Text(t("language.label")).font(.system(size: 13)).foregroundStyle(Theme.muted)
                     .frame(width: 168, alignment: .leading)

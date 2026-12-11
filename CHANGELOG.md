@@ -4,6 +4,11 @@ What changed in PTL Muninn, newest first.
 
 ## Since 0.1.0
 
+- **Muninn can open when a memory card goes in.** A new switch in Settings,
+  More: "Open Muninn when a memory card goes in". A small helper of the app
+  waits for a drive with a camera's DCIM folder (or Sony's PRIVATE/M4ROOT), of
+  any size, and opens Muninn, or brings it to the front. Other drives do not
+  open it. It is off until you turn it on.
 - **The room on both drives, before you choose.** When a card is read, its
   screen shows how much room is free on the working drive and the backup
   drive. A drive that is too small for the import, a field backup or the copy

@@ -399,6 +399,30 @@ enum Snapshots {
                                 {"role": "backup", "name": "DRAGON 2-1", "connected": false}]}
                     """)
             }),
+            // Muninn opens when a card goes in (More): on, and turned off since in System Settings.
+            ("05-settings-card-opens", model(.settings) {
+                $0.folded = ["names", "folders", "takes"]
+                $0.volumes = volumes
+                $0.draft = SettingsDraft(settings)
+                $0.opensOnCard = true
+                $0.shown = JSONValue.parse("""
+                    {"layout": \(layout), "issues": [],
+                     "drives": [{"role": "working", "name": "GEKO 1-1", "connected": true},
+                                {"role": "backup", "name": "DRAGON 2-1", "connected": false}]}
+                    """)
+            }),
+            ("05-settings-card-opens-waits", model(.settings) {
+                $0.folded = ["names", "folders", "takes"]
+                $0.volumes = volumes
+                $0.draft = SettingsDraft(settings)
+                $0.opensOnCard = true
+                $0.opensOnCardWaits = true
+                $0.shown = JSONValue.parse("""
+                    {"layout": \(layout), "issues": [],
+                     "drives": [{"role": "working", "name": "GEKO 1-1", "connected": true},
+                                {"role": "backup", "name": "DRAGON 2-1", "connected": false}]}
+                    """)
+            }),
             // The folders alone: the words between braces are explained inside the box.
             ("05-settings-folders", model(.settings) {
                 $0.folded = ["names", "takes"]

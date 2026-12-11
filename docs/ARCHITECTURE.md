@@ -241,6 +241,7 @@ built from the engine's codes and counts.
 | `L10n.swift` | reads the sentences, picks the plural form, keeps the chosen language |
 | `Theme.swift` | the PTL dark palette, the button styles, how dates and sizes are written |
 | `MuninnApp.swift` | the app itself; quitting closes the engine's stdin, which ends it cleanly |
+| `../MuninnCards/main.swift` | the card watcher, a program of its own (`Contents/MacOS/muninn-cards`), below |
 | `SelfTest.swift`, `Snapshots.swift` | the two ways to check the window without a person (below) |
 
 **The window's size.** The window opens at 720 by 820 points, can be resized
@@ -407,6 +408,30 @@ window `DiskImagePicture.swift` draws (`PTLMuninn --dmg-background <folder>`).
 on the app's library and the app's ExifTool first in `PATH`; a build of
 `app/build.sh` has none of it and finds the Mac's Python as before. Every step,
 and how to publish, is in [RELEASING.md](RELEASING.md).
+
+### Opening when a card goes in
+
+macOS cannot open an app when a drive is plugged in. The app carries a second,
+small program for it, `muninn-cards` (`app/Sources/MuninnCards`), and
+`Contents/Library/LaunchAgents/com.pierretlambert.muninn.cards.plist`, which
+tells macOS how to start it. The switch in Settings, More, registers it with
+`SMAppService.agent` or takes it away, at once, like the language: it belongs
+to this Mac and macOS keeps it, so it is not in `settings.json`, and the
+switch reads it back from macOS (System Settings can turn it off; the screen
+then says so and opens System Settings).
+
+macOS starts the watcher at login. It waits for a mount
+(`NSWorkspace.didMountNotification`, which reaches a program without a
+window), and when the drive is on this Mac, is not the startup disk, and holds
+a DCIM folder or `PRIVATE/M4ROOT` at its top (the engine's own rule,
+`cards.looks_like_card`), it opens the app it is in, or brings it to the
+front. It reads the names at the top of the drive and nothing else; the
+window then asks the engine about the card as always. A card in the Mac's own
+slot counts. `muninn-cards --check FOLDER` says what it would do with a
+folder; `--dry-run` and `--app` are for trials, and a `MUNINN_DATA_DIR` it is
+given goes on to the window, so a trial never opens the window on a real
+ledger. `build.sh` and `package.sh` put it in the app and sign it
+(`com.pierretlambert.muninn.cards`).
 
 ### How the window is checked
 

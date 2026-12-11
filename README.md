@@ -86,6 +86,13 @@ card yet" until it can prove otherwise.
 - **Fits your layout.** Folder names, file name patterns, what counts as a pick
   (stars, color labels, the pick flag, photos protected in the camera) and
   how videos are split by camera are all settings.
+- **Opens when a card goes in, if you like.** With "Open Muninn when a memory
+  card goes in" on (Settings, More), a small helper of the app waits for a
+  drive with a camera's DCIM folder, of any size, and opens Muninn. Your other
+  drives do not open it. macOS lists it among the items allowed in the
+  background, and it can be turned off there too.
+- **Shows the room on both drives** before you choose, and says when a drive
+  is too small for the import, a field backup or the copy of the card.
 - **Speaks seven languages:** English, French, Spanish, German, Japanese,
   Simplified Chinese and Brazilian Portuguese.
 
@@ -240,8 +247,7 @@ request.
   (drive IDs, writes that really reach the drive, renaming without replacing)
   and a window. The window only talks to the engine through a documented
   protocol ([PROTOCOL.md](docs/PROTOCOL.md)), so any toolkit can drive it.
-- Opening by itself when a memory card goes in (planned next), and choosing
-  between two cards.
+- Choosing between two cards.
 - Undoing a run from its receipt.
 - Reading a photo catalog as a hint only (it would never count as a copy).
 - Trying more cameras.

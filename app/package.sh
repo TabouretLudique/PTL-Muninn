@@ -181,6 +181,7 @@ sign() {
 }
 sign "$C/Frameworks/python-lib-dynload/"*.so
 sign --identifier com.pierretlambert.muninn.engine "$C/MacOS/muninn-engine"
+sign --identifier com.pierretlambert.muninn.cards "$C/MacOS/muninn-cards"
 sign "$APP"
 codesign --verify --deep --strict "$APP"
 echo "  signature checked"

@@ -813,3 +813,33 @@ backup drive only when the copy of the card was planned, after the import.
   not fit is still offered with that question after the import. The line
   only says it earlier.
 
+## 44. Muninn can open when a memory card goes in (2026-12-11)
+
+Pierre asked for a setting to open the app every time a memory card goes in,
+"and it has to be a memory card, not just a SSD". He then settled what a card
+is: a drive with a DCIM folder, of any size, since cards now go past 512 GB
+("let's keep it simple for now").
+
+- macOS has no way to open an app when a drive is plugged in. A small
+  program inside the app, `muninn-cards`, waits for drives and opens the app.
+  macOS starts it at login once the switch is on, as a background item of PTL
+  Muninn (`SMAppService.agent`), and stops it when the switch is turned off.
+- A card is the engine's card: DCIM, or Sony's `PRIVATE/M4ROOT` for a card
+  that holds only clips, at the top of a drive on this Mac that is not the
+  startup disk. The watcher checks only those names, so it reads nothing on
+  the card; the window then asks the engine, as with any card. An SSD with a
+  camera's DCIM folder opens Muninn too: it is laid out like a card, and the
+  engine would show it as one. A card in the Mac's own slot counts (macOS
+  calls that slot internal, so being internal is not a reason to stay closed).
+- It watches mounts rather than looking at the drives every few seconds: it
+  costs nothing while no drive comes, and a card that stays in does not open
+  Muninn again when another drive is mounted later.
+- A separate program, not the app started a second time: macOS would take a
+  second copy of the app for the app itself, and `build.sh` refuses to rebuild
+  while the app runs.
+- The switch is the Mac's, not a setting in `settings.json`: macOS keeps it,
+  System Settings can turn it off, and a settings file given to someone else
+  should not start a program on their Mac. Off by default.
+- Not done: opening Muninn for a card that was already in when the Mac
+  started, and choosing between two cards (in `docs/FUTURE.md`).
+
