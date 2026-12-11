@@ -775,6 +775,11 @@ and he said build it, for project folders only, not for file names.
 
 - `folders.project_words`: a list, empty by default. Muninn ships no word of
   this kind; each is one a person adds, with an example shown in its box.
+- The words are in the settings and in the second step of a first setup,
+  under the words between braces: a settings file that brings a template
+  shows its words before the drives are saved (Pierre did not see them there,
+  2026-12-11). A name too long for its box gets the line, and what it is goes
+  under it.
 - A word goes wherever `{project}` goes: the name of a project folder, its two
   folders, the folders the settings add.
 - "New project folder" asks for each word the names use, in a box under the

@@ -705,9 +705,9 @@ private struct FolderTree: View {
                            ("{project}", t("settings.legend.project")),
                            ("{card_name}", t("settings.legend.card_name")),
                            ("/", t("settings.legend.slash"))])
-            // Words of your own for project folders, such as {client}: for later, in the
-            // settings, not in the first setup.
-            if model.draft.projectFolders && !model.firstSetup {
+            // Words of your own for project folders, such as {client}: in the settings and
+            // in the second step of a first setup, where a settings file may bring some.
+            if model.draft.projectFolders {
                 OwnWords(model: model)
             }
             VStack(alignment: .leading, spacing: 0) {
@@ -868,6 +868,12 @@ private struct TreeLine: View {
 
     private static let middle = 17.5        // where a line meets its row: the middle of the name
 
+    /// How wide a box must be for the name typed in it.
+    static func need(_ text: String) -> Double { Double(text.count) * 7.6 + 26 }
+
+    /// A name longer than its usual box: the box takes the line, the words go under it.
+    private var wide: Bool { row.text.map { Self.need($0.wrappedValue) > 250 } ?? false }
+
     var body: some View {
         let issue = row.field.map { model.issue($0) } ?? .null
         let words = Group {
@@ -913,8 +919,9 @@ private struct TreeLine: View {
                         .textFieldStyle(.plain)
                         .font(.system(size: 12.5, design: .monospaced))
                         .padding(.horizontal, 8).padding(.vertical, 5)
-                        // As wide as the name in it, so that a pattern is never cut.
-                        .frame(width: min(max(Double(text.wrappedValue.count) * 7.6 + 26, 110), 250))
+                        // As wide as the name in it, so that a pattern is never cut. A long
+                        // one, such as a template with words of one's own, gets the line.
+                        .frame(width: min(max(Self.need(text.wrappedValue), 110), wide ? 430 : 250))
                         .background(Theme.background, in: RoundedRectangle(cornerRadius: 7))
                         .overlay(RoundedRectangle(cornerRadius: 7)
                             .stroke(issue.isNull ? Theme.border : Theme.amber, lineWidth: issue.isNull ? 1 : 1.5))
@@ -939,6 +946,8 @@ private struct TreeLine: View {
                             .lineLimit(1).fixedSize()
                             .padding(.leading, 2)
                     }
+                    // Beside a long name there is no room: what the line is, under it.
+                    if wide { words.padding(.top, 2) }
                 }
             } else {
                 VStack(alignment: .leading, spacing: 0) {
@@ -956,7 +965,7 @@ private struct TreeLine: View {
                     }
                 }
             }
-            words.padding(.top, 6)
+            if !wide { words.padding(.top, 6) }
             Spacer(minLength: 0)
         }
         // The choice of camera folders: under the day's name, where the tree goes on.

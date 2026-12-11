@@ -350,6 +350,28 @@ enum Snapshots {
                                 {"role": "backup", "name": "DRAGON 2-1", "connected": false}]}
                     """)
             }),
+            // A first setup from a settings file that brings a template: its words of
+            // their own and its folders are there to see before the drives are saved.
+            ("04-setup-structure-own-words", model(.settings) {
+                $0.firstSetup = true
+                $0.setupStep = 2
+                $0.volumes = volumes
+                var draft = SettingsDraft(settings)
+                draft.monthFolder = "{YY}{MM}{DD}_{PROJECT}_{CLIENT}_{SITE}"
+                draft.projectExtra = ["EXPORTS", "PROJECT FILES/EDIT"]
+                draft.projectWords = [ProjectWord(name: "client", example: "Client"),
+                                      ProjectWord(name: "site", example: "")]
+                $0.draft = draft
+                let named = layout
+                    .replacingOccurrences(of: #""project_subfolders""#,
+                                          with: #""project_extra": ["2026-12-00-Lisbon/EXPORTS", "2026-12-00-Lisbon/PROJECT FILES/EDIT"], "project_subfolders""#)
+                    .replacingOccurrences(of: "2026-12-00-Lisbon", with: "261211_Lisbon_Client_SITE")
+                $0.shown = JSONValue.parse("""
+                    {"layout": \(named), "issues": [],
+                     "drives": [{"role": "working", "name": "GEKO 1-1", "connected": true},
+                                {"role": "backup", "name": "DRAGON 2-1", "connected": false}]}
+                    """)
+            }),
             // As the gear opens them: the file names and the folders folded away.
             ("05-settings-folded", model(.settings) {
                 $0.folded = ["names", "folders", "takes"]
