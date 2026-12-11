@@ -70,7 +70,19 @@ card yet" until it can prove otherwise.
   what is left in `To Cull` to `To delete`. It moves files, it never erases them.
 - **Makes project folders when you ask.** "New project folder" creates an empty
   folder such as `2026-12-00-Lisbon`, with a `Photos/RAW` folder and a `Videos`
-  folder inside. An import never writes into it.
+  folder inside, from the home screen or while a card is in. An import never
+  writes into it. Your project folders follow your own template:
+  - a name with the date as you like it (`{yy}{mm}{dd}`, a real day of your
+    choice) and a `/` to put each one inside another folder, such as one per
+    year (`{yyyy}/{yy}{mm}{dd}-{project}`);
+  - as many folders inside as you want, such as `EXPORTS` or
+    `PROJECT FILES/MUSIC`, made empty in every new project folder;
+  - words of your own, such as `{client}` or `{site}`: add them in the
+    settings, and "New project folder" asks for each one, filled with what you
+    typed last time. A word left empty is left out of the name.
+
+  A template like `{YY}{MM}{DD}_{PROJECT}_{CLIENT}_{SITE}` works as written,
+  capitals included.
 - **Fits your layout.** Folder names, file name patterns, what counts as a pick
   (stars, color labels, the pick flag, photos protected in the camera) and
   how videos are split by camera are all settings.
@@ -228,7 +240,8 @@ request.
   (drive IDs, writes that really reach the drive, renaming without replacing)
   and a window. The window only talks to the engine through a documented
   protocol ([PROTOCOL.md](docs/PROTOCOL.md)), so any toolkit can drive it.
-- Opening by itself when a card goes in, and choosing between two cards.
+- Opening by itself when a memory card goes in (planned next), and choosing
+  between two cards.
 - Undoing a run from its receipt.
 - Reading a photo catalog as a hint only (it would never count as a copy).
 - Trying more cameras.
