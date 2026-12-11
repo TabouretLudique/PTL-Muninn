@@ -211,6 +211,21 @@ enum Snapshots {
                       "photos": 1037, "videos": 1, "files": 1216}]}
         """)
 
+    /// The room on the two drives, as the engine counts it when the card is read.
+    /// With no free room given, the backup drive is away, as in `drives`.
+    private static func room(backupFree: Double = 0, backupFits: Bool = true) -> JSONValue {
+        let backup = backupFree > 0
+            ? #"{"role": "backup", "name": "DRAGON 2-1", "connected": true, "free": \#(Int(backupFree)), "ways": {"card_copy": {"needed": 33507695816, "fits": \#(backupFits)}}}"#
+            : #"{"role": "backup", "name": "DRAGON 2-1", "connected": false, "free": 0, "ways": {}}"#
+        return JSONValue.parse("""
+            {"drives": [
+              {"role": "working", "name": "GEKO 1-1", "connected": true, "free": 1240000000000,
+               "ways": {"clean_import": {"needed": 11001827488, "fits": true},
+                        "field_backup": {"needed": 33507695816, "fits": true}}},
+              \(backup)]}
+            """)
+    }
+
     private static let scan = JSONValue.parse("""
         {"scan_id": "scan-1", "label": "Sony card", "files": 1216, "photos": 1037, "videos": 1,
          "bytes": 33507695816, "from": "2025-11-27", "to": "2026-12-04",
@@ -299,6 +314,7 @@ enum Snapshots {
         m.drives = drives
         m.scan = scan
         m.plan = plan("[]")
+        m.room = room()
         m.settings = settings
         m.dataDir = "/Users/you/Pictures/PTLMuninn"
         fill(m)
@@ -543,6 +559,17 @@ enum Snapshots {
             ("08-no-card", model(.noCard) { $0.overview = overview(cull: 0, imports: 0) }),
             ("09-reading", model(.reading) { $0.readDone = 512; $0.readTotal = 1216 }),
             ("10-card", model(.card)),
+            // The backup drive is too small for the copy of the card: said before the
+            // import, not found out after it.
+            ("10-card-backup-drive-full", model(.card) {
+                $0.drives = bothDrives
+                $0.room = room(backupFree: 20_400_000_000, backupFits: false)
+            }),
+            // Both drives here, with room for this card.
+            ("10-card-both-drives", model(.card) {
+                $0.drives = bothDrives
+                $0.room = room(backupFree: 812_000_000_000)
+            }),
             // A project folder was just made from the card screen, before the import.
             ("10-card-project-made", model(.card) {
                 $0.homeNote = t("home.project_made", ["folder": "2026-12-00-Lisbon"])
@@ -748,6 +775,7 @@ enum Snapshots {
             }),
             // The same card with the backup drive plugged in: the copy can be clicked.
             ("22-card-nothing-new-copy", model(.card) {
+                $0.room = room(backupFree: 812_000_000_000)
                 $0.drives = bothDrives
                 $0.plan = nothingNew
                 $0.safe = safe(1, """

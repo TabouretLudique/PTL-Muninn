@@ -804,13 +804,25 @@ def _check_never_into_source(plan: Plan) -> None:
                 plan.needs.append({"type": "destination_inside_source"})
 
 
+# Room kept free on a drive: a full drive is a bad place to discover a problem.
+ROOM_SPARE = 256 * 1024 * 1024
+
+
+def plan_needs_bytes(plan: Plan) -> int:
+    """What a plan would write: the files it copies."""
+    return sum(i.size for i in plan.items if i.action == "copy")
+
+
+def room_fits(needed: int, free: int) -> bool:
+    return not needed or needed + ROOM_SPARE <= free
+
+
 def _check_space(plan: Plan, adapter: PlatformAdapter) -> None:
-    needed = sum(i.size for i in plan.items if i.action == "copy")
+    needed = plan_needs_bytes(plan)
     try:
         free = adapter.free_space(plan.dest_root)
     except OSError:
         return
     plan.summary["free_space"] = free
-    # Keep a little room: a full drive is a bad place to discover a problem.
-    if needed and needed + 256 * 1024 * 1024 > free:
+    if not room_fits(needed, free):
         plan.needs.append({"type": "space", "needed": needed, "free": free})

@@ -310,6 +310,9 @@ class Server:
         out["scan_id"] = params["scan_id"]
         return out
 
+    def do_room(self, engine: Engine, params: dict, rid: Any) -> dict:
+        return engine.room(self._scan(params), PlanOptions.from_json(params.get("options")))
+
     def do_run(self, engine: Engine, params: dict, rid: Any) -> dict:
         key = params.get("plan_id")
         if key not in self.plans:

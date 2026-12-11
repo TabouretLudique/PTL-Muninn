@@ -1361,6 +1361,194 @@
         }
       }
     },
+    "card.room.free": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{size} free"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{size} libres"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{size} libres"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{size} frei"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "空き {size}"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可用 {size}"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{size} livres"
+          }
+        }
+      }
+    },
+    "card.room.short.backup": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not enough room on {drive} for a field backup: it needs {needed}, and {free} is free."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas assez de place sur {drive} pour une sauvegarde terrain : il faut {needed} et il reste {free}."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay espacio suficiente en {drive} para un volcado completo: hacen falta {needed} y hay {free} libres."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht genug Platz auf {drive} für eine Kartensicherung: Benötigt werden {needed}, frei sind {free}."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{drive}の空き容量が、丸ごとバックアップには足りません。{needed}必要ですが、空きは{free}です。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{drive} 空间不足，无法整卡备份：需要 {needed}，可用空间只有 {free}。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não há espaço suficiente no {drive} para um backup completo: são necessários {needed} e há {free} livres."
+          }
+        }
+      }
+    },
+    "card.room.short.copy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not enough room on {drive} for the copy of the card: it needs {needed}, and {free} is free."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas assez de place sur {drive} pour la copie de la carte : il faut {needed} et il reste {free}."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay espacio suficiente en {drive} para la copia de la tarjeta: hacen falta {needed} y hay {free} libres."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht genug Platz auf {drive} für die Kopie der Karte: Benötigt werden {needed}, frei sind {free}."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{drive}の空き容量が、カードのコピーには足りません。{needed}必要ですが、空きは{free}です。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{drive} 空间不足，无法复制整张卡：需要 {needed}，可用空间只有 {free}。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não há espaço suficiente no {drive} para a cópia do cartão: são necessários {needed} e há {free} livres."
+          }
+        }
+      }
+    },
+    "card.room.short.import": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not enough room on {drive} for this import: it needs {needed}, and {free} is free."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas assez de place sur {drive} pour cet import : il faut {needed} et il reste {free}."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay espacio suficiente en {drive} para esta importación: hacen falta {needed} y hay {free} libres."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht genug Platz auf {drive} für diesen Import: Benötigt werden {needed}, frei sind {free}."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{drive}の空き容量が、この読み込みには足りません。{needed}必要ですが、空きは{free}です。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{drive} 空间不足，无法完成这次导入：需要 {needed}，可用空间只有 {free}。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não há espaço suficiente no {drive} para esta importação: são necessários {needed} e há {free} livres."
+          }
+        }
+      }
+    },
     "card.row.changed": {
       "extractionState": "manual",
       "comment": "A line under the photos or the videos of a card. It starts with a number, kept between two pairs of stars so the window writes it in bold. ",

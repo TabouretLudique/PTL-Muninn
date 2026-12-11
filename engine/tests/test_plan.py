@@ -360,6 +360,40 @@ def test_a_drive_without_room_is_noticed_before_anything_is_copied(world):
     assert world.files_under(world.work) == []
 
 
+def test_a_backup_drive_without_room_for_the_card_is_said_before_the_import(world):
+    """The copy of the card to the backup drive comes after the import. Its room is
+    known before anything starts, so a drive that is too small is not found out when
+    the photos are already imported."""
+    world.card.photo("A7V00001.ARW", size=50_000)
+    world.card.photo("A7V00002.ARW", size=50_000)
+    backup = world.backup
+    world.adapter.free_space = lambda path: 1_000 if backup in (path, *path.parents) else 10**11
+    scan = world.engine.scan(world.card_root)
+    room = {d["role"]: d for d in world.engine.room(scan)["drives"]}
+    assert room["working"]["connected"] and room["backup"]["connected"]
+    assert room["working"]["ways"]["clean_import"] == {"needed": 100_000, "fits": True}
+    assert room["working"]["ways"]["field_backup"]["fits"]
+    assert room["backup"]["free"] == 1_000
+    assert room["backup"]["ways"] == {"card_copy": {"needed": 100_000, "fits": False}}
+    # Asking wrote nothing anywhere.
+    assert world.files_under(world.work) == [] and world.files_under(world.backup) == []
+    # Once the card is whole on the backup drive, its copy needs no room.
+    world.adapter.free_space = lambda path: 10**11
+    world.copy_card()
+    again = {d["role"]: d for d in world.engine.room(world.engine.scan(world.card_root))["drives"]}
+    assert again["backup"]["ways"]["card_copy"] == {"needed": 0, "fits": True}
+    world.engine.close()
+
+
+def test_the_room_of_a_drive_that_is_away_is_not_guessed(world):
+    world.card.photo("A7V00001.ARW", size=50_000)
+    world.adapter.unplug("BACKUP")
+    room = {d["role"]: d for d in world.engine.room(world.engine.scan(world.card_root))["drives"]}
+    assert room["backup"]["connected"] is False and room["backup"]["ways"] == {}
+    assert room["working"]["ways"]["clean_import"]["needed"] == 50_000
+    world.engine.close()
+
+
 def test_a_look_alike_drive_is_refused(world):
     world.card.photo("A7V00001.ARW")
     world.adapter.unplug("WORK")

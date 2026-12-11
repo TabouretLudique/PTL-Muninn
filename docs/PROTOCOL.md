@@ -327,6 +327,17 @@ With `"items": true`, `items` lists every file:
 `backed_up` or `unreadable`. `action` is `copy`, `adopt` (a file that looks the
 same is already there; the run compares both in full), `skip` or `blocked`.
 
+`room` `{scan_id, options}` → `{drives: [{role, name, connected, free, ways}]}`
+
+The room each way of bringing the card in needs, on each drive, known before
+anything starts. On the working drive, `ways` has `clean_import` (planned with
+`options`, as answered so far) and `field_backup`; on the backup drive,
+`card_copy`, the copy of the card as it is. Each is `{needed, fits}`: the bytes
+the plan would copy (0 for what is already there), and whether they fit with
+256 MB kept free. A drive that is not connected, or that cannot be used (the
+backup drive on the working drive's own disk), has `connected: false` and no
+ways; a way that cannot be planned is left out. Writes nothing.
+
 ### Running
 
 `run` `{plan_id}` → the run:

@@ -139,6 +139,9 @@ final class AppModel: ObservableObject {
     /// The run on screen was started from the plan in `plan`, not picked up again.
     @Published var runIsOfPlan = false
     @Published var safe: JSONValue = .null
+    /// The room each way of bringing the card in needs on each drive, and what is free
+    /// there: asked when the card is read, before anything starts.
+    @Published var room: JSONValue = .null
     @Published var note = ""                    // a short line under the buttons
     @Published var working = false              // a small request is in flight
     @Published var busy = ""                    // the button that was clicked, until the answer
@@ -735,6 +738,10 @@ final class AppModel: ObservableObject {
     private func showCard(_ client: EngineClient) async throws {
         try await makePlan(client)
         drives = try await client.call("drives")["drives"].array
+        var opts = options
+        if skipLearning { opts["skip_learning"] = true }
+        // Only a help to choose: a card is shown without it.
+        room = (try? await client.call("room", ["scan_id": scan["scan_id"].string, "options": opts])) ?? .null
         safe = try await client.call("safe_to_format", ["scan_id": scan["scan_id"].string])
         screen = need["type"].string == "learn_drive" ? .question : .card
     }

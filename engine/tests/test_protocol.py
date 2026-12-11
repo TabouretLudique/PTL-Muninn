@@ -464,6 +464,19 @@ def test_a_run_says_whether_the_card_is_to_be_copied_to_the_backup_drive(client,
         assert client.fail(gone)["code"] == "bad_request"
 
 
+def test_the_room_of_each_drive_is_known_before_anything_starts(client, tmp_path):
+    work, card = _ready(client, tmp_path)
+    scan = client.call("scan", root=str(card))
+    room = client.call("room", scan_id=scan["scan_id"], options={"already_culled": False})
+    working = room["drives"][0]
+    assert working["role"] == "working" and working["connected"] and working["free"] > 0
+    assert set(working["ways"]) == {"clean_import", "field_backup"}
+    assert working["ways"]["clean_import"]["needed"] == scan["bytes"]
+    assert working["ways"]["clean_import"]["fits"] is True
+    assert list(work.iterdir()) == []                         # asking writes nothing
+    assert client.fail("room", scan_id="scan-nope")["code"] == "bad_request"
+
+
 def test_reading_the_working_drive_first(client, tmp_path):
     work, card = _ready(client, tmp_path)
     raw = work / "2026-11-00-Hawaii" / "Photos" / "RAW"

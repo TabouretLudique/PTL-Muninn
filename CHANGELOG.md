@@ -4,6 +4,11 @@ What changed in PTL Muninn, newest first.
 
 ## Since 0.1.0
 
+- **The room on both drives, before you choose.** When a card is read, its
+  screen shows how much room is free on the working drive and the backup
+  drive. A drive that is too small for the import, a field backup or the copy
+  of the card says so right there, before anything starts, instead of after
+  the photos are imported.
 - **Words of your own in project folders.** In the settings, "Add a word"
   adds a word such as `{client}`, with an example. Use it between braces in
   the name of your project folders or in their folders, and "New project

@@ -792,3 +792,24 @@ and he said build it, for project folders only, not for file names.
   drive being listed once.
 - Set aside: the same words in file names. They are asked per project folder,
   and a file name is made at import, when no project folder is chosen.
+
+## 43. The room on both drives is known before anything starts (2026-12-11)
+
+Pierre asked whether Muninn checks the free room before an import, then said
+yes to checking both drives up front and showing it on the card screen.
+Until then the working drive was checked when a run was planned, and the
+backup drive only when the copy of the card was planned, after the import.
+
+- The engine answers `room` for a card that was read: for each drive, what is
+  free, and for each way of bringing the card in (clean import and field
+  backup on the working drive, the copy of the card on the backup drive) what
+  it would copy and whether that fits with 256 MB kept free. From plans that
+  write nothing, so the numbers are those a run would use.
+- The card screen shows each drive with its free room under the two boxes,
+  and an amber line for each way that does not fit. With nothing new on the
+  card, only the backup drive, for the copy that is still offered.
+- Nothing is refused because of it: the import still stops at the question
+  about room when it is planned, as before, and a copy of the card that does
+  not fit is still offered with that question after the import. The line
+  only says it earlier.
+

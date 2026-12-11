@@ -32,7 +32,8 @@ from .metadata import (ExifToolReader, MetadataReader, NullReader, merge_marks,
                        parse_sony_clip_xml, parse_xmp_sidecar)
 from .model import KIND_PHOTO, KIND_SIDECAR, KIND_VIDEO, Meta, Source, SourceFile
 from .planner import (MODE_BACKUP, MODE_CLEAN, Plan, PlanOptions, build_plan, card_label,
-                      project_folder_name, project_subfolders, typed_words)
+                      plan_needs_bytes, project_folder_name, project_subfolders, room_fits,
+                      typed_words)
 from .platform import PlatformAdapter, Volume, get_adapter
 
 LOCK_FILE = "engine.lock"
@@ -320,6 +321,31 @@ class Engine:
                 plan.needs.append({"type": "unfinished_run", "session": int(s["id"]),
                                    "kind": s["kind"], "left": left})
         return plan
+
+    def room(self, scan: Scan, options: PlanOptions | None = None) -> dict:
+        """The room each way of bringing the card in needs on each drive, and the room
+        that is free there, known before anything starts: on the working drive a clean
+        import (with ``options``, as answered so far) and a field backup, on the backup
+        drive the copy of the card as it is. From plans that write nothing. A drive that
+        is not connected, or a way that cannot be planned, has no number."""
+        asked = options or PlanOptions()
+        clean = PlanOptions.from_json({**asked.to_json(), "mode": MODE_CLEAN, "to": "working"})
+        ways = {"working": {"clean_import": clean, "field_backup": PlanOptions(mode=MODE_BACKUP)},
+                "backup": {"card_copy": PlanOptions(mode=MODE_BACKUP, to="backup")}}
+        out = []
+        for drive in self.drives_status():
+            entry = {"role": drive["role"], "name": drive["name"],
+                     "connected": drive["connected"] and not drive["problem"],
+                     "free": int(drive.get("free") or 0), "ways": {}}
+            if entry["connected"]:
+                for way, opts in ways[drive["role"]].items():
+                    try:
+                        needed = plan_needs_bytes(self.plan(scan, opts))
+                    except MuninnError:
+                        continue
+                    entry["ways"][way] = {"needed": needed, "fits": room_fits(needed, entry["free"])}
+            out.append(entry)
+        return {"drives": out}
 
     def _destination(self, options: PlanOptions) -> tuple[Path, Volume | None]:
         """Where a plan writes: the working drive, or the backup drive for the copy of

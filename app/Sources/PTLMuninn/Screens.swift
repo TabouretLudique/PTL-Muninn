@@ -670,6 +670,10 @@ struct CardScreen: View {
                             plain: t("card.kind.videos"), onCard: summary["videos_on_card"].int)
                     }
                     .fixedSize(horizontal: false, vertical: true)
+                    // The room on each drive, before a choice: a drive too small says so.
+                    if !nothingNew || offersCopy {
+                        RoomLine(model: model, importing: !nothingNew)
+                    }
                     if unknown > 0 {
                         SignLine(symbol: "exclamationmark.triangle",
                                  text: t("card.fact.unrecognised", ["n": unknown]), tone: Theme.amber)
@@ -734,6 +738,62 @@ struct CardScreen: View {
                 }
             }
             .disabled(model.working)
+        }
+    }
+}
+
+/// The room on the working drive and the backup drive, as the engine counted it when the
+/// card was read: what is free on each, and a line for each way that would not fit.
+struct RoomLine: View {
+    @ObservedObject var model: AppModel
+    /// Something new is on the card: the clean import and the field backup are offered.
+    var importing: Bool
+
+    /// The ways of bringing the card in that do not fit on this drive, said in a line each.
+    private func short(_ drive: JSONValue) -> [String] {
+        var keys: [(String, String)] = []
+        if drive["role"].string == "working" && importing {
+            keys = [("clean_import", "card.room.short.import"), ("field_backup", "card.room.short.backup")]
+        } else if drive["role"].string == "backup"
+                    && model.settings["import"]["backup_card"].string != "never" {
+            keys = [("card_copy", "card.room.short.copy")]
+        }
+        return keys.compactMap { way, key in
+            let one = drive["ways"][way]
+            guard !one.isNull, !one["fits"].bool else { return nil }
+            return t(key, ["drive": Words.whole(drive["name"].string),
+                           "needed": Words.bytes(one["needed"].double),
+                           "free": Words.bytes(drive["free"].double)])
+        }
+    }
+
+    var body: some View {
+        // With nothing new, only the copy of the card is left to make: its drive alone.
+        let drives = model.room["drives"].array.filter {
+            $0["connected"].bool && (importing || $0["role"].string == "backup")
+        }
+        let lines = drives.map(short)
+        if !drives.isEmpty {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 14) {
+                    ForEach(Array(drives.enumerated()), id: \.offset) { i, drive in
+                        HStack(spacing: 6) {
+                            Image(systemName: "externaldrive").font(.system(size: 11.5, weight: .semibold))
+                                .foregroundStyle(lines[i].isEmpty ? Theme.teal : Theme.amber)
+                                .accessibilityHidden(true)
+                            Text(Words.whole(drive["name"].string)).font(.system(size: 12.5, weight: .semibold))
+                            Text(t("card.room.free", ["size": Words.bytes(drive["free"].double)]))
+                                .font(.system(size: 12.5)).foregroundStyle(Theme.muted)
+                        }
+                        .lineLimit(1)
+                        .accessibilityElement(children: .combine)
+                    }
+                    Spacer(minLength: 0)
+                }
+                ForEach(lines.flatMap { $0 }, id: \.self) { line in
+                    SignLine(symbol: "exclamationmark.triangle", text: line, tone: Theme.amber)
+                }
+            }
         }
     }
 }
