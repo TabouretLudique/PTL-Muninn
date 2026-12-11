@@ -87,18 +87,20 @@ enum SelfTest {
             try? await Task.sleep(nanoseconds: 200_000_000)
             await settle(model)
         }
+        if model.screen == .question, model.need["type"].string == "learn_drive" {
+            say("the drive has \(model.need["folders"].int) folders Muninn has not read: "
+                + (args.contains("--learn") ? "reading them" : "skipped"))
+            // This screen asks one thing: no project folder is made from it.
+            say("on question: new project folder offered \(model.offersProject)")
+            if args.contains("--learn") { model.learn() } else { model.skipLearn() }
+            try? await Task.sleep(nanoseconds: 200_000_000)
+            await settle(model)
+        }
         if let word = value("--new-project"), !args.contains("--home") {
             guard await projectWithCard(model, word: word, month: value("--month"),
                                         day: value("--day").flatMap { Int($0) }) else {
                 return fail(model, "the project folder was not made from the card's screen")
             }
-        }
-        if model.screen == .question, model.need["type"].string == "learn_drive" {
-            say("the drive has \(model.need["folders"].int) folders Muninn has not read: "
-                + (args.contains("--learn") ? "reading them" : "skipped"))
-            if args.contains("--learn") { model.learn() } else { model.skipLearn() }
-            try? await Task.sleep(nanoseconds: 200_000_000)
-            await settle(model)
         }
         say("screen: \(model.screen)")
         if model.screen == .failure { return fail(model, model.message) }

@@ -697,11 +697,12 @@ folder is often with the card in, before the import.
   made.
 - The example in the settings is the folder as it would be made today, and
   shows under each of the two folders what its words become.
-- "New project folder" is on every screen where a card is at rest: the card
-  screen (new photos or none), the one-time question about reading the working
-  drive, which is the first screen after the welcome when a card is in, and
-  the screen after a run. It is not on a screen that waits for another answer
-  (older photos, already culled, a run to continue) or on one that works.
+- "New project folder" is on the screens where a card is at rest: the card
+  screen (new photos or none) and the screen after a run. It is not on a
+  screen that waits for another answer (the one-time question about reading
+  the working drive, older photos, already culled, a run to continue) or on
+  one that works. It was on the question about reading the working drive for
+  an hour: Pierre saw it there and had it taken off the same day.
   "Back" and "Create folder" return to the screen the button was on, as it
   was; a card pulled out meanwhile leaves the project screen open and "Back"
   then leads to the inbox. A project folder changes nothing about an import:

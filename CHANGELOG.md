@@ -10,9 +10,8 @@ What changed in PTL Muninn, newest first.
   is not there yet. The "/" was taken out of the name before. The settings
   list "/" and `{yy}` with the other words.
 - **New project folder** is now on the card's screens too: when a card is
-  read, on the question about reading the working drive (the first screen
-  after the welcome when a card is in) and after an import. You come back to
-  the same screen once the folder is made.
+  read, and after an import. You come back to the same screen once the folder
+  is made.
 - **A day in a project folder's name** (`{dd}` or `{yyyymmdd}`) is now a real
   day. It was written `00`. The screen offers the days of the month, today
   first. A name with no day in it is unchanged.

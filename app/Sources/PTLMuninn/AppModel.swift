@@ -565,9 +565,10 @@ final class AppModel: ObservableObject {
     var hasProjectFolders: Bool { settings["folders"]["project_folders"].bool }
 
     /// With a card in: "New project folder" is offered when the settings have project
-    /// folders and the working drive is connected.
+    /// folders and the working drive is connected. Not on the question about reading
+    /// the working drive: that screen asks one thing.
     var offersProject: Bool {
-        hasProjectFolders
+        hasProjectFolders && screen != .question
             && (drives.first { $0["role"].string == "working" }?["connected"].bool ?? false)
     }
 

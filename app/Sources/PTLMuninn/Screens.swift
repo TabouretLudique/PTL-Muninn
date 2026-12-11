@@ -823,9 +823,6 @@ struct QuestionScreen: View {
                     Button(t("learn.read", ["drive": drive])) { model.learn() }
                         .buttonStyle(PrimaryButton())
                 }
-                // The first screen a card can lead to: a project folder can be made
-                // from here too.
-                CardFoot(model: model, eject: false)
             }
         }
     }
