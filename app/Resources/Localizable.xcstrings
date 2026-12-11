@@ -15141,6 +15141,54 @@
         }
       }
     },
+    "settings.tree.add": {
+      "extractionState": "manual",
+      "comment": "Settings, folder tree, under the two folders of a project folder: a small button that adds one more folder to every new project folder.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a folder"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter un dossier"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir una carpeta"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordner hinzufügen"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フォルダを追加"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加文件夹"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adicionar uma pasta"
+          }
+        }
+      }
+    },
     "settings.tree.backup": {
       "comment": "Beside the name pattern of one field backup folder.",
       "extractionState": "manual",
@@ -15765,6 +15813,54 @@
         }
       }
     },
+    "settings.tree.more": {
+      "extractionState": "manual",
+      "comment": "Settings, folder tree: beside the button 'Add a folder'. Exports and Photos/Edits are folder names given as examples: keep them as they are.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More folders, made empty in every new project folder. For example Exports or Photos/Edits."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "D’autres dossiers, créés vides dans chaque nouveau dossier de projet. Par exemple Exports ou Photos/Edits."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Más carpetas, creadas vacías en cada carpeta de proyecto nueva. Por ejemplo Exports o Photos/Edits."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weitere Ordner, die in jedem neuen Projektordner leer angelegt werden. Zum Beispiel Exports oder Photos/Edits."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しいプロジェクトフォルダごとに空で作られる、追加のフォルダ。例：Exports、Photos/Edits。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每个新建的项目文件夹里都会创建的其他空文件夹，例如 Exports 或 Photos/Edits。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mais pastas, criadas vazias em cada nova pasta de projeto. Por exemplo Exports ou Photos/Edits."
+          }
+        }
+      }
+    },
     "settings.tree.pick_month": {
       "extractionState": "manual",
       "comment": "Beside the month folder inside the folder of marked photos.",
@@ -15905,6 +16001,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "O Muninn não cria nenhuma pasta para você. As fotos e os vídeos esperam na pasta de entrada até você movê-los para onde quiser."
+          }
+        }
+      }
+    },
+    "settings.tree.remove": {
+      "extractionState": "manual",
+      "comment": "Settings, folder tree: tooltip of the small cross next to a folder that was added to project folders. It only takes the line off the settings; no folder on the drive is removed.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take this folder off the list. Folders already on the working drive are not touched."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retirer ce dossier de la liste. Les dossiers déjà présents sur le disque de travail ne sont pas touchés."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar esta carpeta de la lista. Las carpetas que ya están en el disco de trabajo no se tocan."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diesen Ordner aus der Liste nehmen. Ordner, die schon auf dem Arbeitslaufwerk liegen, bleiben unberührt."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このフォルダをリストから外します。すでに作業用ドライブにあるフォルダはそのままです。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把这个文件夹从列表中移除。工作硬盘上已有的文件夹不受影响。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tirar esta pasta da lista. As pastas que já estão no disco de trabalho não são alteradas."
           }
         }
       }

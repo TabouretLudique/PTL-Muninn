@@ -16,7 +16,9 @@ from datetime import date
 from pathlib import Path, PurePosixPath
 
 from .cards import RAW_EXTS, group_key, lead_order
-from .config import Settings, format_date_pattern, month_folder_parts, pattern_words
+from .config import (Settings, format_date_pattern, month_folder_parts, pattern_words,
+                     split_rel)
+from .errors import ConfigError
 from .hashing import hash_file, quick_fingerprint
 from .ledger import PRESENT_STATES, WORKING_ROLES, Ledger
 from .metadata import merge_marks, mtime_capture
@@ -455,29 +457,53 @@ def _ymd(f: SourceFile) -> tuple[int, int, int]:
     return int(capture[0:4]), int(capture[5:7]), int(capture[8:10])
 
 
-def project_subfolders(settings: Settings, project_folder: str, year: int, month: int,
-                       day: int = 0, project: str = "") -> list[str]:
-    """The two folders a new project folder is given, empty: paths inside the drive. One
-    for the photos that are kept, one for the clips that were organized.
+def _inside_project(typed: str, project_folder: str, year: int, month: int, day: int,
+                    word: str) -> str:
+    """One folder inside a project folder, from its name in the settings: its path
+    inside the drive, or "" when the name gives no folder.
 
-    Their names take the words of the project folder's own name: the date, and the
-    word the person typed. With no word, what joined it to the rest is dropped.
+    The name takes the words of the project folder's own name: the date, and the word
+    the person typed. With no word, what joined it to the rest is dropped.
     """
-    word = safe_component(project.strip()) if project.strip() else ""
-    out: list[str] = []
-    for key in ("lightroom", "project_videos"):
-        parts = []
-        for raw in settings.folder(key):
+    parts = []
+    try:
+        for raw in split_rel(typed):
             text = format_date_pattern(raw, year, month, day, project=word)
             if not word and "project" in pattern_words(raw):
                 text = text.strip(" -_.")
             text = safe_component(text)
             if text:
                 parts.append(text)
-        rel = str(PurePosixPath(project_folder, *parts))
-        if parts and rel not in out:
+    except (ConfigError, ValueError):
+        return ""               # a name the settings check refuses makes no folder
+    return str(PurePosixPath(project_folder, *parts)) if parts else ""
+
+
+def project_subfolders(settings: Settings, project_folder: str, year: int, month: int,
+                       day: int = 0, project: str = "", extra: bool = True) -> list[str]:
+    """The folders a new project folder is given, empty: paths inside the drive. One
+    for the photos that are kept, one for the clips that were organized, then those
+    the settings add (``folders.project_extra``), each once. ``extra=False``: the two.
+    """
+    word = safe_component(project.strip()) if project.strip() else ""
+    typed = [str(settings["folders"][key]) for key in ("lightroom", "project_videos")]
+    if extra:
+        typed += settings.extra_folders()
+    out: list[str] = []
+    for name in typed:
+        rel = _inside_project(name, project_folder, year, month, day, word)
+        if rel and rel not in out:
             out.append(rel)
     return out
+
+
+def project_extra_folders(settings: Settings, project_folder: str, year: int, month: int,
+                          day: int = 0, project: str = "") -> list[str]:
+    """What each line of ``folders.project_extra`` becomes, line for line: its path
+    inside the drive, or "" for a line that gives no folder. For a settings screen."""
+    word = safe_component(project.strip()) if project.strip() else ""
+    return [_inside_project(name, project_folder, year, month, day, word)
+            for name in settings.extra_folders()]
 
 
 def _month_name(settings: Settings, ymd: tuple[int, int, int], today: date) -> str:
@@ -731,7 +757,11 @@ def preview_layout(settings: Settings, place: str = "Place", today: date | None 
         "project_folders": bool(settings["folders"]["project_folders"]),
         "project_folder": project if settings["folders"]["project_folders"] else "",
         "project_subfolders": project_subfolders(settings, project, today.year, today.month,
-                                                 today.day, place or "Place")
+                                                 today.day, place or "Place", extra=False)
+        if settings["folders"]["project_folders"] else [],
+        # What each folder the settings add to a project folder becomes, line for line.
+        "project_extra": project_extra_folders(settings, project, today.year, today.month,
+                                               today.day, place or "Place")
         if settings["folders"]["project_folders"] else [],
     }
 

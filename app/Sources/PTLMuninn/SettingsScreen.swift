@@ -592,7 +592,8 @@ private struct CleanImportTakes: View {
 /// One line of the tree: the drive or a folder.
 private struct TreeRow: Identifiable {
     /// `question` is no folder: a choice asked in the tree, above the folders it decides.
-    enum Kind { case drive, folder, question }
+    /// `add` is no folder either: the line that adds one more folder to a project folder.
+    enum Kind { case drive, folder, question, add }
     var id: String
     var level: Int
     var kind: Kind
@@ -607,6 +608,8 @@ private struct TreeRow: Identifiable {
     var example = ""
     /// The line of a day of videos also holds the choice of camera folders.
     var cameras = false
+    /// A folder the person added: a cross next to its name takes the line away.
+    var remove: (() -> Void)? = nil
 }
 
 /// The working drive after an import, as a tree. Each folder and file name that is a
@@ -615,6 +618,9 @@ private struct TreeRow: Identifiable {
 private struct FolderTree: View {
     @ObservedObject var model: AppModel
     static let indent = 20.0
+    /// How many folders can be added to a project folder: with its two, what the box
+    /// of "New project folder" still shows whole.
+    static let mostExtra = 8
 
     var body: some View {
         let rows = self.rows
@@ -727,6 +733,26 @@ private struct FolderTree: View {
                                 field: "folders.project_videos",
                                 text: $model.draft.projectVideos, hint: t("settings.tree.project_videos"),
                                 example: made(1, model.draft.projectVideos)))
+            // More folders for every new project folder: a line each, with what the
+            // engine makes of its words, then the line that adds one. The first setup
+            // does not offer it: it is for later, in the settings.
+            let more = layout["project_extra"].strings
+            let model = self.model
+            for i in model.draft.projectExtra.indices {
+                let typed = model.draft.projectExtra[i]
+                let becomes = typed.contains("{") && i < more.count && !more[i].isEmpty
+                    ? String(more[i].dropFirst(layout["project_folder"].string.count + 1)) : ""
+                rows.append(TreeRow(
+                    id: "extra_\(i)", level: 2, kind: .folder, field: "folders.project_extra.\(i)",
+                    text: Binding(
+                        get: { i < model.draft.projectExtra.count ? model.draft.projectExtra[i] : "" },
+                        set: { if i < model.draft.projectExtra.count { model.draft.projectExtra[i] = $0 } }),
+                    example: becomes,
+                    remove: { if i < model.draft.projectExtra.count { model.draft.projectExtra.remove(at: i) } }))
+            }
+            if !model.firstSetup && model.draft.projectExtra.count < FolderTree.mostExtra {
+                rows.append(TreeRow(id: "extra_add", level: 2, kind: .add, hint: t("settings.tree.more")))
+            }
         }
         rows.append(TreeRow(id: "card_backups", level: 1, kind: .folder, field: "folders.card_backups",
                             text: $model.draft.cardBackups, hint: t("settings.tree.card_backups")))
@@ -783,6 +809,18 @@ private struct TreeLine: View {
                 Spacer(minLength: 0)
             }
             .padding(.top, 4)
+        } else if row.kind == .add {
+            // One more folder for every new project folder: a new line to type in.
+            HStack(alignment: .top, spacing: 8) {
+                Image(systemName: icon).font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(Theme.teal).frame(width: 18, height: 27)
+                    .accessibilityHidden(true)
+                Button(t("settings.tree.add")) { model.draft.projectExtra.append("") }
+                    .buttonStyle(SmallButton())
+                    .fixedSize()
+                words.padding(.top, 6)
+                Spacer(minLength: 0)
+            }
         } else {
         HStack(alignment: .top, spacing: 8) {
             Image(systemName: icon).font(.system(size: 13, weight: .medium))
@@ -790,6 +828,7 @@ private struct TreeLine: View {
                 .frame(width: 18, height: 27)
             if let text = row.text {
                 VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 2) {
                     TextField("", text: text)
                         .textFieldStyle(.plain)
                         .font(.system(size: 12.5, design: .monospaced))
@@ -799,7 +838,19 @@ private struct TreeLine: View {
                         .background(Theme.background, in: RoundedRectangle(cornerRadius: 7))
                         .overlay(RoundedRectangle(cornerRadius: 7)
                             .stroke(issue.isNull ? Theme.border : Theme.amber, lineWidth: issue.isNull ? 1 : 1.5))
-                        .accessibilityLabel(row.hint)
+                        .accessibilityLabel(row.remove == nil ? row.hint : t("settings.tree.more"))
+                    // A folder the person added can be taken off the list again.
+                    if let remove = row.remove {
+                        Button(action: remove) {
+                            Image(systemName: "xmark").font(.system(size: 9.5, weight: .semibold))
+                                .foregroundStyle(Theme.muted)
+                                .frame(width: 22, height: 27).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .help(t("settings.tree.remove"))
+                        .accessibilityLabel(t("settings.tree.remove"))
+                    }
+                    }
                     // What the pattern in the box gives, right under it: it follows the typing.
                     if !row.example.isEmpty && issue.isNull {
                         Text(t("settings.tree.example", ["name": Words.whole(row.example)]))
@@ -905,6 +956,7 @@ private struct TreeLine: View {
         switch row.kind {
         case .drive: return "externaldrive.fill"
         case .folder, .question: return "folder"
+        case .add: return "folder.badge.plus"
         }
     }
 }

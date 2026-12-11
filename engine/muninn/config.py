@@ -66,6 +66,9 @@ DEFAULTS: dict[str, Any] = {
         # The two folders a new project folder is given.
         "lightroom": "Photos/RAW",       # for the photos you keep: never written by Muninn
         "project_videos": "Videos",      # for the clips you organized
+        # More folders made empty in every new project folder, such as "Exports" or
+        # "Photos/Edits". Each takes the words of the project folder's name.
+        "project_extra": [],
         "card_backups": "Card Backups",
         # The folder of one field backup inside it. The date is the day of the backup;
         # {card_name} is the card's own name, or its camera brand ("Sony card").
@@ -225,6 +228,20 @@ class Settings:
     def folder(self, key: str) -> tuple[str, ...]:
         return split_rel(self.data["folders"][key])
 
+    def extra_folders(self) -> list[str]:
+        """The folders a new project folder is given besides its two, as they were
+        typed and in their order. An entry left empty stays in its place, so that a
+        screen can tell which line is which."""
+        extra = self.data["folders"].get("project_extra")
+        return [str(e) for e in extra] if isinstance(extra, list) else []
+
+    def tidy(self) -> "Settings":
+        """The settings as they are saved: a line of ``project_extra`` that was left
+        empty is not kept."""
+        folders = self.data["folders"]
+        folders["project_extra"] = [e.strip() for e in self.extra_folders() if e.strip()]
+        return self
+
     def to_json(self) -> dict:
         return copy.deepcopy(self.data)
 
@@ -300,6 +317,16 @@ class Settings:
             if "{" in str(d["folders"][key]):
                 self._check_pattern(add, f"folders.{key}", str(d["folders"][key]),
                                     {"project": "x"})
+        if not isinstance(d["folders"]["project_extra"], list):
+            add("folders.project_extra", "choice", "folders.project_extra must be a list of folders")
+        for i, extra in enumerate(self.extra_folders()):
+            # One more folder of a project folder. A line left empty is no folder.
+            try:
+                split_rel(extra)
+            except ConfigError as exc:
+                add(f"folders.project_extra.{i}", "path", str(exc))
+            if "{" in extra:
+                self._check_pattern(add, f"folders.project_extra.{i}", extra, {"project": "x"})
         for key in ("month_folder", "day_folder"):
             pattern = str(d["folders"][key])
             if "{" not in pattern:

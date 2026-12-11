@@ -286,7 +286,8 @@ struct ProjectScreen: View {
                         if days > 0 && !dayFirst { dayMenu(days) }
                     }
                     // The folder as it will be on the drive: its name, and what is in it.
-                    VStack(alignment: .leading, spacing: 9) {
+                    // Closer lines when the settings add many folders, so that it stays whole.
+                    VStack(alignment: .leading, spacing: shown["subfolders"].array.count > 6 ? 5 : 9) {
                         Caption(symbol: "externaldrive", text: t("project.caption", ["drive": model.driveName]))
                         // The folders it lies in, then the folder, then its own folders.
                         ForEach(Array(above.enumerated()), id: \.offset) { i, part in

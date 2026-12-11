@@ -386,6 +386,22 @@ enum Snapshots {
                                 {"role": "backup", "name": "DRAGON 2-1", "connected": false}]}
                     """)
             }),
+            // More folders in every new project folder: three were added, one with a word.
+            ("05-settings-more-folders", model(.settings) {
+                $0.folded = ["names", "takes"]
+                $0.volumes = volumes
+                var draft = SettingsDraft(settings)
+                draft.projectExtra = ["Exports", "Photos/Edits", "{project} Audio"]
+                $0.draft = draft
+                let more = layout.replacingOccurrences(
+                    of: #""project_subfolders""#,
+                    with: #""project_extra": ["2026-12-00-Lisbon/Exports", "2026-12-00-Lisbon/Photos/Edits", "2026-12-00-Lisbon/Lisbon Audio"], "project_subfolders""#)
+                $0.shown = JSONValue.parse("""
+                    {"layout": \(more), "issues": [],
+                     "drives": [{"role": "working", "name": "GEKO 1-1", "connected": true},
+                                {"role": "backup", "name": "DRAGON 2-1", "connected": false}]}
+                    """)
+            }),
             // What a clean import takes, alone.
             ("05-settings-clean-import", model(.settings) {
                 $0.folded = ["names", "folders"]
@@ -870,6 +886,16 @@ enum Snapshots {
                 $0.projectMonth = "2026-12"
                 $0.projectDay = 11
                 $0.projectShown = project("2026/261211-Lisbon", existing: ["2026/261204-Porto"], day: 11)
+            }),
+            // The settings add three folders to every new project folder: the box
+            // lists them with the two.
+            ("42-new-project-more-folders", model(.project) {
+                $0.projectWord = "Lisbon"
+                $0.projectMonth = "2026-12"
+                $0.projectShown = project("2026-12-00-Lisbon",
+                                          inside: ["Photos/RAW", "Videos", "Exports", "Project Files/Edit",
+                                                   "Project Files/Music", "Project Files/SFX VFX",
+                                                   "Project Files/VO"])
             }),
             // The photos are done: only the clips wait.
             ("39-videos-to-organize", model(.noCard) {

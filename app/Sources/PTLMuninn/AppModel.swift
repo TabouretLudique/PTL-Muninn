@@ -43,6 +43,8 @@ struct SettingsDraft: Equatable {
     var monthFolder = ""
     var lightroom = ""
     var projectVideos = ""
+    /// More folders made in every new project folder: one line each, as typed.
+    var projectExtra: [String] = []
     var cardBackups = ""
     /// The name pattern of one field backup folder inside it.
     var backupFolder = ""
@@ -80,6 +82,7 @@ struct SettingsDraft: Equatable {
         monthFolder = folders["month_folder"].string
         lightroom = folders["lightroom"].string
         projectVideos = folders["project_videos"].string
+        projectExtra = folders["project_extra"].strings
         cardBackups = folders["card_backups"].string
         backupFolder = folders["card_backup_folder"].string
         let names = settings["names"]
@@ -311,6 +314,9 @@ final class AppModel: ObservableObject {
                         "project_folders": draft.projectFolders,
                         "month_folder": draft.monthFolder, "lightroom": draft.lightroom,
                         "project_videos": draft.projectVideos,
+                        // A line left empty is sent too: the engine answers line for
+                        // line, and keeps no empty one when it saves.
+                        "project_extra": draft.projectExtra,
                         "card_backups": draft.cardBackups,
                         "card_backup_folder": draft.backupFolder],
             "names": ["rename_photos": draft.renamePhotos, "photo": draft.photoName,

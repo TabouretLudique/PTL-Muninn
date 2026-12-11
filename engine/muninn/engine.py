@@ -1518,9 +1518,9 @@ class Engine:
         except ValueError as exc:
             raise ConfigError(f"A month is written like 2026-12, not {month!r}") from exc
         # The days a screen can offer: none when no name of the settings holds a day.
+        named = [str(folders[k]) for k in ("month_folder", "lightroom", "project_videos")]
         days = calendar.monthrange(year, mon)[1] if any(
-            pattern_has_day(str(folders[k]))
-            for k in ("month_folder", "lightroom", "project_videos")) else 0
+            pattern_has_day(p) for p in named + self.settings.extra_folders()) else 0
         if not days:
             day = 0
         elif not day:

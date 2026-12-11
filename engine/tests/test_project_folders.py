@@ -326,6 +326,106 @@ def test_a_name_that_keeps_all_project_folders_in_one_folder(tmp_path):
     loose.engine.close()
 
 
+# ---- more folders in every new project folder --------------------------------------
+
+def test_the_folders_the_settings_add_are_made_in_every_new_project_folder(tmp_path):
+    """`folders.project_extra`: each line is one more empty folder of a new project
+    folder. It takes the words of the name, and a "/" for a folder inside another."""
+    world = World(tmp_path, profile={"folders": {"project_extra": [
+        "Exports", "Photos/Edits", "{project} Audio", "  ", "{yyyymmdd} Notes"]}})
+    shown = world.engine.project_folder("Lisbon", "2026-12", day=9)
+    # One of them holds a day: a day is asked for, as for the two folders.
+    assert shown["name"] == "2026-12-00-Lisbon" and (shown["day"], shown["days"]) == (9, 31)
+    assert shown["subfolders"] == [
+        "2026-12-00-Lisbon/Photos/RAW", "2026-12-00-Lisbon/Videos", "2026-12-00-Lisbon/Exports",
+        "2026-12-00-Lisbon/Photos/Edits", "2026-12-00-Lisbon/Lisbon Audio",
+        "2026-12-00-Lisbon/20261209 Notes"]
+    assert list(world.work.iterdir()) == []                          # asking wrote nothing
+
+    made = world.engine.project_folder("Lisbon", "2026-12", create=True, day=9)
+    assert _tree(world.work / made["name"]) == [
+        "20261209 Notes", "Exports", "Lisbon Audio", "Photos", "Photos/Edits", "Photos/RAW",
+        "Videos"]
+    assert not [p for p in world.work.rglob("*") if p.is_file()]     # folders, and nothing in them
+    # With no word, what joined it to the rest is dropped.
+    bare = world.engine.project_folder("", "2026-12", day=9)
+    assert bare["subfolders"][2:] == ["2026-12-00/Exports", "2026-12-00/Photos/Edits",
+                                      "2026-12-00/Audio", "2026-12-00/20261209 Notes"]
+    world.engine.close()
+
+
+def test_a_folder_named_twice_is_made_once_and_one_that_is_only_the_word_can_be_none(tmp_path):
+    world = World(tmp_path, profile={"folders": {"project_extra": [
+        "Videos", "Exports", "exports/", "Exports", "{project}"]}})
+    shown = world.engine.project_folder("Lisbon", "2026-12")
+    assert shown["subfolders"] == [
+        "2026-12-00-Lisbon/Photos/RAW", "2026-12-00-Lisbon/Videos", "2026-12-00-Lisbon/Exports",
+        "2026-12-00-Lisbon/exports", "2026-12-00-Lisbon/Lisbon"]
+    # No word: the line that is only the word gives no folder, and the rest is made.
+    made = world.engine.project_folder("", "2026-12", create=True)
+    assert all(rel.startswith("2026-12-00/") for rel in made["subfolders"])
+    assert {p.name.lower() for p in (world.work / "2026-12-00").iterdir()} == {
+        "photos", "videos", "exports"}
+    world.engine.close()
+
+
+def test_a_project_folder_that_exists_is_given_no_folder_later(tmp_path):
+    """Folders are added to the settings after project folders were made: those are
+    not touched. Only a new project folder gets them."""
+    world = World(tmp_path)
+    old = world.engine.project_folder("Lisbon", "2026-12", create=True)
+    before = _tree(world.work)
+    world.settings = Settings(deep_merge(world.settings.to_json(),
+                                         {"folders": {"project_extra": ["Exports"]}}))
+    world.restart()
+    with pytest.raises(DestinationExists):
+        world.engine.project_folder("Lisbon", "2026-12", create=True)
+    assert _tree(world.work) == before and not (world.work / old["name"] / "Exports").exists()
+    new = world.engine.project_folder("Porto", "2026-12", create=True)
+    assert (world.work / new["name"] / "Exports").is_dir()
+    world.engine.close()
+
+
+def test_a_line_that_would_leave_the_project_folder_makes_no_folder(tmp_path):
+    """The settings check refuses "..". A settings file written by hand can still hold
+    it: such a line is passed over, and nothing is made outside the project folder."""
+    world = World(tmp_path, profile={"folders": {"project_extra": [
+        "../Beside", "../../Outside", "Kept/../../Up", "/Exports", "{nonsense}"]}})
+    made = world.engine.project_folder("Lisbon", "2026-12", create=True)
+    assert made["subfolders"] == ["2026-12-00-Lisbon/Photos/RAW", "2026-12-00-Lisbon/Videos",
+                                  "2026-12-00-Lisbon/Exports"]
+    assert _tree(world.work) == ["2026-12-00-Lisbon", "2026-12-00-Lisbon/Exports",
+                                 "2026-12-00-Lisbon/Photos", "2026-12-00-Lisbon/Photos/RAW",
+                                 "2026-12-00-Lisbon/Videos"]
+    assert not [p for p in world.tmp.rglob("*") if p.name in ("Beside", "Outside", "Up")]
+    world.engine.close()
+
+
+def test_a_clip_moved_into_one_of_the_added_folders_is_still_known(tmp_path):
+    world = World(tmp_path, profile={"folders": {"project_extra": ["Exports"]}})
+    clip = _imported_clip(world)
+    made = world.engine.project_folder("Polynesia", "2026-12", create=True)
+    shutil.move(clip, world.work / made["name"] / "Exports" / clip.name)
+    assert world.engine.reconcile()["moved"] == 1
+    world.engine.close()
+
+
+def test_the_settings_show_each_added_folder_line_for_line():
+    settings = Settings({"folders": {"month_folder": "{yyyy}/{yy}{mm}{dd}-{project}",
+                                     "project_extra": ["Exports", "", "{project} Audio", "../x"]}})
+    shown = preview_layout(settings, "Lisbon", date(2026, 12, 11))
+    # The two folders stay the two: a screen shows the added ones on lines of their own.
+    assert shown["project_subfolders"] == ["2026/261211-Lisbon/Photos/RAW",
+                                           "2026/261211-Lisbon/Videos"]
+    assert shown["project_extra"] == ["2026/261211-Lisbon/Exports", "",
+                                      "2026/261211-Lisbon/Lisbon Audio", ""]
+    off = Settings({"folders": {"project_folders": False, "project_extra": ["Exports"]}})
+    assert preview_layout(off, "Lisbon", date(2026, 12, 11))["project_extra"] == []
+    # What is saved keeps no empty line.
+    assert settings.tidy()["folders"]["project_extra"] == ["Exports", "{project} Audio", "../x"]
+    assert Settings({})["folders"]["project_extra"] == []
+
+
 def test_a_folder_muninn_made_is_not_asked_to_be_read_first(world):
     """A project folder is empty when it is made. The files that arrive in it later are
     ones Muninn imported: the next import must not ask to read the working drive."""
@@ -432,6 +532,12 @@ def test_the_new_folder_settings_are_checked():
     assert fields(lightroom="Photos/{project} RAW", project_videos="{yyyy} Videos") == []
     assert fields(lightroom="Photos/{place}") == ["folders.lightroom"]
     assert fields(project_videos="{card_name}") == ["folders.project_videos"]
+    # More folders of a project folder: each line is checked on its own, and a line
+    # left empty is no mistake.
+    assert fields(project_extra=["Exports", "", "Photos/Edits", "{yyyy} {project}"]) == []
+    assert fields(project_extra=["Exports", "../Up", "{card_name}", "{"]) == [
+        "folders.project_extra.1", "folders.project_extra.2", "folders.project_extra.3"]
+    assert fields(project_extra="Exports") == ["folders.project_extra"]
     # A "/" in the name of a project folder puts it inside a folder. ".." does not.
     assert fields(month_folder="{yyyy}/{yy}{mm}{dd}-{project}") == []
     assert fields(month_folder="{yyyy}/../{project}") == ["folders.month_folder"]

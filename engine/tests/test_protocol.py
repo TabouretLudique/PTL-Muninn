@@ -286,6 +286,27 @@ def test_a_project_folder_is_made_on_request_and_never_replaced(client, tmp_path
     wrong = client.call("preview", patch={"folders": {"month_folder": "{yyyy}/../{project}"}})
     assert [(i["field"], i["code"]) for i in wrong["issues"]] == [("folders.month_folder", "path")]
 
+    # More folders in every new project folder: lines of the settings. A line being
+    # typed is shown line for line, and a line left empty is not saved.
+    more = {"folders": {"project_extra": ["Exports", " ", "Photos/Edits ", "{project} Audio"]}}
+    typing = client.call("preview", place="Lisbon", patch=more)
+    assert typing["issues"] == []
+    assert [rel.split("/")[-1] for rel in typing["layout"]["project_extra"]] \
+        == ["Exports", "", "Edits", "Lisbon Audio"]
+    saved = client.call("set_settings", patch=more)
+    assert saved["settings"]["folders"]["project_extra"] == ["Exports", "Photos/Edits",
+                                                              "{project} Audio"]
+    plus = client.call("project_folder", project="Faro", month="2026-11", day=2, create=True)
+    assert plus["subfolders"] == [
+        "2026/261102-Faro/Photos/RAW", "2026/261102-Faro/Faro Videos", "2026/261102-Faro/Exports",
+        "2026/261102-Faro/Photos/Edits", "2026/261102-Faro/Faro Audio"]
+    assert all((work / rel).is_dir() for rel in plus["subfolders"])
+    assert not (work / "2026/261128-Porto/Exports").exists()     # the one made before: as it was
+    bad = {"folders": {"project_extra": ["Exports", "../Up", "{card_name}"]}}
+    assert [(i["field"], i["code"]) for i in client.call("preview", patch=bad)["issues"]] == [
+        ("folders.project_extra.1", "path"), ("folders.project_extra.2", "pattern")]
+    assert client.fail("set_settings", patch=bad)["code"] == "config"
+
     client.call("set_settings", patch={"folders": {"project_folders": False}})
     assert client.fail("project_folder", project="Porto", create=True)["code"] == "config"
     assert not (work / "2026-12-00-Porto").exists()

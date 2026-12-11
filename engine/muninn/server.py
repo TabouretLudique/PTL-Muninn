@@ -212,6 +212,7 @@ class Server:
         problems = [p for p in merged.problems() if p != "no working drive is set"]
         if problems:
             raise ConfigError("; ".join(problems), problems=problems)
+        merged.tidy()
         save_settings(engine.data_dir, merged)
         engine.settings = merged
         return self._settings_json(engine)
