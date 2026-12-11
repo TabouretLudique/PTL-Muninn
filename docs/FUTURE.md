@@ -152,16 +152,6 @@ Set aside when the switch "Open Muninn when a memory card goes in" was made
   a card in a USB reader and an SSD look alike to macOS, and cards pass 512 GB.
   The DCIM folder was kept as the only rule.
 
-## Photos straight into the project's Lightroom folder (2026-12-11)
-
-The approved mockup of "Import into a project" showed "Photos into Photos /
-Lisbon RAW". That is the Lightroom folder, which Muninn never writes into
-(decision 9), so the photos wait in a `Photos Inbox` inside the project
-instead (decision 45). Pierre was asked on 2026-12-11 whether an import he
-sends into a project may add its photos to that folder directly, new files
-only. If he says yes, the rule in `CLAUDE.md` and decision 9 change first,
-then `Engine._target`, with a test that nothing there is replaced.
-
 ## Choosing the folders inside a project at each import (2026-12-11)
 
 The mockup said "No mapping step": the folders come from the settings, or two

@@ -25,6 +25,11 @@ the repository (see `.gitignore`). Read `CLAUDE.local.md` too if it exists.
   it writes nothing.
 - **Never write into the Lightroom folder** (`Photos/RAW`), never touch a
   Lightroom catalog, never erase a photo. "Clear" means move to `To delete`.
+  One exception, approved by Pierre on 2026-12-11 ("Okay, I agree with your
+  proposal to have the settings"): with `import.project_photos` set to
+  `photo_folder`, an import sent into a project adds its photos to that
+  project's photo folder. New files only, never a replacement or a removal
+  (decision 46, tested in `engine/tests/test_import_into_project.py`).
 - **Nothing personal in the engine.** Drive names, folder names and paths
   belong in `profiles/*.json`. `engine/tests/test_profile.py` checks it.
 - **Mac-specific code lives in `engine/muninn/platform/macos.py` only.** The

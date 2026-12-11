@@ -64,7 +64,8 @@ DEFAULTS: dict[str, Any] = {
         "month_folder": "{yyyy}-{mm}-00-{project}",
         "month_from": "capture",         # capture | today
         # The two folders a new project folder is given.
-        "lightroom": "Photos/RAW",       # for the photos you keep: never written by Muninn
+        "lightroom": "Photos/RAW",       # for the photos you keep: Muninn writes here only
+                                         # for import.project_photos = photo_folder (adds only)
         "project_videos": "Videos",      # for the clips you organized
         # More folders made empty in every new project folder, such as "Exports" or
         # "Photos/Edits". Each takes the words of the project folder's name.
@@ -110,6 +111,10 @@ DEFAULTS: dict[str, Any] = {
         # "Ask where to import": each clean import asks for the inboxes or a project
         # folder, whose own folders then get the photos and the clips. Needs project folders.
         "ask_where": False,
+        # Where the photos of an import sent into a project go: a Photos Inbox inside it
+        # (inbox), or straight into its photo folder, folders.lightroom (photo_folder),
+        # which then only gets new files (decision 46). Clips go to its video folder.
+        "project_photos": "inbox",
     },
     # Not used: whether Muninn opens when a card goes in is kept by macOS (decision 44).
     "app": {"open_on_card_insert": False},
@@ -321,6 +326,9 @@ class Settings:
             add("import.backup_card", "choice", "import.backup_card must be ask, always or never")
         if not isinstance(d["import"].get("ask_where"), bool):
             add("import.ask_where", "choice", "import.ask_where must be true or false")
+        if d["import"].get("project_photos") not in {"inbox", "photo_folder"}:
+            add("import.project_photos", "choice",
+                "import.project_photos must be inbox or photo_folder")
         if d["import"]["confirm_known"] not in {"sample", "full"}:
             add("import.confirm_known", "choice", "import.confirm_known must be sample or full")
         if d["cloud"]["method"] not in _CLOUD:

@@ -496,6 +496,18 @@ enum Snapshots {
                     """)
             }),
             // "Ask where to import", on: each clean import asks for the inbox or a project.
+            // "In a project, photos go to": straight into the photo folder, with the warning.
+            ("05-settings-project-photos", model(.settings) {
+                $0.folded = ["names", "takes"]
+                $0.volumes = volumes
+                $0.settings = straightSettings
+                $0.draft = SettingsDraft(straightSettings)
+                $0.shown = JSONValue.parse("""
+                    {"layout": \(layout), "issues": [],
+                     "drives": [{"role": "working", "name": "GEKO 1-1", "connected": true},
+                                {"role": "backup", "name": "DRAGON 2-1", "connected": false}]}
+                    """)
+            }),
             ("05-settings-ask-where", model(.settings) {
                 $0.folded = ["names", "folders"]
                 $0.volumes = volumes
@@ -858,6 +870,12 @@ enum Snapshots {
                 $0.plan = plan(whereNeed(choice: lisbon["folder"].string, project: lisbon))
                 $0.whereChoice = lisbon["folder"].string
             }),
+            // With the photos going straight into the project's photo folder (decision 46).
+            ("44-where-photo-folder", model(.question) {
+                $0.settings = straightSettings
+                $0.plan = plan(whereNeed(choice: lisbonStraight["folder"].string, project: lisbonStraight))
+                $0.whereChoice = lisbonStraight["folder"].string
+            }),
             // The first time: no import went into a project yet, the main inbox is chosen.
             ("44-where-first-time", model(.question) {
                 $0.plan = plan(whereNeed(choice: "", project: .null))
@@ -875,6 +893,15 @@ enum Snapshots {
             }),
             // "New project": the folder is made, then the card goes into it.
             ("46-new-project-import", model(.project) {
+                $0.projectForImport = true
+                $0.projectWord = "Lisbon"
+                $0.projectMonth = "2026-12"
+                $0.projectDay = 11
+                $0.projectShown = project("2026-12-11-Lisbon", day: 11,
+                                          inside: ["Photos/Lisbon RAW", "Lisbon Videos"])
+            }),
+            ("46-new-project-import-photo-folder", model(.project) {
+                $0.settings = straightSettings
                 $0.projectForImport = true
                 $0.projectWord = "Lisbon"
                 $0.projectMonth = "2026-12"
@@ -1005,6 +1032,24 @@ enum Snapshots {
         """).array
 
     private static var lisbon: JSONValue { projectList[0] }
+
+    /// Lisbon when the photos go straight into the project's photo folder.
+    private static var lisbonStraight: JSONValue {
+        var project = lisbon.any as? [String: Any] ?? [:]
+        project["photos"] = "Photos/Lisbon RAW"
+        return JSONValue(project)
+    }
+
+    /// The sample settings with the photos of an import sent into a project going
+    /// straight into its photo folder (decision 46).
+    private static var straightSettings: JSONValue {
+        var all = settings.any as? [String: Any] ?? [:]
+        var imports = all["import"] as? [String: Any] ?? [:]
+        imports["project_photos"] = "photo_folder"
+        imports["ask_where"] = true
+        all["import"] = imports
+        return JSONValue(all)
+    }
 
     /// What the engine answers about a project folder that is not made yet.
     private static func project(_ name: String, existing: [String] = [], taken: Bool = false,

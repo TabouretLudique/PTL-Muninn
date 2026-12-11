@@ -229,10 +229,15 @@ first for a clean import whose `PlanOptions.into` is not answered. `into` is
 `""` for the main inbox or a folder of the working drive, checked by
 `Engine._inside_drive` (on the drive, there, not the inboxes or the card
 backups). `Engine._target` says where the photos and the clips go in it: a
-`Photos Inbox` at its top for the photos (never the project's Lightroom
-folder), and the folder of `folders.project_videos` for the clips, found
-inside the project by the same patterns that find project folders
-(`any_month_folder_levels`), or a `Videos Inbox` at its top. `build_plan`
+`Photos Inbox` at its top for the photos, or the project's photo folder
+(`folders.lightroom`) when `import.project_photos` is `photo_folder` and the
+project has both its folders (decision 46), and the folder of
+`folders.project_videos` for the clips, or a `Videos Inbox` at its top. Both
+are found inside the project by the same patterns that find project folders
+(`any_month_folder_levels`). Copying into the photo folder is the same copy
+as everywhere: a name already taken gets another, nothing is replaced. The
+menu is a row of the folder tree in the settings (`ProjectPhotos`, kind
+`.photos`). `build_plan`
 takes those two paths (`into`) and `_plan_clean_import` sends every photo and
 clip there, with no question about culling; the rest of the plan, the copy
 and the checks are the same.

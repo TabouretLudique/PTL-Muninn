@@ -88,9 +88,11 @@ card yet" until it can prove otherwise.
   each clean import asks where the card goes: the project you used last time
   (already chosen, so it stays two clicks), the main inbox, another project
   folder, or a new one made on the spot. In the project, the photos wait in a
-  `Photos Inbox` of their own, ready to cull, and the clips go into its video
-  folder. The home screen lists the projects that got new files until you
-  mark them as done. Off, everything goes to the main inbox as before.
+  `Photos Inbox` of their own, ready to cull, or go straight into its photo
+  folder if you choose so (Muninn then only adds new files there), and the
+  clips go into its video folder. The home screen lists the projects that got
+  new files until you mark them as done. Off, everything goes to the main
+  inbox as before.
 - **Fits your layout.** Folder names, file name patterns, what counts as a pick
   (stars, color labels, the pick flag, photos protected in the camera) and
   how videos are split by camera are all settings.
@@ -121,7 +123,7 @@ Working drive
 ├── Card Backups
 │   └── 2026-12-04 Sony card     a field backup: the card as it is
 └── 2026-12-00-Lisbon            a project folder, made only when you ask
-    ├── Photos/RAW               for the photos you keep (Muninn never writes here)
+    ├── Photos/RAW               for the photos you keep (Muninn adds here only if you choose)
     ├── Videos                   clips of an import sent to this project
     └── Photos Inbox             photos of an import sent here, to cull
 
@@ -137,6 +139,8 @@ Backup drive
   that folder yourself.
 - It never replaces a file that is already there.
 - It never writes into your Lightroom folder and never touches a photo catalog.
+  The one exception is yours to choose: an import you send into a project can
+  add its photos to that project's photo folder, new files only.
 
 ## Install
 
@@ -284,7 +288,7 @@ translations, a Windows adapter, fixes.
 - **Want to change the code?** Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
   and [CLAUDE.md](CLAUDE.md) first. The rules that matter most:
   - Never write to a memory card, never erase a photo, never write into the
-    Lightroom folder.
+    Lightroom folder (except the one setting, decision 46, which only adds).
   - Nothing personal in the engine: drive names, folders and paths belong in
     profiles.
   - Mac-specific code stays in `engine/muninn/platform/macos.py`. The rest of

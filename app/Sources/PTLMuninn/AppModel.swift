@@ -74,6 +74,8 @@ struct SettingsDraft: Equatable {
     var oldPhotos = "ask"
     var keepClipXML = false
     var askWhere = false
+    /// Where the photos of an import sent into a project go: "inbox" or "photo_folder".
+    var projectPhotos = "inbox"
 
     init() {}
 
@@ -114,6 +116,8 @@ struct SettingsDraft: Equatable {
         let old = settings["import"]["old_photos"].string
         oldPhotos = old.isEmpty ? "ask" : old
         askWhere = settings["import"]["ask_where"].bool
+        let into = settings["import"]["project_photos"].string
+        projectPhotos = into.isEmpty ? "inbox" : into
     }
 }
 
@@ -376,7 +380,7 @@ final class AppModel: ObservableObject {
             "working_drive": draft.working.json,
             "backup_drive": draft.backup.json,
             "import": ["backup_card": draft.backupCard, "old_photos": draft.oldPhotos,
-                       "ask_where": draft.askWhere],
+                       "ask_where": draft.askWhere, "project_photos": draft.projectPhotos],
             "picks": ["stars_min": draft.starsMin, "color_labels": draft.colorLabels,
                       "lightroom_flag": draft.flag, "protected_in_camera": draft.locked],
             "folders": ["inbox": draft.inbox, "to_cull": draft.toCull, "to_import": draft.toImport,

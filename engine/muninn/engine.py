@@ -1577,17 +1577,21 @@ class Engine:
     def _target(self, root: Path, folder: str, imports: dict) -> dict:
         """Where an import into that folder puts its photos and its clips, as paths inside
         the folder. The photos wait in a Photos Inbox at its top (``folders.inbox``),
-        to be culled from there: the project's own photo folder (``folders.lightroom``)
-        is the Lightroom folder, which Muninn never writes into (decision 9). The clips
-        go into the project's video folder (``folders.project_videos``, found whatever
-        words filled its name), or a Videos Inbox at its top for a folder laid out
-        another way. ``layout`` is "template" when both folders of a project folder are
-        there. ``new``: the folders that are not there yet, made by the run."""
+        to be culled from there; with ``import.project_photos`` set to "photo_folder"
+        they go straight into the project's photo folder (``folders.lightroom``), the
+        one exception to decision 9 (decision 46): the copy only ever adds a file there,
+        under a name that is free. The clips go into the project's video folder
+        (``folders.project_videos``), or a Videos Inbox at its top for a folder laid out
+        another way. Both are found whatever words filled their names. ``layout`` is
+        "template" when both folders of a project folder are there. ``new``: the
+        folders that are not there yet, made by the run."""
         here = root.joinpath(*folder.split("/"))
         found = {kind: _find_inside(here, str(self.settings["folders"][key]))
                  for kind, key in (("photos", "lightroom"), ("videos", "project_videos"))}
         layout = "template" if found["photos"] and found["videos"] else "other"
-        photos = "/".join(self.settings.folder("inbox"))
+        straight = (layout == "template"
+                    and self.settings["import"].get("project_photos") == "photo_folder")
+        photos = found["photos"] if straight else "/".join(self.settings.folder("inbox"))
         videos = found["videos"] or "/".join(self.settings.folder("videos_inbox"))
         return {"folder": folder, "name": PurePosixPath(folder).name, "layout": layout,
                 "photos": photos, "videos": videos,

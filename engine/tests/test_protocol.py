@@ -517,6 +517,27 @@ def test_an_import_into_a_project_and_its_row_until_mark_as_done(client, tmp_pat
     assert client.fail("project_done", folder=made["name"], done="no")["code"] == "bad_request"
 
 
+def test_photos_straight_into_the_project_photo_folder_when_the_settings_say_so(client, tmp_path):
+    """``import.project_photos`` = "photo_folder" (decision 46): the projects listing and
+    the run name the project's photo folder, which only gets new files."""
+    work, card = _ready(client, tmp_path)
+    assert client.fail("set_settings", patch={"import": {"project_photos": "RAW"}})["code"] == "config"
+    client.call("set_settings", patch={"import": {"ask_where": True, "project_photos": "photo_folder"}})
+    assert client.call("get_settings")["settings"]["import"]["project_photos"] == "photo_folder"
+    made = client.call("project_folder", project="Lisbon", month="2026-12", create=True)
+    raw = work / made["name"] / "Photos/RAW"
+    (raw / "kept.ARW").write_bytes(b"culled before")
+    listed = client.call("projects")["projects"]
+    assert [(p["photos"], p["videos"]) for p in listed] == [("Photos/RAW", "Videos")]
+    scan = client.call("scan", root=str(card))
+    plan = client.call("plan", scan_id=scan["scan_id"], options={"into": made["name"]})
+    ran = client.call("run", plan_id=plan["plan_id"])
+    assert ran["state"] == "completed"
+    assert [f["path"] for f in ran["folders"]] == [f"{made['name']}/Photos/RAW"]
+    assert len(list(raw.iterdir())) == 4 and (raw / "kept.ARW").read_bytes() == b"culled before"
+    assert not (work / made["name"] / "Photos Inbox").exists()
+
+
 def test_reading_the_working_drive_first(client, tmp_path):
     work, card = _ready(client, tmp_path)
     raw = work / "2026-11-00-Hawaii" / "Photos" / "RAW"

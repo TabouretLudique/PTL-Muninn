@@ -277,10 +277,12 @@ struct ProjectScreen: View {
         }
         let dayFirst = Words.dayFirst
         // "New project" on "Where should this card go?": the folder is made, then the card
-        // goes into it: the photos into a Photos Inbox of its own (never its Lightroom
-        // folder), which the box shows with how many photos go there.
+        // goes into it. The box shows where the photos go, with how many: a Photos Inbox of
+        // its own, or its photo folder when the settings say so (decision 46).
         let forImport = model.projectForImport
         let photos = model.plan["summary"]["by_kind"]["photo"]["new"].int
+        let straight = model.settings["import"]["project_photos"].string == "photo_folder"
+        let photoCount = forImport && photos > 0 ? t("count.photos", ["n": photos]) : ""
         Page(title: t(forImport ? "project.title.import" : "project.title"),
              subtitle: t(forImport ? "project.subtitle.import" : "project.subtitle",
                          ["drive": model.driveName]),
@@ -345,12 +347,14 @@ struct ProjectScreen: View {
                         ForEach(Array(above.enumerated()), id: \.offset) { i, part in
                             folder(part, level: i, strong: i == above.count - 1)
                         }
-                        ForEach(shown["subfolders"].strings, id: \.self) { path in
-                            folder(String(path.dropFirst(name.count + 1)), level: max(above.count, 1))
+                        // The first of its folders is the photo folder.
+                        ForEach(Array(shown["subfolders"].strings.enumerated()), id: \.offset) { i, path in
+                            folder(String(path.dropFirst(name.count + 1)), level: max(above.count, 1),
+                                   count: straight && i == 0 ? photoCount : "")
                         }
-                        if forImport && photos > 0 {
+                        if !straight && !photoCount.isEmpty {
                             folder(model.settings["folders"]["inbox"].string, level: max(above.count, 1),
-                                   count: t("count.photos", ["n": photos]))
+                                   count: photoCount)
                         }
                     }
                     .padding(.horizontal, 14).padding(.vertical, 12)

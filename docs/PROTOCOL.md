@@ -169,6 +169,8 @@ What a clean import takes and how it names it:
   or false).
 - `import.old_photos`: `ask`, `leave_out` or `include`, for photos older than
   the last import.
+- `import.project_photos`: `inbox` (the default) or `photo_folder`: where the
+  photos of an import sent into a project go (see `projects`, decision 46).
 
 A wrong value is an issue with the code `choice`. A field backup takes the
 whole card as it is, whatever these say.
@@ -547,10 +549,12 @@ the name of the settings gives, and any other folder an import went into, the
 last imported into first, then the newest made. `folder` is a path inside the
 drive, `name` its last part. `photos` and `videos` say where an import puts
 them, as paths inside that folder. The photos wait in a `Photos Inbox` at its
-top (`folders.inbox`): never in the project's photo folder
-(`folders.lightroom`), which is the Lightroom folder. The clips go into the
-project's video folder (`folders.project_videos`, found whatever words filled
-it), or a `Videos Inbox` at its top (`folders.videos_inbox`). `layout` is
+top (`folders.inbox`). With `import.project_photos` set to `photo_folder`, they
+go straight into the project's photo folder (`folders.lightroom`) when the
+project has both its folders: Muninn only adds files there, under a name that
+is free, and never replaces or removes one. The clips go into the project's
+video folder (`folders.project_videos`), or a `Videos Inbox` at its top
+(`folders.videos_inbox`). Both folders are found whatever words filled them. `layout` is
 `"template"` when both folders of a project folder are there, `"other"`
 otherwise. `new` lists the folders that are not there yet: the run makes
 them. `last_import` is when the last import into it

@@ -2,15 +2,17 @@
 
 Off by default: nothing is asked and everything goes to the inboxes, as before. On,
 each clean import asks for the inboxes or a project folder of the working drive. The
-photos then wait in a Photos Inbox inside the project, never in its photo folder (the
-Lightroom folder, decision 9); the clips go into its video folder, or a Videos Inbox
-for a folder laid out another way. Nothing outside the chosen folder is written,
-nothing there is replaced, and "Safe to format" keeps its one rule.
+photos then wait in a Photos Inbox inside the project; with "import.project_photos" set
+to "photo_folder" they go straight into its photo folder (decision 46), where Muninn
+only adds files. The clips go into its video folder, or a Videos Inbox for a folder laid
+out another way. Nothing outside the chosen folder is written, nothing there is
+replaced or removed, and "Safe to format" keeps its one rule.
 """
 
 import pytest
 
 from helpers import World
+from muninn.config import Settings
 from muninn.errors import ConfigError, NeedsAnswer
 from muninn.planner import PlanOptions
 
@@ -195,3 +197,80 @@ def test_a_file_already_in_the_project_folder_is_never_replaced(asking):
     # The card's photo of the same name is still copied, under a name of its own.
     assert len(after) == 3
     assert [p.name for p in (asking.work / LISBON / "Photos/RAW").iterdir()] == ["kept.ARW"]
+
+
+# ---- "In a project, photos go to": straight into the photo folder (decision 46) ----
+
+STRAIGHT = {"import": {"ask_where": True, "project_photos": "photo_folder"}}
+
+
+@pytest.fixture
+def straight(tmp_path):
+    w = World(tmp_path, profile=STRAIGHT)
+    yield w
+    w.engine.close()
+
+
+def test_the_photos_wait_in_a_photos_inbox_unless_the_setting_says_otherwise():
+    assert Settings({}).data["import"]["project_photos"] == "inbox"
+    assert [i["field"] for i in Settings({"import": {"project_photos": "Photos/RAW"}}).issues()
+            if i["field"].startswith("import")] == ["import.project_photos"]
+
+
+def test_photo_folder_chosen_the_photos_go_straight_into_the_project_photo_folder(straight):
+    _card(straight)
+    straight.engine.project_folder("Lisbon", "2026-12", create=True)
+    plan = _plan(straight, into=LISBON)
+    assert (plan.summary["into"]["photos"], plan.summary["into"]["videos"]) == ("Photos/RAW", "Videos")
+    assert plan.summary["into"]["new"] == []
+    result = straight.engine.run(plan)
+    assert result["state"] == "completed"
+    assert straight.files_under(straight.work) == [
+        f"{LISBON}/Photos/RAW/20261204-A7V00001.ARW", f"{LISBON}/Photos/RAW/20261204-A7V00002.ARW",
+        f"{LISBON}/Videos/20261204-C0001.MP4"]
+    assert straight.engine.safe_to_format(straight.engine.scan(straight.card_root))["safe"] is False
+    straight.copy_card()
+    assert straight.engine.safe_to_format(straight.engine.scan(straight.card_root))["safe"] is True
+
+
+def test_photo_folder_chosen_its_name_is_found_whatever_words_filled_it(tmp_path):
+    world = World(tmp_path, profile={**STRAIGHT, "folders": {
+        "month_folder": "{yy}{mm}{dd}_{project}", "lightroom": "Photos/{project} RAW",
+        "project_videos": "{project} Videos"}})
+    try:
+        _card(world)
+        made = world.engine.project_folder("Lisbon", "2026-12", create=True, day=11)
+        world.engine.run(_plan(world, into=made["name"]))
+        assert world.files_under(world.work / made["name"]) == [
+            "Lisbon Videos/20261204-C0001.MP4", "Photos/Lisbon RAW/20261204-A7V00001.ARW",
+            "Photos/Lisbon RAW/20261204-A7V00002.ARW"]
+    finally:
+        world.engine.close()
+
+
+def test_photo_folder_chosen_a_photo_already_there_is_never_replaced_nor_removed(straight):
+    """Straight into the photo folder, Muninn only adds: a photo already there under the
+    same name, and every other one, stays as it was, byte for byte."""
+    _card(straight)
+    straight.engine.project_folder("Lisbon", "2026-12", create=True)
+    raw = straight.work / LISBON / "Photos/RAW"
+    same = raw / "20261204-A7V00001.ARW"
+    same.write_bytes(b"culled and edited before")
+    other = raw / "kept.ARW"
+    other.write_bytes(b"another photo, culled before")
+    result = straight.engine.run(_plan(straight, into=LISBON))
+    assert result["state"] in ("completed", "completed_with_errors")
+    assert same.read_bytes() == b"culled and edited before"
+    assert other.read_bytes() == b"another photo, culled before"
+    names = {p.name for p in raw.iterdir()}
+    # The card's photo of the same name is copied under a name of its own.
+    assert {"20261204-A7V00001.ARW", "kept.ARW", "20261204-A7V00002.ARW"} < names
+    assert len(names) == 4
+
+
+def test_photo_folder_chosen_a_folder_laid_out_another_way_still_gets_a_photos_inbox(straight):
+    _card(straight)
+    (straight.work / "Client reels").mkdir()
+    target = straight.engine.projects("Client reels")["projects"][0]
+    assert (target["layout"], target["photos"], target["videos"]) == (
+        "other", "Photos Inbox", "Videos Inbox")

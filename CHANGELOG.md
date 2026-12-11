@@ -4,13 +4,20 @@ What changed in PTL Muninn, newest first.
 
 ## Since 0.1.0
 
+- **In a project, photos can go straight into its photo folder.** A new menu
+  in Settings, 2. Folder structure, under the folders of a project folder:
+  "In a project, photos go to" a Photos Inbox inside the project (as before),
+  or straight into the project's photo folder. Muninn only adds new photos
+  there, and never replaces or deletes one. The line under it warns that
+  Lightroom's Move into that folder could then make duplicates. Videos always
+  go straight into the project's video folder.
 - **Import into a project.** A new setting in Settings, 3. What a clean import
   takes: "Ask where to import". When it is on, each clean import asks where
   the card goes: the project you used last time (chosen already, so it stays
   two clicks), the main inbox, another project folder (with a search, or any
   folder from Finder), or a new project, made and then imported into. In a
-  project, the photos wait in a Photos Inbox of their own, next to the
-  Lightroom folder, and the clips go into the project's video folder. The
+  project, the photos wait in a Photos Inbox of their own (or go straight into
+  the photo folder, see above), and the clips go into the project's video folder. The
   home screen lists the projects that got new files until you mark them as
   done. Off by default: nothing changes until you turn it on.
 

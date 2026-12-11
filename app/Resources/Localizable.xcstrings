@@ -15518,6 +15518,246 @@
         }
       }
     },
+    "settings.project_photos.folder": {
+      "extractionState": "manual",
+      "comment": "Menu choice, after “In a project, photos go to”. {folder} is the project's photo folder, the one a photo app such as Lightroom reads (Photos/RAW).",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{folder}, straight in"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{folder}, directement"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{folder}, directamente"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{folder}, direkt"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{folder}（直接）"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{folder}（直接放入）"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{folder}, direto"
+          }
+        }
+      }
+    },
+    "settings.project_photos.folder.help": {
+      "extractionState": "manual",
+      "comment": "Under the menu when the photo folder is chosen, in amber: a warning. {folder} is the project's photo folder; {videos} the project's video folder. “Move” is Lightroom's import option that moves files into a folder; use the word Lightroom shows in that language.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn only adds new photos to {folder}, and never replaces or deletes one. Lightroom’s Move into that folder could then make duplicates. Videos always go straight into {videos}."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn ne fait qu’ajouter de nouvelles photos dans {folder}, sans jamais en remplacer ni en supprimer. L’option Déplacer de Lightroom vers ce dossier pourrait alors créer des doublons. Les vidéos vont toujours directement dans {videos}."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn solo añade fotos nuevas a {folder}; nunca reemplaza ni borra ninguna. La opción Mover de Lightroom hacia esa carpeta podría entonces crear duplicados. Los vídeos siempre van directamente a {videos}."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn fügt {folder} nur neue Fotos hinzu und ersetzt oder löscht nie eines. Lightrooms „Verschieben“ in diesen Ordner könnte dann Duplikate erzeugen. Videos kommen immer direkt nach {videos}."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninnは{folder}に新しい写真を追加するだけで、既存の写真を置き換えたり削除したりすることはありません。そのフォルダへLightroomの「移動」で読み込むと、重複が生じる可能性があります。動画は常に{videos}に直接入ります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn 只会向 {folder} 添加新照片，绝不替换或删除任何照片。之后若用 Lightroom 的“移动”导入到该文件夹，可能会产生重复。视频始终直接进入 {videos}。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Muninn só adiciona fotos novas a {folder} e nunca substitui nem apaga nenhuma. A opção Mover do Lightroom para essa pasta poderia então criar duplicatas. Os vídeos sempre vão direto para {videos}."
+          }
+        }
+      }
+    },
+    "settings.project_photos.inbox": {
+      "extractionState": "manual",
+      "comment": "Menu choice, after “In a project, photos go to”. {inbox} is the name of the photos inbox folder (Photos Inbox), made inside the project.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{inbox}, inside the project"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{inbox}, dans le projet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{inbox}, dentro del proyecto"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{inbox}, im Projekt"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{inbox}（プロジェクト内）"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{inbox}（项目内）"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{inbox}, dentro do projeto"
+          }
+        }
+      }
+    },
+    "settings.project_photos.inbox.help": {
+      "extractionState": "manual",
+      "comment": "Under the menu when the photos inbox is chosen. {switch} is the name of the switch “Ask where to import”; {inbox} the photos inbox folder; {videos} the project's video folder.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For an import you send into a project (“{switch}”). The photos wait in {inbox} inside it until you cull them. Videos always go straight into {videos}."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour un import envoyé dans un projet (« {switch} »). Les photos attendent dans {inbox}, à l’intérieur, jusqu’à ce que vous les triiez. Les vidéos vont toujours directement dans {videos}."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para una importación que envías a un proyecto («{switch}»). Las fotos esperan en {inbox}, dentro de él, hasta que las selecciones. Los vídeos siempre van directamente a {videos}."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für einen Import, den du in ein Projekt schickst („{switch}“). Die Fotos warten darin in {inbox}, bis du sie aussortierst. Videos kommen immer direkt nach {videos}."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プロジェクトに読み込むとき（「{switch}」）の設定です。写真は選別するまでプロジェクト内の{inbox}で待ちます。動画は常に{videos}に直接入ります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "适用于导入到项目的情况（“{switch}”）。照片先放在项目内的 {inbox} 里，等你选片。视频始终直接进入 {videos}。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para uma importação que você envia a um projeto (“{switch}”). As fotos esperam em {inbox}, dentro dele, até você selecioná-las. Os vídeos sempre vão direto para {videos}."
+          }
+        }
+      }
+    },
+    "settings.project_photos.label": {
+      "extractionState": "manual",
+      "comment": "Settings, 2. Folder structure, under the folders of a project folder: the label before a menu. Ends without a colon; the menu follows.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In a project, photos go to"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans un projet, les photos vont dans"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En un proyecto, las fotos van a"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In einem Projekt kommen Fotos nach"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プロジェクトでの写真の保存先"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在项目中，照片放到"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Em um projeto, as fotos vão para"
+          }
+        }
+      }
+    },
     "settings.projects.label": {
       "extractionState": "manual",
       "comment": "Settings: label before a Yes or No menu.",
@@ -18228,48 +18468,48 @@
     },
     "settings.where.help": {
       "extractionState": "manual",
-      "comment": "Settings, 3: under the switch. {inbox} and {videos} are the two inbox folders.",
+      "comment": "Settings, 3: under the switch. {inbox} and {videos} are the two inbox folders. {section} is the title of the settings part “2. Folder structure”.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Off: everything goes to {inbox} and {videos}. On: each clean import asks for the main inbox or a project folder. In a project, the photos wait in a {inbox} folder inside it, and the videos go into its video folder."
+            "value": "Off: everything goes to {inbox} and {videos}. On: each clean import asks for the main inbox or a project folder. In a project, photos and videos go where {section} says."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Désactivé : tout va dans {inbox} et {videos}. Activé : chaque import propre demande le dossier d’arrivée principal ou un dossier de projet. Dans un projet, les photos attendent dans un dossier {inbox} à l’intérieur, et les vidéos vont dans son dossier de vidéos."
+            "value": "Désactivé : tout va dans {inbox} et {videos}. Activé : chaque import propre demande le dossier d’arrivée principal ou un dossier de projet. Dans un projet, les photos et les vidéos vont là où l’indique {section}."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Desactivado: todo va a {inbox} y {videos}. Activado: cada importación limpia pregunta por la carpeta de entrada principal o una carpeta de proyecto. En un proyecto, las fotos esperan en una carpeta {inbox} dentro de él, y los vídeos van a su carpeta de vídeos."
+            "value": "Desactivado: todo va a {inbox} y {videos}. Activado: cada importación limpia pregunta por la carpeta de entrada principal o una carpeta de proyecto. En un proyecto, las fotos y los vídeos van donde indica {section}."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aus: Alles kommt in {inbox} und {videos}. An: Jeder saubere Import fragt nach dem allgemeinen Eingang oder einem Projektordner. In einem Projekt warten die Fotos in einem Ordner {inbox} darin, und die Videos kommen in seinen Videoordner."
+            "value": "Aus: Alles kommt in {inbox} und {videos}. An: Jeder saubere Import fragt nach dem allgemeinen Eingang oder einem Projektordner. In einem Projekt kommen Fotos und Videos dorthin, wo {section} es festlegt."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "オフ：すべて{inbox}と{videos}に入ります。オン：整理して読み込みのたびに、メインのインボックスかプロジェクトフォルダかをたずねます。プロジェクトでは、写真はその中の{inbox}フォルダで待ち、動画はプロジェクトの動画フォルダに入ります。"
+            "value": "オフ：すべて{inbox}と{videos}に入ります。オン：整理して読み込みのたびに、メインのインボックスかプロジェクトフォルダかをたずねます。プロジェクトでは、写真と動画は{section}の設定どおりに入ります。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "关闭：所有内容都进入 {inbox} 和 {videos}。开启：每次整理导入都会询问是主收件箱还是项目文件夹。在项目中，照片先放在其中的 {inbox} 文件夹里，视频进入项目的视频文件夹。"
+            "value": "关闭：所有内容都进入 {inbox} 和 {videos}。开启：每次整理导入都会询问是主收件箱还是项目文件夹。在项目中，照片和视频按 {section} 的设置存放。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Desligado: tudo vai para {inbox} e {videos}. Ligado: cada importação limpa pergunta se vai para a pasta de entrada principal ou para uma pasta de projeto. Em um projeto, as fotos esperam em uma pasta {inbox} dentro dele, e os vídeos vão para a pasta de vídeos do projeto."
+            "value": "Desligado: tudo vai para {inbox} e {videos}. Ligado: cada importação limpa pergunta se vai para a pasta de entrada principal ou para uma pasta de projeto. Em um projeto, as fotos e os vídeos vão para onde {section} indicar."
           }
         }
       }

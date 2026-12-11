@@ -162,6 +162,7 @@ struct SettingsScreen: View {
             case "takes": return field.hasPrefix("picks.") || field == oldPhotosField
                 || field == "names.keep_clip_xml"
             default: return field.hasPrefix("folders.") || field.hasPrefix("video_cameras")
+                || field == projectPhotosField
             }
         }
         return wrong || !model.folded.contains(part)
@@ -374,6 +375,8 @@ private struct OwnWords: View {
 /// The settings field of what is done with older photos. Written in two pieces so that
 /// `check_strings.py` does not take it for a sentence of the "import" family.
 private let oldPhotosField = "import" + ".old_photos"
+/// Where the photos of an import sent into a project go: shown in 2. Folder structure.
+private let projectPhotosField = "import" + ".project_photos"
 
 /// On or off, drawn like the rest of the window.
 struct Switch: View {
@@ -623,7 +626,8 @@ private struct CleanImportTakes: View {
             // "Ask where to import": the main inbox or a project folder, each time.
             group(symbol: "signpost.right", title: t("settings.where.title"),
                   help: t("settings.where.help", ["inbox": Words.whole(model.draft.inbox),
-                                                  "videos": Words.whole(model.draft.videosInbox)])) {
+                                                  "videos": Words.whole(model.draft.videosInbox),
+                                                  "section": t("settings.folders.title")])) {
                 Switch(on: $model.draft.askWhere, label: t("settings.where.ask"))
                 HStack(spacing: 6) {
                     Image(systemName: "folder").font(.system(size: 11)).accessibilityHidden(true)
@@ -705,7 +709,8 @@ private struct CleanImportTakes: View {
 private struct TreeRow: Identifiable {
     /// `question` is no folder: a choice asked in the tree, above the folders it decides.
     /// `add` is no folder either: the line that adds one more folder to a project folder.
-    enum Kind { case drive, folder, question, add }
+    /// `photos`: where the photos of an import sent into a project go (decision 46).
+    enum Kind { case drive, folder, question, add, photos }
     var id: String
     var level: Int
     var kind: Kind
@@ -727,6 +732,49 @@ private struct TreeRow: Identifiable {
 /// The working drive after an import, as a tree. Each folder and file name that is a
 /// setting is typed in place; the names beside them are the engine's own example, so the
 /// tree cannot promise a layout an import would not make.
+/// "In a project, photos go to": a Photos Inbox inside the project, to cull, or straight
+/// into its photo folder, where Muninn only adds new files (decision 46). Clips always go
+/// to its video folder. Used when an import is sent into a project ("Ask where to import").
+private struct ProjectPhotos: View {
+    @ObservedObject var model: AppModel
+
+    var body: some View {
+        let words = ["inbox": Words.whole(model.draft.inbox),
+                     "folder": Words.whole(model.draft.lightroom),
+                     "videos": Words.whole(model.draft.projectVideos),
+                     "switch": t("settings.where.ask")]
+        let straight = model.draft.projectPhotos == "photo_folder"
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                Image(systemName: "photo.on.rectangle").font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(Theme.teal).frame(width: 18).accessibilityHidden(true)
+                Text(t("settings.project_photos.label")).font(.system(size: 12.5, weight: .semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+                PickMenu(label: t(straight ? "settings.project_photos.folder" : "settings.project_photos.inbox",
+                                  words),
+                         marked: !model.issue(projectPhotosField).isNull, small: true) {
+                    Button(t("settings.project_photos.inbox", words)) { model.draft.projectPhotos = "inbox" }
+                    Button(t("settings.project_photos.folder", words)) {
+                        model.draft.projectPhotos = "photo_folder"
+                    }
+                }
+            }
+            HStack(alignment: .top, spacing: 6) {
+                if straight {
+                    Image(systemName: "exclamationmark.triangle").font(.system(size: 11))
+                        .padding(.top, 1).accessibilityHidden(true)
+                }
+                Text(t(straight ? "settings.project_photos.folder.help" : "settings.project_photos.inbox.help",
+                       words))
+                    .font(.system(size: 11.5))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .foregroundStyle(straight ? Theme.amber : Theme.muted)
+            .padding(.leading, 26)
+        }
+    }
+}
+
 private struct FolderTree: View {
     @ObservedObject var model: AppModel
     static let indent = 20.0
@@ -870,6 +918,11 @@ private struct FolderTree: View {
             if !model.firstSetup && model.draft.projectExtra.count < FolderTree.mostExtra {
                 rows.append(TreeRow(id: "extra_add", level: 2, kind: .add, hint: t("settings.tree.more")))
             }
+            // Where the photos of an import sent into a project go. Not in a first setup:
+            // like "Ask where to import", it is for later, in the settings.
+            if !model.firstSetup {
+                rows.append(TreeRow(id: "project_photos", level: 2, kind: .photos))
+            }
         }
         rows.append(TreeRow(id: "card_backups", level: 1, kind: .folder, field: "folders.card_backups",
                             text: $model.draft.cardBackups, hint: t("settings.tree.card_backups")))
@@ -932,6 +985,8 @@ private struct TreeLine: View {
                 Spacer(minLength: 0)
             }
             .padding(.top, 4)
+        } else if row.kind == .photos {
+            ProjectPhotos(model: model).padding(.vertical, 5)
         } else if row.kind == .add {
             // One more folder for every new project folder: a new line to type in.
             HStack(alignment: .top, spacing: 8) {
@@ -1028,7 +1083,7 @@ private struct TreeLine: View {
                     path.move(to: CGPoint(x: own, y: 0))
                     path.addLine(to: CGPoint(x: own, y: last ? Self.middle : geo.size.height))
                     // A question hangs from nothing: the line only passes beside it.
-                    guard row.kind != .question else { return }
+                    guard row.kind != .question && row.kind != .photos else { return }
                     path.move(to: CGPoint(x: own, y: Self.middle))
                     path.addLine(to: CGPoint(x: Double(row.level) * FolderTree.indent - 1, y: Self.middle))
                 }
@@ -1083,6 +1138,7 @@ private struct TreeLine: View {
         case .drive: return "externaldrive.fill"
         case .folder, .question: return "folder"
         case .add: return "folder.badge.plus"
+        case .photos: return "photo.on.rectangle"
         }
     }
 }

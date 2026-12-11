@@ -83,6 +83,11 @@ Photos go to `Photos Inbox`; Lightroom's Move fills `Photos/RAW`. Muninn may
 create that folder empty for a new month. "Keep the rest" moves leftovers to
 `To delete`; emptying it is yours.
 
+One exception, chosen by the person (decision 46): with "In a project, photos
+go to" set to the photo folder, an import sent into a project adds its photos
+to that project's photo folder. New files only: nothing there is replaced or
+removed.
+
 ## 10. A cut short run must be settled before a new plan (2026-12-06)
 
 A new plan on top of half-finished files could double them. The plan returns
@@ -858,10 +863,8 @@ it imports where needed".
   project (`folders.inbox`), and the clips go into the project's video folder
   (`folders.project_videos`, found inside the project whatever words and date
   filled its name). The mockup showed the photos going straight into the
-  project's photo folder, but that is the Lightroom folder (`Photos/RAW`),
-  and decision 9 stays whole: Lightroom's Move fills it, never Muninn. Pierre
-  was asked whether to make an exception; until he answers, the photos wait
-  next to it. Changing that is one function, `Engine._target`.
+  project's photo folder, which is the Lightroom folder (`Photos/RAW`); that
+  became a setting of its own (decision 46).
 - A folder laid out another way (made before Muninn, or by hand) gets a
   `Photos Inbox` and a `Videos Inbox` at its top. The run makes the folders
   that are missing, and the screen marks them NEW before anything starts.
@@ -878,3 +881,26 @@ it imports where needed".
   the cull is" counts only the imports into the main inbox.
 - "Safe to format" keeps its one rule: every photo and clip has a checked copy
   on the working drive, wherever it landed, and on the backup drive.
+
+## 46. In a project, the photos can go straight into its photo folder (2026-12-11)
+
+Pierre approved a setting for it: "Okay, I agree with your proposal to have
+the settings. I think it's going to be great."
+
+- "In a project, photos go to" (`import.project_photos`), in Settings, 2.
+  Folder structure, right under the folders of a project folder: a `Photos
+  Inbox` inside the project (`inbox`, the default), or straight into its photo
+  folder (`photo_folder`, `folders.lightroom`). Not asked in a first setup;
+  like "Ask where to import", it is for later.
+- Straight in, Muninn only adds: a photo already there with the same name
+  stays as it is and the card's photo gets a name of its own, as everywhere
+  else; nothing there is moved, renamed or removed. A test checks both.
+- The line under the menu turns amber and says it: Lightroom's Move into that
+  folder could then make duplicates, because the photos are there already.
+  Import them in Lightroom with Add instead.
+- Videos always go straight into the project's video folder, whichever is
+  chosen.
+- A folder laid out another way (no photo folder found) keeps its `Photos
+  Inbox`, whatever the setting says.
+- This is the one exception to decision 9, and the rule in `CLAUDE.md` says
+  so. The main inbox, "Keep the rest" and Clear are unchanged.
