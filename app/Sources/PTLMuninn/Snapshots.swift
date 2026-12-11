@@ -495,6 +495,19 @@ enum Snapshots {
                                 {"role": "backup", "name": "DRAGON 2-1", "connected": false}]}
                     """)
             }),
+            // "Ask where to import", on: each clean import asks for the inbox or a project.
+            ("05-settings-ask-where", model(.settings) {
+                $0.folded = ["names", "folders"]
+                $0.volumes = volumes
+                var draft = SettingsDraft(settings)
+                draft.askWhere = true
+                $0.draft = draft
+                $0.shown = JSONValue.parse("""
+                    {"layout": \(layout), "issues": [],
+                     "drives": [{"role": "working", "name": "GEKO 1-1", "connected": true},
+                                {"role": "backup", "name": "DRAGON 2-1", "connected": false}]}
+                    """)
+            }),
             // Renaming switched off for videos: the box to type in is gone.
             ("05-settings-rename-off", model(.settings) {
                 $0.folded = ["folders", "takes"]
@@ -840,6 +853,51 @@ enum Snapshots {
                 $0.safe = safe(2, "[]", notKept: 405, places: places(of: 633, backup: (true, 633)))
             }),
             ("23-failure", model(.failure) { $0.message = "GEKO 1-1 is not connected" }),
+            // "Ask where to import" is on: the project of the last import is chosen already.
+            ("44-where-last-project", model(.question) {
+                $0.plan = plan(whereNeed(choice: lisbon["folder"].string, project: lisbon))
+                $0.whereChoice = lisbon["folder"].string
+            }),
+            // The first time: no import went into a project yet, the main inbox is chosen.
+            ("44-where-first-time", model(.question) {
+                $0.plan = plan(whereNeed(choice: "", project: .null))
+                $0.whereChoice = ""
+            }),
+            // "Another project": the project folders, and where the card goes in the one chosen.
+            ("45-which-project", model(.pick) {
+                $0.projects = projectList
+                $0.picked = projectList[1]
+            }),
+            // A folder laid out another way: an inbox for each kind, made by the import.
+            ("45-which-project-other-layout", model(.pick) {
+                $0.projects = projectList
+                $0.picked = projectList[4]
+            }),
+            // "New project": the folder is made, then the card goes into it.
+            ("46-new-project-import", model(.project) {
+                $0.projectForImport = true
+                $0.projectWord = "Lisbon"
+                $0.projectMonth = "2026-12"
+                $0.projectDay = 11
+                $0.projectShown = project("2026-12-11-Lisbon", day: 11,
+                                          inside: ["Photos/Lisbon RAW", "Lisbon Videos"])
+            }),
+            // Done: the photos and the clip are in the project's own folders.
+            ("47-done-into-project", model(.done) {
+                $0.drives = bothDrives
+                $0.result = JSONValue.parse("""
+                    {"id": 5, "kind": "clean_import", "to": "working", "into": "2026-12-11-Lisbon",
+                     "state": "completed", "files": 517, "done": 517, "failed": 0, "left": 0,
+                     "card_copy": \(cardCopy()),
+                     "folders": [{"root": "/Volumes/GEKO 1-1", "path": "2026-12-11-Lisbon/Photos Inbox",
+                                  "photos": 486, "videos": 0, "files": 516},
+                                 {"root": "/Volumes/GEKO 1-1", "path": "2026-12-11-Lisbon/Lisbon Videos",
+                                  "photos": 0, "videos": 1, "files": 1}]}
+                    """)
+                $0.safe = safe(1, """
+                    [{"code": "no_second_copy", "count": 633}]
+                    """, notKept: 405, places: places(of: 633, backup: (true, 0)))
+            }),
             ("24-read-the-drive-first", model(.question) {
                 $0.plan = plan("""
                     [{"type": "learn_drive", "folders": 12, "names": ["2026-01-00-France"]}]
@@ -887,8 +945,11 @@ enum Snapshots {
     /// What the engine answers to `overview`: the three folders of the inbox and where
     /// the kept photos are.
     private static func overview(cull: Int, picks: Int = 0, bin: Int = 0, kept: Int = 0,
-                                 imports: Int = 1, videos: Int = 0) -> JSONValue {
+                                 imports: Int = 1, videos: Int = 0,
+                                 projects: [JSONValue] = []) -> JSONValue {
         let month = "2025-12-00-Polynesia"
+        let rows = String(data: try! JSONSerialization.data(withJSONObject: projects.map(\.any)),
+                          encoding: .utf8)!
         return JSONValue.parse("""
             {"working": {"name": "GEKO 1-1", "connected": true, "problem_code": "",
                          "root": "/Volumes/GEKO 1-1"},
@@ -905,9 +966,45 @@ enum Snapshots {
                               "to": "\(videos > 0 ? "2025-12-18" : "")"},
              "sorted": {"imports": \(imports), "open": \(cull + picks > 0), "waiting": \(cull + picks),
                         "kept": \(kept), "cleared": \(bin), "missing": 0, "videos": 1,
-                        "folders": \(kept > 0 ? "[{\"path\": \"\(month)/Photos/RAW\", \"photos\": \(kept)}]" : "[]")}}
+                        "folders": \(kept > 0 ? "[{\"path\": \"\(month)/Photos/RAW\", \"photos\": \(kept)}]" : "[]")},
+             "projects": \(rows)}
             """)
     }
+
+    /// The projects of the home screen: what came into each since it was marked as done.
+    private static let homeProjects = JSONValue.parse("""
+        [{"folder": "2026-12-11-Lisbon", "name": "2026-12-11-Lisbon", "photos": 486, "videos": 1,
+          "last": "\(ISO8601DateFormatter().string(from: Date()))"},
+         {"folder": "2026-12-04-Porto", "name": "2026-12-04-Porto", "photos": 812, "videos": 14,
+          "last": "2026-12-04T18:20:00+00:00"}]
+        """).array
+
+    /// "Where should this card go?", as the engine asks it.
+    private static func whereNeed(choice: String, project: JSONValue) -> String {
+        let shown = project.isNull ? "null" : String(data: try! JSONSerialization.data(
+            withJSONObject: project.any), encoding: .utf8)!
+        return #"[{"type": "where", "choice": "\#(choice)", "project": \#(shown)}]"#
+    }
+
+    /// Project folders as the engine lists them for "Which project?".
+    private static let projectList = JSONValue.parse("""
+        [{"folder": "2026-12-11-Lisbon", "name": "2026-12-11-Lisbon", "layout": "template",
+          "photos": "Photos Inbox", "videos": "Lisbon Videos", "new": [],
+          "last_import": "\(ISO8601DateFormatter().string(from: Date()))"},
+         {"folder": "2026-12-04-Porto", "name": "2026-12-04-Porto", "layout": "template",
+          "photos": "Photos Inbox", "videos": "Porto Videos", "new": [],
+          "last_import": "2026-12-04T18:20:00+00:00"},
+         {"folder": "2026-11-28-Sintra", "name": "2026-11-28-Sintra", "layout": "template",
+          "photos": "Photos Inbox", "videos": "Sintra Videos", "new": [],
+          "last_import": "2026-11-28T20:00:00+00:00"},
+         {"folder": "2026-11-15-Madeira", "name": "2026-11-15-Madeira", "layout": "template",
+          "photos": "Photos Inbox", "videos": "Madeira Videos", "new": ["Photos Inbox"], "last_import": ""},
+         {"folder": "Client reels", "name": "Client reels", "layout": "other",
+          "photos": "Photos Inbox", "videos": "Videos Inbox",
+          "new": ["Photos Inbox", "Videos Inbox"], "last_import": ""}]
+        """).array
+
+    private static var lisbon: JSONValue { projectList[0] }
 
     /// What the engine answers about a project folder that is not made yet.
     private static func project(_ name: String, existing: [String] = [], taken: Bool = false,
@@ -1013,6 +1110,19 @@ enum Snapshots {
                 $0.overview = overview(cull: 486, videos: 120)
                 $0.homeNote = t("home.project_made", ["folder": "2026-12-00-Lisbon"])
                 $0.homeNoteFolder = "2026-12-00-Lisbon"
+            }),
+            // "Ask where to import" is on: below the main inbox, the projects that got files.
+            ("48-home-projects", model(.noCard) {
+                $0.overview = overview(cull: 120, videos: 36, projects: Array(homeProjects))
+            }),
+            // After "Mark as done": the row went, with Undo.
+            ("48-home-project-done", model(.noCard) {
+                $0.overview = overview(cull: 120, videos: 36, projects: [homeProjects[0]])
+                $0.doneProject = homeProjects[1]
+            }),
+            // The main inbox is empty: the title is about the projects alone.
+            ("48-home-projects-only", model(.noCard) {
+                $0.overview = overview(cull: 0, bin: 480, kept: 6, projects: [homeProjects[0]])
             }),
         ]
     }

@@ -843,3 +843,38 @@ is: a drive with a DCIM folder, of any size, since cards now go past 512 GB
 - Not done: opening Muninn for a card that was already in when the Mac
   started, and choosing between two cards (in `docs/FUTURE.md`).
 
+## 45. A clean import can go into a project (2026-12-11)
+
+Pierre approved the mockups of "Import into a project" ("this looks great!
+let's do it") and said why it matters: "a great value for the person is that
+it imports where needed".
+
+- A setting, "Ask where to import" (`import.ask_where`), off by default. Off,
+  nothing changes: everything goes to the two inboxes. On (with project
+  folders on), each clean import first asks "Where should this card go?": the
+  project of the last import, the main inbox, another project, or a new one.
+  The last answer is chosen already, so the usual import stays two clicks.
+- Into a project, the photos wait in a `Photos Inbox` at the top of the
+  project (`folders.inbox`), and the clips go into the project's video folder
+  (`folders.project_videos`, found inside the project whatever words and date
+  filled its name). The mockup showed the photos going straight into the
+  project's photo folder, but that is the Lightroom folder (`Photos/RAW`),
+  and decision 9 stays whole: Lightroom's Move fills it, never Muninn. Pierre
+  was asked whether to make an exception; until he answers, the photos wait
+  next to it. Changing that is one function, `Engine._target`.
+- A folder laid out another way (made before Muninn, or by hand) gets a
+  `Photos Inbox` and a `Videos Inbox` at its top. The run makes the folders
+  that are missing, and the screen marks them NEW before anything starts.
+- "Already culled this card?" is not asked into a project: every photo goes
+  to the same folder.
+- The inboxes, the card backups and folders inside them cannot be chosen, nor
+  a folder outside the working drive. Nothing there is replaced (a test
+  checks it), and the names and checks of every copy are the same as in the
+  main inbox.
+- The home screen lists the projects an import brought files into, with what
+  came in since the last "Mark as done". Muninn does not follow a cull inside
+  a project, so the person says when it is done; the next import into it
+  brings the row back. Videos never keep a row open on their own. "How far
+  the cull is" counts only the imports into the main inbox.
+- "Safe to format" keeps its one rule: every photo and clip has a checked copy
+  on the working drive, wherever it landed, and on the backup drive.

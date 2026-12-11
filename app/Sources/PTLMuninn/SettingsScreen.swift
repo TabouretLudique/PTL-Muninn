@@ -620,6 +620,20 @@ private struct CleanImportTakes: View {
                 Text(t("settings.takes.lead")).font(.system(size: 12.5)).foregroundStyle(Theme.text)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            // "Ask where to import": the main inbox or a project folder, each time.
+            group(symbol: "signpost.right", title: t("settings.where.title"),
+                  help: t("settings.where.help", ["inbox": Words.whole(model.draft.inbox),
+                                                  "videos": Words.whole(model.draft.videosInbox)])) {
+                Switch(on: $model.draft.askWhere, label: t("settings.where.ask"))
+                HStack(spacing: 6) {
+                    Image(systemName: "folder").font(.system(size: 11)).accessibilityHidden(true)
+                    Text(t(model.draft.projectFolders ? "settings.where.uses" : "settings.where.off",
+                           ["section": t("settings.folders.title")]))
+                        .font(.system(size: 11.5))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .foregroundStyle(model.draft.projectFolders || !model.draft.askWhere ? Theme.muted : Theme.amber)
+            }
             group(symbol: "star", title: t("settings.takes.marked"),
                   help: t("settings.takes.marked.help", [
                     "to_import": Words.whole(model.draft.toImport)])) {

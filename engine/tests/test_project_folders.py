@@ -1,7 +1,9 @@
 """Project folders and the Videos Inbox.
 
-An import never asks about a project and never writes in a project folder. A project
-folder is made empty, on request, with its two folders. Clips wait in the Videos Inbox.
+Unless "Ask where to import" is on and a project is chosen for that import (see
+test_import_into_project.py), an import never asks about a project and never writes in
+a project folder. A project folder is made empty, on request, with its two folders.
+Clips wait in the Videos Inbox.
 """
 
 import shutil

@@ -38,6 +38,7 @@ struct HomeScreen: View {
             $0 + $1["photos"].int + $1["videos"].int + $1["others"].int
         }
         return held == 0 && o["videos_inbox"]["videos"].int == 0 && o["sorted"]["imports"].int == 0
+            && o["projects"].array.isEmpty && model.doneProject.isNull
     }
 
     var body: some View {
@@ -73,6 +74,9 @@ struct HomeScreen: View {
             titles.append(t("home.title.import", ["n": toImport, "folder": folderName(pick)]))
         }
         if toOrganize > 0 { titles.append(t("home.title.organize", ["n": toOrganize])) }
+        // The projects an import brought files into, below the main inbox.
+        let projects = o["projects"].array
+        if !projects.isEmpty { titles.append(t("home.title.projects", ["n": projects.count])) }
         let photosOnly = toOrganize == 0
         let dates = cull["from"].string.isEmpty || !photosOnly || toCull == 0 ? ""
             : " · " + Words.days(cull["from"].string, cull["to"].string)
@@ -87,6 +91,9 @@ struct HomeScreen: View {
                                            badge: waits ? nil : "checkmark"))) {
             Fits {
                 VStack(alignment: .leading, spacing: 12) {
+                    if !projects.isEmpty {
+                        Caption(symbol: "tray", text: t("home.main_inbox")).padding(.bottom, -3)
+                    }
                     VStack(spacing: 7) {
                         row(cull, symbol: "photo.stack", strong: toCull > 0)
                         row(pick, symbol: "star")
@@ -120,6 +127,16 @@ struct HomeScreen: View {
                             }
                         }
                     }
+                    // Each project an import brought files into, until it is marked as done.
+                    if !projects.isEmpty {
+                        VStack(alignment: .leading, spacing: 7) {
+                            Caption(symbol: "folder", text: t("home.projects"))
+                                .padding(.top, 2).padding(.bottom, 1)
+                            ForEach(Array(projects.enumerated()), id: \.offset) { _, project in
+                                ProjectRow(model: model, row: project)
+                            }
+                        }
+                    }
                 }
                 .padding(1)
             }
@@ -146,6 +163,7 @@ struct HomeScreen: View {
                 }
             }
             HomeNote(model: model)
+            DoneToast(model: model)
             HStack(spacing: 8) {
                 CardGlyph(color: Theme.teal).frame(width: 12, height: 16).accessibilityHidden(true)
                 Text(t("home.card")).font(.system(size: 13)).foregroundStyle(Theme.muted)
@@ -258,8 +276,14 @@ struct ProjectScreen: View {
             ProjectWord(name: $0["name"].string, example: $0["example"].string)
         }
         let dayFirst = Words.dayFirst
-        Page(title: t("project.title"),
-             subtitle: t("project.subtitle", ["drive": model.driveName]),
+        // "New project" on "Where should this card go?": the folder is made, then the card
+        // goes into it: the photos into a Photos Inbox of its own (never its Lightroom
+        // folder), which the box shows with how many photos go there.
+        let forImport = model.projectForImport
+        let photos = model.plan["summary"]["by_kind"]["photo"]["new"].int
+        Page(title: t(forImport ? "project.title.import" : "project.title"),
+             subtitle: t(forImport ? "project.subtitle.import" : "project.subtitle",
+                         ["drive": model.driveName]),
              mark: AnyView(IconTile(symbol: "folder", badge: "plus"))) {
             Fits {
                 VStack(spacing: 14) {
@@ -324,6 +348,10 @@ struct ProjectScreen: View {
                         ForEach(shown["subfolders"].strings, id: \.self) { path in
                             folder(String(path.dropFirst(name.count + 1)), level: max(above.count, 1))
                         }
+                        if forImport && photos > 0 {
+                            folder(model.settings["folders"]["inbox"].string, level: max(above.count, 1),
+                                   count: t("count.photos", ["n": photos]))
+                        }
                     }
                     .padding(.horizontal, 14).padding(.vertical, 12)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -353,8 +381,8 @@ struct ProjectScreen: View {
             ActionButton(model: model, title: t("common.back"), tag: "back", quiet: true) {
                 model.backFromProject()
             }
-            ActionButton(model: model, title: t("project.create"), tag: "create",
-                         symbol: "folder.badge.plus") {
+            ActionButton(model: model, title: t(forImport ? "project.create.import" : "project.create"),
+                         tag: "create", symbol: forImport ? "square.and.arrow.down" : "folder.badge.plus") {
                 model.createProject()
             }
             .disabled(taken || name.isEmpty)
@@ -363,7 +391,7 @@ struct ProjectScreen: View {
         .disabled(model.working)
     }
 
-    private func folder(_ name: String, level: Int, strong: Bool = false) -> some View {
+    private func folder(_ name: String, level: Int, strong: Bool = false, count: String = "") -> some View {
         HStack(spacing: 9) {
             Image(systemName: "folder").font(.system(size: strong ? 16 : 14))
                 .foregroundStyle(strong ? Theme.amber : Theme.teal).frame(width: 22)
@@ -373,6 +401,15 @@ struct ProjectScreen: View {
                               design: .monospaced))
                 .foregroundStyle(strong ? Theme.text : Theme.muted)
                 .lineLimit(1).truncationMode(.middle)
+            if !count.isEmpty {
+                Spacer(minLength: 8)
+                HStack(spacing: 4) {
+                    Image(systemName: "arrow.left").font(.system(size: 10, weight: .bold))
+                        .accessibilityHidden(true)
+                    Text(count).font(.system(size: 12.5, weight: .semibold))
+                }
+                .foregroundStyle(Theme.amber).lineLimit(1).fixedSize()
+            }
         }
         .padding(.leading, Double(level) * 26)
     }

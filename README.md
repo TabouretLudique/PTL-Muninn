@@ -70,8 +70,9 @@ card yet" until it can prove otherwise.
   what is left in `To Cull` to `To delete`. It moves files, it never erases them.
 - **Makes project folders when you ask.** "New project folder" creates an empty
   folder such as `2026-12-00-Lisbon`, with a `Photos/RAW` folder and a `Videos`
-  folder inside, from the home screen or while a card is in. An import never
-  writes into it. Your project folders follow your own template:
+  folder inside, from the home screen or while a card is in. An import writes
+  into it only when you send the card there (see below). Your project folders
+  follow your own template:
   - a name with the date as you like it (`{yy}{mm}{dd}`, a real day of your
     choice) and a `/` to put each one inside another folder, such as one per
     year (`{yyyy}/{yy}{mm}{dd}-{project}`);
@@ -83,6 +84,13 @@ card yet" until it can prove otherwise.
 
   A template like `{YY}{MM}{DD}_{PROJECT}_{CLIENT}_{SITE}` works as written,
   capitals included.
+- **Imports where it is needed, if you like.** With "Ask where to import" on,
+  each clean import asks where the card goes: the project you used last time
+  (already chosen, so it stays two clicks), the main inbox, another project
+  folder, or a new one made on the spot. In the project, the photos wait in a
+  `Photos Inbox` of their own, ready to cull, and the clips go into its video
+  folder. The home screen lists the projects that got new files until you
+  mark them as done. Off, everything goes to the main inbox as before.
 - **Fits your layout.** Folder names, file name patterns, what counts as a pick
   (stars, color labels, the pick flag, photos protected in the camera) and
   how videos are split by camera are all settings.
@@ -114,7 +122,8 @@ Working drive
 │   └── 2026-12-04 Sony card     a field backup: the card as it is
 └── 2026-12-00-Lisbon            a project folder, made only when you ask
     ├── Photos/RAW               for the photos you keep (Muninn never writes here)
-    └── Videos
+    ├── Videos                   clips of an import sent to this project
+    └── Photos Inbox             photos of an import sent here, to cull
 
 Backup drive
 └── Card Backups

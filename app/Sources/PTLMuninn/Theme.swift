@@ -157,6 +157,31 @@ enum Words {
         return out.string(from: date)
     }
 
+    /// A moment the engine noted, said short and from today: "Today at 14:20",
+    /// "Yesterday at 9:05", "4 Dec 2026 at 18:20", in the way of the chosen language.
+    static func recent(_ iso: String) -> String {
+        guard let date = ISO8601DateFormatter().date(from: iso) else { return iso }
+        let out = DateFormatter()
+        out.locale = L10n.shared.locale
+        out.dateStyle = .medium
+        out.timeStyle = .short
+        out.doesRelativeDateFormatting = true
+        return out.string(from: date)
+    }
+
+    /// A moment the engine noted, as a day on this computer's calendar: nil when it is
+    /// today, else "4 Dec" (with the year when it is another year).
+    static func pastDay(_ iso: String) -> String? {
+        guard let date = ISO8601DateFormatter().date(from: iso) else { return iso.isEmpty ? nil : iso }
+        let calendar = Calendar.current
+        if calendar.isDateInToday(date) { return nil }
+        let out = DateFormatter()
+        out.locale = L10n.shared.locale
+        let sameYear = calendar.component(.year, from: date) == calendar.component(.year, from: Date())
+        out.setLocalizedDateFormatFromTemplate(sameYear ? "dMMM" : "dMMMyyyy")
+        return out.string(from: date)
+    }
+
     /// "2025-12" as "December 2025".
     static func month(_ iso: String) -> String {
         date(iso, "yyyy-MM").map { written($0, "MMMMyyyy") } ?? iso

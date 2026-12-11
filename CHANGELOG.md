@@ -4,6 +4,16 @@ What changed in PTL Muninn, newest first.
 
 ## Since 0.1.0
 
+- **Import into a project.** A new setting in Settings, 3. What a clean import
+  takes: "Ask where to import". When it is on, each clean import asks where
+  the card goes: the project you used last time (chosen already, so it stays
+  two clicks), the main inbox, another project folder (with a search, or any
+  folder from Finder), or a new project, made and then imported into. In a
+  project, the photos wait in a Photos Inbox of their own, next to the
+  Lightroom folder, and the clips go into the project's video folder. The
+  home screen lists the projects that got new files until you mark them as
+  done. Off by default: nothing changes until you turn it on.
+
 - **Muninn can open when a memory card goes in.** A new switch in Settings,
   More: "Open Muninn when a memory card goes in". A small helper of the app
   waits for a drive with a camera's DCIM folder (or Sony's PRIVATE/M4ROOT), of

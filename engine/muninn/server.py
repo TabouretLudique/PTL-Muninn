@@ -367,6 +367,18 @@ class Server:
                                      str(params.get("month") or ""),
                                      create=bool(params.get("create")), day=day, words=words)
 
+    def do_projects(self, engine: Engine, params: dict, rid: Any) -> dict:
+        return engine.projects(str(params.get("folder") or ""))
+
+    def do_project_done(self, engine: Engine, params: dict, rid: Any) -> dict:
+        folder = params.get("folder")
+        if not isinstance(folder, str) or not folder.strip():
+            raise BadRequest("project_done needs folder")
+        done = params.get("done", True)
+        if not isinstance(done, bool):
+            raise BadRequest("project_done needs done as true or false")
+        return engine.project_done(folder, done)
+
     def do_overview(self, engine: Engine, params: dict, rid: Any) -> dict:
         look = params.get("look")
         return engine.overview(True if look is None else bool(look), self._progress(rid))

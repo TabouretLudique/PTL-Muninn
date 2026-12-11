@@ -222,6 +222,33 @@ imports that still have photos there: how many wait, were kept, were cleared,
 and where the kept ones are. With `look` it first runs `reconcile`, which only
 updates the ledger. `clear_rest` moves what is left in To Cull to To delete.
 
+## Importing into a project
+
+With `import.ask_where` on (decision 45), `Engine.plan` puts a `where` need
+first for a clean import whose `PlanOptions.into` is not answered. `into` is
+`""` for the main inbox or a folder of the working drive, checked by
+`Engine._inside_drive` (on the drive, there, not the inboxes or the card
+backups). `Engine._target` says where the photos and the clips go in it: a
+`Photos Inbox` at its top for the photos (never the project's Lightroom
+folder), and the folder of `folders.project_videos` for the clips, found
+inside the project by the same patterns that find project folders
+(`any_month_folder_levels`), or a `Videos Inbox` at its top. `build_plan`
+takes those two paths (`into`) and `_plan_clean_import` sends every photo and
+clip there, with no question about culling; the rest of the plan, the copy
+and the checks are the same.
+
+The ledger keeps where each run went in the run's options (`sessions.options`,
+`into`). `Engine.projects` lists the project folders (those of the settings,
+and any folder an import went into), the last imported into first. The home
+rows (`overview.projects`) add up the photos and clips of the runs into each
+project after the run noted by `project_done` (a note `project_done:<folder>`
+holding the last run's id; Undo puts back the one before). `_sorted` leaves
+these runs out, so "how far the cull is" stays about the main inbox. The
+window shows the question (`WhereQuestion`), the list (`PickScreen`, with a
+search and an `NSOpenPanel` for any other folder), "Create and import" (the
+"New project folder" screen with `projectForImport`), and the home rows with
+"Mark as done" and Undo (`ProjectRow`, `DoneToast`), all in `Projects.swift`.
+
 ## The window
 
 `app/` is a Swift package (SwiftUI, macOS 14+, no other package). It holds no
@@ -342,6 +369,7 @@ things, so the screens stay consistent:
 | Pick | retenue | elegida | Auswahl | 採用 | 精选 | escolhida |
 | Culling | tri | selección | aussortieren | 選別 | 选片 | seleção |
 | Inbox | dossier d’arrivée | carpeta de entrada | Eingang | インボックス | 收件箱 | pasta de entrada |
+| Main inbox | dossier d’arrivée principal | carpeta de entrada principal | allgemeiner Eingang | メインのインボックス | 主收件箱 | pasta de entrada principal |
 | Older photos | photos plus anciennes | fotos anteriores | ältere Fotos | 以前の写真 | 较早的照片 | fotos anteriores |
 | Rated or marked | notées ou marquées | valoradas o marcadas | bewertet oder markiert | 評価またはマーク済み | 已评分或标记 | avaliadas ou marcadas |
 | A quick look (a file known by a sample of its content) | coup d’œil rapide | vistazo rápido | kurzer Blick | 簡易チェック | 快速识别 | olhada rápida |

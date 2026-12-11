@@ -47,6 +47,10 @@ class PlanOptions:
     # "No, skip them" on the older photos: when the run starts, the older photos this
     # plan leaves out are recorded as not kept, so the card is not asked about them again.
     remember_skip: bool = False
+    # Where a clean import goes: None = not answered (asked when "Ask where to import" is
+    # on, else the inboxes), "" = the inboxes, or a folder of the working drive (a
+    # project), as a path inside the drive.
+    into: str | None = None
 
     @classmethod
     def from_json(cls, data: dict | None) -> "PlanOptions":
@@ -199,13 +203,15 @@ def file_status(f: SourceFile, ledger: Ledger, full_check=None) -> str:
 
 def build_plan(source: Source, files: list[SourceFile], settings: Settings, ledger: Ledger,
                adapter: PlatformAdapter, dest_root: Path, dest_volume: Volume | None,
-               options: PlanOptions, today: date) -> Plan:
+               options: PlanOptions, today: date, into: dict | None = None) -> Plan:
+    """``into``: a clean import into a project, with the folders that get its photos and
+    its clips, as parts of paths inside the drive: {"photos": (...), "videos": (...)}."""
     plan = Plan(mode=options.mode, source=source, options=options, dest_root=Path(dest_root),
                 dest_volume=dest_volume)
     if options.mode == MODE_BACKUP:
         _plan_field_backup(plan, files, settings, ledger, today)
     else:
-        _plan_clean_import(plan, files, settings, ledger, adapter, today)
+        _plan_clean_import(plan, files, settings, ledger, adapter, today, into)
     _check_never_into_source(plan)
     _check_space(plan, adapter)
     return plan
@@ -281,7 +287,7 @@ def _working_copy_seen(ledger: Ledger, file_id: int | None, volume_key: str,
 
 
 def _plan_clean_import(plan: Plan, files: list[SourceFile], settings: Settings, ledger: Ledger,
-                       adapter: PlatformAdapter, today: date) -> None:
+                       adapter: PlatformAdapter, today: date, into: dict | None = None) -> None:
     options = plan.options
     by_rel = {f.rel: f for f in files}
     include_old = options.include_old
@@ -357,8 +363,10 @@ def _plan_clean_import(plan: Plan, files: list[SourceFile], settings: Settings, 
         drafts.append((members, [s for m in members for s in sidecars.get(m.rel, [])], items,
                        marks))
 
+    # Into a project, every photo goes to the project's folder and is culled there: which
+    # ones are marked changes nothing, so it is not asked.
     ask_culled = (settings["import"]["ask_already_culled"] and options.already_culled is None
-                  and pick_groups > 0)
+                  and pick_groups > 0 and not into)
     culled = bool(options.already_culled)
 
     for members, side, items, marks in drafts:
@@ -367,7 +375,9 @@ def _plan_clean_import(plan: Plan, files: list[SourceFile], settings: Settings, 
         if to_copy:
             ymd = _ymd(lead)
             is_pick = items[lead.rel].is_pick
-            if lead.kind == KIND_PHOTO:
+            if into:
+                folder = into["photos"] if lead.kind == KIND_PHOTO else into["videos"]
+            elif lead.kind == KIND_PHOTO:
                 if culled and is_pick and settings["import"]["picks_by_month"]:
                     folder = (*inbox, *settings.folder("to_import"),
                               _month_name(settings, ymd, today))

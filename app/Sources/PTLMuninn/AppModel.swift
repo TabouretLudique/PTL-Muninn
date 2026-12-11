@@ -73,6 +73,7 @@ struct SettingsDraft: Equatable {
     var locked = true
     var oldPhotos = "ask"
     var keepClipXML = false
+    var askWhere = false
 
     init() {}
 
@@ -112,6 +113,7 @@ struct SettingsDraft: Equatable {
         locked = picks["protected_in_camera"].bool
         let old = settings["import"]["old_photos"].string
         oldPhotos = old.isEmpty ? "ask" : old
+        askWhere = settings["import"]["ask_where"].bool
     }
 }
 
@@ -121,7 +123,7 @@ struct SettingsDraft: Equatable {
 final class AppModel: ObservableObject {
     enum Screen: Equatable {
         case starting, welcome, settings
-        case noCard, clear, project, reading, card, question, running, comparing, done, stopped
+        case noCard, clear, project, pick, reading, card, question, running, comparing, done, stopped
         case failure
     }
 
@@ -179,6 +181,21 @@ final class AppModel: ObservableObject {
     private var projectTask: Task<Void, Never>?
     /// The screen "New project folder" was opened from: the one to come back to.
     private var projectFrom: Screen = .noCard
+    /// "New project" on "Where should this card go?": the folder is made, then the card
+    /// is imported into it.
+    @Published var projectForImport = false
+
+    /// "Where should this card go?": the answer chosen, "" for the main inbox or a
+    /// project folder (a path inside the working drive). The engine says which to offer.
+    @Published var whereChoice = ""
+    /// "Which project?": the project folders the engine found, the words searched for,
+    /// and the one chosen, with where the card would go in it.
+    @Published var projects: [JSONValue] = []
+    @Published var projectsRoot = ""
+    @Published var projectSearch = ""
+    @Published var picked: JSONValue = .null
+    /// On the home screen, the project just marked as done, until Undo or another click.
+    @Published var doneProject: JSONValue = .null
     /// On the question about older photos: the list of days is open.
     @Published var daysOpen = false
     /// The parts of the settings that are folded away ("names", "folders", "takes").
@@ -358,7 +375,8 @@ final class AppModel: ObservableObject {
         return [
             "working_drive": draft.working.json,
             "backup_drive": draft.backup.json,
-            "import": ["backup_card": draft.backupCard, "old_photos": draft.oldPhotos],
+            "import": ["backup_card": draft.backupCard, "old_photos": draft.oldPhotos,
+                       "ask_where": draft.askWhere],
             "picks": ["stars_min": draft.starsMin, "color_labels": draft.colorLabels,
                       "lightroom_flag": draft.flag, "protected_in_camera": draft.locked],
             "folders": ["inbox": draft.inbox, "to_cull": draft.toCull, "to_import": draft.toImport,
@@ -488,7 +506,7 @@ final class AppModel: ObservableObject {
 
     /// The screens that show a card at rest: what is on it, a question about it, what an
     /// import did. A run, a reading and a stop that waits for the card are not among them.
-    private static let cardScreens: [Screen] = [.card, .question, .done]
+    private static let cardScreens: [Screen] = [.card, .question, .pick, .done]
 
     /// While a card is on screen, ask the engine now and then whether it is still in,
     /// and at once when the Mac says a drive went away.
@@ -637,9 +655,10 @@ final class AppModel: ObservableObject {
     /// "New project folder": the engine says what this month's folder would be called.
     /// It can be asked for with no card in, and with a card on screen before or after
     /// an import; the screen it was asked from is the one to come back to.
-    func askProject() {
+    func askProject(forImport: Bool = false) {
         let from = screen
-        request("project") { client in
+        request(forImport ? "new" : "project") { client in
+            self.projectForImport = forImport
             self.projectWord = ""
             self.projectMonth = ""
             self.projectDay = 0
@@ -693,6 +712,14 @@ final class AppModel: ObservableObject {
             let ask = self.projectAsk
             do {
                 let made = try await client.call("project_folder", ask.merging(["create": true]) { $1 })
+                if self.projectForImport && self.projectFrom == .question {
+                    // "Create and import": the card goes into the folder that was just made.
+                    self.projectForImport = false
+                    self.options["into"] = made["name"].string
+                    try await self.goOn(client)
+                    return
+                }
+                self.projectForImport = false
                 await self.leaveProject(client)
                 // The line names the folder; "Open in Finder" takes the whole path to it.
                 let path = made["name"].string
@@ -707,6 +734,7 @@ final class AppModel: ObservableObject {
 
     func backFromProject() {
         projectTask?.cancel()
+        projectForImport = false
         request("back") { client in await self.leaveProject(client) }
     }
 
@@ -854,14 +882,86 @@ final class AppModel: ObservableObject {
     /// Ask the engine for the plan again with what was answered: it runs when nothing is open.
     /// `tag` names the button that was clicked, so it can show that the click was heard.
     func advance(_ tag: String = "") {
-        request(tag) { client in
-            try await self.makePlan(client)
-            if self.plan["ready"].bool {
-                await self.run()
-            } else {
-                self.busy = ""
-                self.screen = .question
+        request(tag) { client in try await self.goOn(client) }
+    }
+
+    private func goOn(_ client: EngineClient) async throws {
+        try await makePlan(client)
+        if plan["ready"].bool {
+            await run()
+        } else {
+            busy = ""
+            if need["type"].string == "where" { whereChoice = need["choice"].string }
+            screen = .question
+        }
+    }
+
+    // ---- where a clean import goes ------------------------------------------------------
+
+    /// The main inbox (""), or a project folder of the working drive.
+    func answerWhere(_ folder: String, tag: String = "import") {
+        options["into"] = folder
+        advance(tag)
+    }
+
+    /// "Another project": the project folders of the working drive, the last used first.
+    func askPick() {
+        request("another") { client in
+            let got = try await client.call("projects")
+            self.projects = got["projects"].array
+            self.projectsRoot = got["root"].string
+            self.projectSearch = ""
+            self.picked = self.projects.first ?? .null
+            self.screen = .pick
+        }
+    }
+
+    /// "Choose another folder in Finder…": any folder of the working drive. The engine
+    /// says where the card would go in it, or refuses a folder that is not a project.
+    func pickInFinder() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = false
+        panel.canCreateDirectories = false
+        panel.prompt = t("pick.choose")
+        if !projectsRoot.isEmpty { panel.directoryURL = URL(fileURLWithPath: projectsRoot) }
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        note = ""
+        request("finder") { client in
+            do {
+                let got = try await client.call("projects", ["folder": url.path])["projects"][0]
+                if !self.projects.contains(where: { $0["folder"] == got["folder"] }) {
+                    self.projects.insert(got, at: 0)
+                }
+                self.projectSearch = ""
+                self.picked = got
+            } catch let error as EngineError where error.code == "config" {
+                self.note = t("pick.refused", ["drive": self.driveName])
             }
+        }
+    }
+
+    func backFromPick() {
+        note = ""
+        screen = .question
+    }
+
+    /// "Mark as done" on the home screen: the row goes until the next import into it.
+    func markProjectDone(_ row: JSONValue) {
+        request("done:" + row["folder"].string) { client in
+            _ = try await client.call("project_done", ["folder": row["folder"].string, "done": true])
+            await self.loadOverview(client)
+            self.doneProject = row
+        }
+    }
+
+    func undoProjectDone() {
+        let row = doneProject
+        guard !row.isNull else { return }
+        request("undo") { client in
+            _ = try await client.call("project_done", ["folder": row["folder"].string, "done": false])
+            await self.loadOverview(client)
         }
     }
 
@@ -1138,6 +1238,7 @@ final class AppModel: ObservableObject {
         // The line about the last thing done is said once: any other click forgets it.
         homeNote = ""
         homeNoteFolder = ""
+        doneProject = .null
         Task {
             do { try await work(client) } catch { self.fail(error) }
             self.working = false

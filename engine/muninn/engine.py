@@ -301,8 +301,23 @@ class Engine:
         if problems:
             raise ConfigError("Settings are not complete: " + "; ".join(problems))
         root, vol = self._destination(options)
+        into = None
+        if options.mode == MODE_CLEAN and options.into:
+            # Into a project: the folder is checked, and kept as a path inside the drive.
+            folder = self._inside_drive(root, options.into)
+            options = PlanOptions.from_json({**options.to_json(), "into": folder})
+            target = self._target(root, folder, {})
+            into = {"folder": folder,
+                    "photos": (*folder.split("/"), *target["photos"].split("/")),
+                    "videos": (*folder.split("/"), *target["videos"].split("/"))}
         plan = build_plan(scan.source, scan.files, self.settings, self.ledger, self.adapter,
-                          root, vol, options, self.today())
+                          root, vol, options, self.today(), into)
+        if into:
+            plan.summary["into"] = target
+        if options.mode == MODE_CLEAN and options.into is None and self.settings.asks_where():
+            # "Ask where to import": the inboxes or a project, before anything else
+            # about the photos (into a project, whether the card was culled is not asked).
+            plan.needs.insert(0, self._where_need(root))
         if vol is not None and vol.read_only:
             plan.needs.append({"type": "destination_read_only"})
         if (options.mode == MODE_CLEAN and not options.skip_learning
@@ -427,6 +442,9 @@ class Engine:
                     seq += 1
                 if plan.mode == MODE_CLEAN and plan.options.remember_skip:
                     self._remember_skipped(plan)
+                if plan.mode == MODE_CLEAN and plan.options.into is not None:
+                    # Offered first the next time "Ask where to import" asks.
+                    self.ledger.set_note("last_where", plan.options.into)
             if (plan.mode == MODE_CLEAN and not plan.options.skip_learning
                     and self.settings["import"]["learn_working_drive"] == "ask"):
                 # Nothing unread is left at this point, so the folders this run fills
@@ -531,6 +549,7 @@ class Engine:
         total = sum(counts.values())
         return {
             "id": int(s["id"]), "kind": s["kind"], "to": _went_to(s),
+            "into": _into(s["options"]),
             "state": s["state"], "reason": s["reason"],
             "source_id": s["source_id"], "label": s["source_label"],
             "started_at": s["started_at"], "finished_at": s["finished_at"],
@@ -561,8 +580,11 @@ class Engine:
             elif _is_edit(it["kind"], it["ext"]):
                 row["edits"] += 1
         inbox = "/".join(self.settings.folder("inbox")) + "/"
+        # The inbox first; then, after an import into a project, its photos before its clips.
         return sorted(folders.values(),
-                      key=lambda r: (not r["path"].startswith(inbox), r["path"]))
+                      key=lambda r: (not r["path"].startswith(inbox),
+                                     not r["path"].startswith(inbox) and r["photos"] == 0,
+                                     r["path"]))
 
     def _open_folder(self, role: str, dest_rel: str) -> str:
         """The folder a person opens to find that file, inside its drive."""
@@ -1397,7 +1419,7 @@ class Engine:
             "working": {"name": self.settings["working_drive"].get("name")
                         or self.settings["working_drive"].get("path") or "",
                         "connected": False, "problem_code": "", "root": ""},
-            "moved": None, "inbox": None, "videos_inbox": None, "sorted": None,
+            "moved": None, "inbox": None, "videos_inbox": None, "sorted": None, "projects": [],
         }
         try:
             root, vol = self.working_drive()
@@ -1431,6 +1453,7 @@ class Engine:
         # The clips that wait to be organized, counted from what is in the folder now.
         out["videos_inbox"] = held(self._videos_waiting())
         out["sorted"] = self._sorted(key, folders)
+        out["projects"] = self._projects_with_new_files(root) if self.settings.asks_where() else []
 
         return out
 
@@ -1441,14 +1464,16 @@ class Engine:
         inbox = "/".join(self.settings.folder("inbox")) + "/"
         waiting_in = tuple(f["path"] + "/" for f in folders if f["key"] != "to_delete")
         rows = self.ledger.db.execute(
-            "SELECT i.session_id, i.dest_rel, c.rel, c.state, f.kind, f.decision FROM items i"
-            " JOIN copies c ON c.item_id=i.id JOIN files f ON f.id=i.file_id"
+            "SELECT i.session_id, i.dest_rel, c.rel, c.state, f.kind, f.decision, s.options"
+            " FROM items i JOIN copies c ON c.item_id=i.id JOIN files f ON f.id=i.file_id"
             " JOIN sessions s ON s.id=i.session_id WHERE s.kind=? AND i.role='working'"
             " AND i.state='done' AND c.volume_key=? AND f.kind IN ('photo','video')"
             " ORDER BY i.session_id", (MODE_CLEAN, key)).fetchall()
         by_run: dict[int, list] = {}
         for r in rows:
-            by_run.setdefault(int(r["session_id"]), []).append(r)
+            # An import into a project has its own row on the home screen, not this one.
+            if not _into(r["options"]):
+                by_run.setdefault(int(r["session_id"]), []).append(r)
 
         def waits(r) -> bool:
             return r["state"] in ("verified", "unverified") and r["rel"].startswith(waiting_in)
@@ -1478,6 +1503,145 @@ class Engine:
                     homes[home] = homes.get(home, 0) + 1
         out["folders"] = [{"path": p, "photos": n} for p, n in sorted(homes.items())]
         return out
+
+    # ---- importing into a project ---------------------------------------------------------
+
+    def projects(self, folder: str = "") -> dict:
+        """The project folders of the working drive, for "Which project?": those a name of
+        the settings gives and those an import went into, the last imported into first,
+        then the newest made. Each with where an import would put its photos and clips.
+        With ``folder`` (one chosen in Finder, say), that folder alone. Writes nothing."""
+        root, _ = self.working_drive()
+        imports = self._project_imports()
+        if folder:
+            return {"root": str(root),
+                    "projects": [self._target(root, self._inside_drive(root, folder), imports)]}
+        names: set[str] = set()
+        if self.settings["folders"]["project_folders"]:
+            names.update(self._project_folders(
+                root, any_month_folder_levels(self.settings["folders"]["month_folder"])))
+        names.update(rel for rel in imports if root.joinpath(*rel.split("/")).is_dir())
+        entries = [self._target(root, rel, imports) for rel in names]
+
+        def made(entry: dict) -> float:
+            try:
+                st = os.stat(root.joinpath(*entry["folder"].split("/")))
+            except OSError:
+                return 0.0
+            return float(getattr(st, "st_birthtime", st.st_mtime))
+
+        entries.sort(key=lambda e: (e["last_import"], made(e), e["folder"]), reverse=True)
+        return {"root": str(root), "projects": entries}
+
+    def project_done(self, folder: str, done: bool = True) -> dict:
+        """"Mark as done" on a project of the home screen: its row goes away until the
+        next import into it brings it back. ``done=False`` (Undo) puts it back as it was.
+        Only the ledger changes: nothing on the drive."""
+        folder = "/".join(PurePosixPath(str(folder or "").strip("/")).parts)
+        if not folder:
+            raise ConfigError("No project folder was given")
+        key = f"project_done:{folder}"
+        with self.ledger.tx():
+            if done:
+                last = self.ledger.db.execute("SELECT MAX(id) AS n FROM sessions").fetchone()["n"]
+                self.ledger.set_note(f"project_done_before:{folder}", self.ledger.note(key))
+                self.ledger.set_note(key, str(last or 0))
+            else:
+                self.ledger.set_note(key, self.ledger.note(f"project_done_before:{folder}"))
+        return {"folder": folder, "done": done}
+
+    def _inside_drive(self, root: Path, folder: str) -> str:
+        """A folder of the working drive, given as a path inside it or as a full path, as
+        a path inside it. Refused: a folder elsewhere, the drive itself, one that is not
+        there, and the inboxes and the card backups or anything inside them."""
+        text = str(folder or "").strip()
+        given = Path(text)
+        if given.is_absolute():
+            try:
+                parts = Path(os.path.realpath(given)).relative_to(os.path.realpath(root)).parts
+            except ValueError:
+                raise ConfigError(f"{text} is not on the working drive") from None
+        else:
+            parts = PurePosixPath(text).parts
+        if not parts or any(p in ("", ".", "..") or p.startswith("/") for p in parts):
+            raise ConfigError(f"{text or 'No folder'} is not a folder of the working drive")
+        rel = "/".join(parts)
+        for key in ("inbox", "videos_inbox", "card_backups"):
+            own = self.settings.folder(key)
+            if tuple(parts[:len(own)]) == tuple(own):
+                raise ConfigError(f"{rel} is one of Muninn's own folders, not a project")
+        if not root.joinpath(*parts).is_dir():
+            raise ConfigError(f"There is no folder called {rel} on the working drive")
+        return rel
+
+    def _target(self, root: Path, folder: str, imports: dict) -> dict:
+        """Where an import into that folder puts its photos and its clips, as paths inside
+        the folder. The photos wait in a Photos Inbox at its top (``folders.inbox``),
+        to be culled from there: the project's own photo folder (``folders.lightroom``)
+        is the Lightroom folder, which Muninn never writes into (decision 9). The clips
+        go into the project's video folder (``folders.project_videos``, found whatever
+        words filled its name), or a Videos Inbox at its top for a folder laid out
+        another way. ``layout`` is "template" when both folders of a project folder are
+        there. ``new``: the folders that are not there yet, made by the run."""
+        here = root.joinpath(*folder.split("/"))
+        found = {kind: _find_inside(here, str(self.settings["folders"][key]))
+                 for kind, key in (("photos", "lightroom"), ("videos", "project_videos"))}
+        layout = "template" if found["photos"] and found["videos"] else "other"
+        photos = "/".join(self.settings.folder("inbox"))
+        videos = found["videos"] or "/".join(self.settings.folder("videos_inbox"))
+        return {"folder": folder, "name": PurePosixPath(folder).name, "layout": layout,
+                "photos": photos, "videos": videos,
+                "new": [p for p in (photos, videos) if not here.joinpath(*p.split("/")).is_dir()],
+                "last_import": imports.get(folder, {}).get("last", "")}
+
+    def _project_imports(self) -> dict[str, dict]:
+        """For each folder a clean import went into: when the last one started, and the
+        photos and clips brought there since its last "Mark as done" (``photos``,
+        ``videos``, and ``since``, when the last of those imports started)."""
+        out: dict[str, dict] = {}
+        for s in self.ledger.db.execute(
+                "SELECT id, options, started_at FROM sessions WHERE kind=? ORDER BY id",
+                (MODE_CLEAN,)).fetchall():
+            folder = _into(s["options"])
+            if not folder:
+                continue
+            entry = out.setdefault(folder, {"last": "", "photos": 0, "videos": 0, "since": ""})
+            entry["last"] = s["started_at"]
+            done_at = self.ledger.note(f"project_done:{folder}")
+            if done_at and int(s["id"]) <= int(done_at or 0):
+                continue
+            n = dict(self.ledger.db.execute(
+                "SELECT f.kind, COUNT(*) FROM items i JOIN files f ON f.id=i.file_id"
+                " WHERE i.session_id=? AND i.role='working' AND i.state='done'"
+                " AND f.kind IN ('photo','video') GROUP BY f.kind", (int(s["id"]),)).fetchall())
+            if n:
+                entry["photos"] += int(n.get(KIND_PHOTO, 0))
+                entry["videos"] += int(n.get(KIND_VIDEO, 0))
+                entry["since"] = s["started_at"]
+        return out
+
+    def _projects_with_new_files(self, root: Path) -> list[dict]:
+        """The rows of the home screen: each project an import brought photos or clips
+        into since its last "Mark as done", the last imported first."""
+        rows = [{"folder": folder, "name": PurePosixPath(folder).name, "photos": e["photos"],
+                 "videos": e["videos"], "last": e["since"]}
+                for folder, e in self._project_imports().items()
+                if e["photos"] + e["videos"] and root.joinpath(*folder.split("/")).is_dir()]
+        return sorted(rows, key=lambda r: r["last"], reverse=True)
+
+    def _where_need(self, root: Path) -> dict:
+        """The question "Where should this card go?": what to offer first (``choice``: ""
+        for the inboxes, or the folder of the last import), and the project of the
+        last import into a project, if it is still there."""
+        imports = self._project_imports()
+        project = None
+        for folder, entry in sorted(imports.items(), key=lambda kv: kv[1]["last"], reverse=True):
+            if root.joinpath(*folder.split("/")).is_dir():
+                project = self._target(root, folder, imports)
+                break
+        last = self.ledger.note("last_where")
+        choice = last if last == "" or (project and last == project["folder"]) else ""
+        return {"type": "where", "choice": choice, "project": project}
 
     # ---- what the ledger knows before the first import -----------------------------
 
@@ -1530,8 +1694,9 @@ class Engine:
         """The project folder of a month, and with ``create`` its making.
 
         A project folder is made empty, with its two folders, when a person asks for
-        one. An import never makes one and never writes in one. Nothing that exists
-        is ever replaced: a name that is taken is refused.
+        one. An import never makes one, and writes in one only when it is asked to go
+        there (``PlanOptions.into``). Nothing that exists is ever replaced: a name
+        that is taken is refused.
 
         When a name of the settings holds a day (``{dd}`` or ``{yyyymmdd}``), the
         folder takes ``day``: today when it is left out and the month is this one,
@@ -1750,3 +1915,35 @@ def _describe(exc: BaseException) -> str:
     if isinstance(exc, OSError) and exc.strerror:
         return f"{exc.strerror} ({exc.filename})" if exc.filename else exc.strerror
     return str(exc) or exc.__class__.__name__
+
+
+def _into(options: str) -> str:
+    """The project folder a run went into, from the options it was started with."""
+    try:
+        return str(json.loads(options or "{}").get("into") or "")
+    except (ValueError, AttributeError):
+        return ""
+
+
+def _find_inside(folder: Path, pattern: str) -> str:
+    """The folder inside a project folder that a name of the settings gives, whatever the
+    words and the date that filled it, as a path inside the project folder, or "" when
+    there is none."""
+    if not pattern.strip():
+        return ""
+
+    def folders_in(parts: tuple[str, ...]) -> list[str]:
+        try:
+            return sorted(n for n in os.listdir(folder.joinpath(*parts))
+                          if not n.startswith(".") and folder.joinpath(*parts, n).is_dir())
+        except OSError:
+            return []
+
+    for way in any_month_folder_levels(pattern):
+        here: list[tuple[str, ...]] = [()]
+        for rx in way:
+            here = [p + (n,) for p in here for n in folders_in(p) if rx.match(n)]
+        if here and here[0]:
+            return "/".join(here[0])
+    return ""
+

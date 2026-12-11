@@ -477,6 +477,46 @@ def test_the_room_of_each_drive_is_known_before_anything_starts(client, tmp_path
     assert client.fail("room", scan_id="scan-nope")["code"] == "bad_request"
 
 
+def test_an_import_into_a_project_and_its_row_until_mark_as_done(client, tmp_path):
+    work, card = _ready(client, tmp_path)
+    scan = client.call("scan", root=str(card))
+    assert "where" not in [n["type"] for n in
+                           client.call("plan", scan_id=scan["scan_id"], options={})["needs"]]
+    client.call("set_settings", patch={"import": {"ask_where": True}})
+    assert client.fail("set_settings", patch={"import": {"ask_where": "yes"}})["code"] == "config"
+    made = client.call("project_folder", project="Lisbon", month="2026-12", create=True)
+    plan = client.call("plan", scan_id=scan["scan_id"], options={})
+    assert plan["needs"][0] == {"type": "where", "choice": "", "project": None}
+
+    listed = client.call("projects")
+    assert [(p["folder"], p["layout"], p["photos"], p["videos"]) for p in listed["projects"]] == [
+        (made["name"], "template", "Photos Inbox", "Videos")]
+    other = work / "Client reels"
+    other.mkdir()
+    one = client.call("projects", folder=str(other))["projects"]
+    assert one[0]["layout"] == "other" and one[0]["new"] == ["Photos Inbox", "Videos Inbox"]
+    assert client.fail("projects", folder=str(tmp_path))["code"] == "config"
+    assert client.fail("plan", scan_id=scan["scan_id"], options={"into": "Nowhere"})["code"] == "config"
+
+    plan = client.call("plan", scan_id=scan["scan_id"], options={"into": made["name"]})
+    assert plan["ready"] and plan["summary"]["into"]["folder"] == made["name"]
+    ran = client.call("run", plan_id=plan["plan_id"])
+    assert ran["state"] == "completed" and ran["into"] == made["name"]
+    assert [f["path"] for f in ran["folders"]] == [f"{made['name']}/Photos Inbox"]
+    assert len(list((work / made["name"] / "Photos Inbox").iterdir())) == 3
+    assert list((work / made["name"] / "Photos/RAW").iterdir()) == []
+    rows = client.call("overview", look=False)["projects"]
+    assert [(r["folder"], r["photos"], r["videos"]) for r in rows] == [(made["name"], 3, 0)]
+    assert client.call("plan", scan_id=scan["scan_id"], options={})["needs"][0]["choice"] == made["name"]
+
+    assert client.call("project_done", folder=made["name"]) == {"folder": made["name"], "done": True}
+    assert client.call("overview", look=False)["projects"] == []
+    client.call("project_done", folder=made["name"], done=False)
+    assert len(client.call("overview", look=False)["projects"]) == 1
+    assert client.fail("project_done")["code"] == "bad_request"
+    assert client.fail("project_done", folder=made["name"], done="no")["code"] == "bad_request"
+
+
 def test_reading_the_working_drive_first(client, tmp_path):
     work, card = _ready(client, tmp_path)
     raw = work / "2026-11-00-Hawaii" / "Photos" / "RAW"
@@ -635,7 +675,8 @@ def test_the_overview_without_a_card(client, tmp_path):
     client.call("run", plan_id=plan["plan_id"])
 
     view = client.call("overview")
-    assert sorted(view) == ["inbox", "moved", "sorted", "videos_inbox", "working"]
+    assert sorted(view) == ["inbox", "moved", "projects", "sorted", "videos_inbox", "working"]
+    assert view["projects"] == []           # "Ask where to import" is off
     assert view["videos_inbox"] == {"path": "Videos Inbox/To Organize", "photos": 0, "videos": 0,
                                     "others": 0, "from": "", "to": ""}
     assert view["working"]["connected"] and view["working"]["root"] == str(work)

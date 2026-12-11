@@ -116,10 +116,13 @@ def _options(args, mode: str) -> PlanOptions:
                        leave_out=list(getattr(args, "leave_out", None) or []),
                        recopy_all=bool(getattr(args, "all", False)),
                        skip_learning=bool(getattr(args, "skip_learning", False)),
-                       to="backup" if getattr(args, "to_backup_drive", False) else "working")
+                       to="backup" if getattr(args, "to_backup_drive", False) else "working",
+                       into=getattr(args, "into", None))
 
 
 _QUESTIONS = {
+    "where": "Where should this card go? --into FOLDER for a project folder, --into \"\" for "
+             "the inboxes",
     "already_culled": "Already culled this card? Answer with --culled yes or --culled no",
     "old_photos": "Older photos Muninn has never seen: --include-old or --leave-old",
     "learn_drive": "The working drive holds photos Muninn has not read yet: run muninn learn "
@@ -453,6 +456,9 @@ def build_parser() -> argparse.ArgumentParser:
                             help="go on without reading what is already on the working drive")
             sp.add_argument("--bring-back", action="append", metavar="REL")
             sp.add_argument("--leave-out", action="append", metavar="REL")
+            sp.add_argument("--into", metavar="FOLDER",
+                            help="import into this project folder of the working drive "
+                                 "(\"\" for the inboxes)")
 
     sp = add("setup", cmd_setup, "apply a profile (your drives, folders and names)")
     sp.add_argument("--profile", required=True, help="a profile name (ptl) or a .json file")

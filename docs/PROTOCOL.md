@@ -268,18 +268,20 @@ Writes nothing. `options`:
 | `leave_out` | card paths to skip this time |
 | `recopy_all` | field backup: copy the whole card again |
 | `skip_learning` | go on without reading the working drive first (see `learn`) |
+| `into` | clean import: where it goes. `""` = the inboxes, as always; a folder of the working drive (a path inside it, or a full path) = into that project (see Importing into a project). Left out: the inboxes, or the question `where` when `import.ask_where` is on |
 | `to` | `backup` copies the card as it is to the backup drive of the settings instead of the working drive, with the mode `field_backup`. It is a run of its own, made from the card after the card was brought in (see `card_copy` under Running). Fails with `config` when no backup drive is set, when it is the working drive, or when the mode is not `field_backup`, and with `volume_not_found` when it is not connected |
 
-A clean import never asks where clips go: they arrive in the Videos Inbox, and
-no project folder is made or written in by a run (see `project_folder`). An
-option this version does not know, such as the `places` of version 2, is
-ignored.
+Unless it goes into a project (`into`), a clean import never asks where clips
+go: they arrive in the Videos Inbox, and no project folder is made or written
+in by a run (see `project_folder`). An option this version does not know, such
+as the `places` of version 2, is ignored.
 
 `needs` is the list of questions still open. The plan can run when it is empty
 (`ready` is true). Each has a `type`:
 
 | type | fields | answer with |
 | --- | --- | --- |
+| `where` | `choice`, `project` | `options.into` (see Importing into a project) |
 | `already_culled` | `picks` | `options.already_culled` |
 | `old_photos` | `count`, `from`, `to`, `days[{day, camera, on_card, already, older}]`, `known_on_drive` | `options.include_old` |
 | `unfinished_run` | `session`, `kind`, `left` | `resume` or `abandon` first. `unfinished` says which drive that run writes to (`to`) |
@@ -341,10 +343,12 @@ ways; a way that cannot be planned is left out. Writes nothing.
 ### Running
 
 `run` `{plan_id}` → the run:
-`{id, kind, to, state, reason, reason_code, source_id, label, started_at, finished_at, files, done, failed, left, receipt, folders, card_copy}`
+`{id, kind, to, into, state, reason, reason_code, source_id, label, started_at, finished_at, files, done, failed, left, receipt, folders, card_copy}`
 
 `to` is the drive the run writes to: `working`, or `backup` for the copy of the card
 as it is onto the backup drive. A run that is picked up again says it too.
+`into` is the project folder a clean import went into, or `""` (see Importing
+into a project).
 
 A plan runs once. `state` is `completed`, `completed_with_errors`,
 `interrupted` (a drive was pulled or is full) or `cancelled`. `reason` is a
@@ -500,8 +504,9 @@ folder. Once a folder is made, what was typed for each word is remembered.
 Nothing that exists is replaced: a name that is taken fails with
 `destination_exists`. Fails with `config` when the settings have no project
 folders or when the month cannot be read, and with `volume_not_found` when the
-working drive is not connected. An import never makes a project folder and
-never writes in one.
+working drive is not connected. An import never makes a project folder, and
+writes in one only when it was asked to go there (`into`, see Importing into a
+project).
 
 The day. When the pattern of the name, or of one of the two folders, holds
 `{dd}` or `{yyyymmdd}`, the folder is of one day: `days` is the number of days
@@ -525,9 +530,50 @@ word, a folder above that would have no name is left out, and a project folder
 that would have none is the month (`2026-12`). A screen shows the last part
 of `name` as the folder's name and the parts before it as where it lies.
 
+### Importing into a project
+
+With `import.ask_where` on (and `folders.project_folders`), the plan of a clean
+import first asks `where`, before anything else about the photos. `choice` is
+what to offer first: `""` for the inboxes, or the folder of the last import
+when it went into a project. `project` is the last project imported into, as
+`projects` describes it, or null. Answered with `options.into`; whatever the
+answer, it is offered first the next time. Into a project, `already_culled` is
+never asked: every photo goes to the same folder and is culled there.
+
+`projects` `{folder}` → `{root, projects: [{folder, name, layout, photos, videos, new, last_import}]}`
+
+The project folders of the working drive, for a screen that picks one: those
+the name of the settings gives, and any other folder an import went into, the
+last imported into first, then the newest made. `folder` is a path inside the
+drive, `name` its last part. `photos` and `videos` say where an import puts
+them, as paths inside that folder. The photos wait in a `Photos Inbox` at its
+top (`folders.inbox`): never in the project's photo folder
+(`folders.lightroom`), which is the Lightroom folder. The clips go into the
+project's video folder (`folders.project_videos`, found whatever words filled
+it), or a `Videos Inbox` at its top (`folders.videos_inbox`). `layout` is
+`"template"` when both folders of a project folder are there, `"other"`
+otherwise. `new` lists the folders that are not there yet: the run makes
+them. `last_import` is when the last import into it
+started, or `""`. With `folder` (a path inside the drive or a full one, such as
+a folder chosen in Finder), that folder alone. Writes nothing. Fails with
+`config` for a folder that is not on the working drive, not there, or one of
+Muninn's own (the two inboxes, the card backups, or a folder inside them), and
+with `volume_not_found` when the working drive is not connected. A plan with
+such an `into` fails the same way.
+
+`project_done` `{folder, done}` → `{folder, done}`
+
+"Mark as done" on a row of `overview.projects`: the row goes away until an
+import into that folder brings it back, counting only what that import brings.
+`done: false` (Undo) puts it back as it was. Only the ledger changes.
+
+The plan's `summary.into` is `projects`' description of the folder it goes
+into. Safe to format keeps its rule: every photo and clip of the card has a
+checked copy on the working drive, wherever it landed, and on the backup drive.
+
 ### The inbox, with no card
 
-`overview` `{look}` → `{working, moved, inbox, videos_inbox, sorted}`
+`overview` `{look}` → `{working, moved, inbox, videos_inbox, sorted, projects}`
 
 What waits in the inbox. Needs no card and no scan. It reads the working drive
 and writes nothing on it. With `look` (the default) it first runs `reconcile`,
@@ -546,7 +592,11 @@ and `moved` is its answer; with `look: false`, `moved` is null.
   how far the cull is, for the clean imports that still have photos in the
   inbox (`open` true), or for the last clean import when the inbox is empty.
   `kept` photos left the inbox for another folder; `folders` says where,
-  `[{path, photos}]`.
+  `[{path, photos}]`. Imports into a project are not counted here.
+- `projects` `[{folder, name, photos, videos, last}]`: with `import.ask_where`
+  on, one row per project an import brought photos or clips into since its last
+  `project_done`, the last imported first; `photos` and `videos` add up those
+  imports, `last` is when the last one started. Empty when the setting is off.
 
 `learn` → `{folders, files, added, known}`. Reads, once, the photos and clips
 already in the project folders and the two inboxes of the working drive, so that photos

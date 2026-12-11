@@ -54,6 +54,7 @@ struct RootView: View {
         case .noCard: HomeScreen(model: model)
         case .clear: ClearScreen(model: model)
         case .project: ProjectScreen(model: model)
+        case .pick: PickScreen(model: model)
         case .reading: ReadingScreen(model: model, still: still)
         case .card: CardScreen(model: model)
         case .question: QuestionScreen(model: model)
@@ -839,6 +840,7 @@ struct QuestionScreen: View {
         let need = model.need
         Group {
             switch need["type"].string {
+            case "where": WhereQuestion(model: model, need: need)
             case "already_culled": CulledQuestion(model: model)
             case "old_photos": OlderQuestion(model: model, need: need)
             case "unfinished_run": unfinished(need)
@@ -1223,10 +1225,13 @@ struct DoneScreen: View {
         // The title says what was copied and where: "486 photos and 1 video are now on
         // GEKO 1-1", or "1,216 files copied to GEKO 1-1" after a field backup.
         let count = folders.reduce(0) { $0 + (backup ? $1["files"].int : $1["photos"].int + $1["videos"].int) }
+        // Into a project: which one, under the title.
+        let into = main["into"].string
         Page(title: folders.isEmpty ? t("done.title")
                 : t(backup ? "done.title.backup" : "done.title.import",
                     ["what": whole, "n": count,
                      "drive": model.before.isNull ? model.targetName : model.driveName]),
+             subtitle: into.isEmpty ? "" : t("done.into", ["folder": readable(into)]),
              lead: AnyView(CheckMark())) {
             Fits {
                 VStack(alignment: .leading, spacing: 12) {

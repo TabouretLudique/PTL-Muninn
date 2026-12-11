@@ -107,7 +107,11 @@ DEFAULTS: dict[str, Any] = {
         # After a card was brought in, copy it as it is to the backup drive:
         # ask | always | never
         "backup_card": "ask",
+        # "Ask where to import": each clean import asks for the inboxes or a project
+        # folder, whose own folders then get the photos and the clips. Needs project folders.
+        "ask_where": False,
     },
+    # Not used: whether Muninn opens when a card goes in is kept by macOS (decision 44).
     "app": {"open_on_card_insert": False},
 }
 
@@ -238,6 +242,11 @@ class Settings:
         extra = self.data["folders"].get("project_extra")
         return [str(e) for e in extra] if isinstance(extra, list) else []
 
+    def asks_where(self) -> bool:
+        """Each clean import asks where it goes: the inboxes or a project folder."""
+        return self.data["import"].get("ask_where") is True and bool(
+            self.data["folders"]["project_folders"])
+
     def own_words(self) -> list[dict]:
         """The words of your own for project folders, in their order: each a name in
         lower case, such as "location", and an example shown in its empty box. A line
@@ -310,6 +319,8 @@ class Settings:
                 "import.learn_working_drive must be ask or never")
         if d["import"]["backup_card"] not in {"ask", "always", "never"}:
             add("import.backup_card", "choice", "import.backup_card must be ask, always or never")
+        if not isinstance(d["import"].get("ask_where"), bool):
+            add("import.ask_where", "choice", "import.ask_where must be true or false")
         if d["import"]["confirm_known"] not in {"sample", "full"}:
             add("import.confirm_known", "choice", "import.confirm_known must be sample or full")
         if d["cloud"]["method"] not in _CLOUD:
