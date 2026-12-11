@@ -34,7 +34,7 @@ part changes shape, change this page in the same session.
 | `ledger.py` | the SQLite ledger: every file ever seen, where its copies are, the journal of each run |
 | `planner.py` | where every file would go and which questions are open. Writes nothing |
 | `copier.py` | one checked copy: write, flush, read back, compare, name |
-| `engine.py` | the operations: scan, plan, run, resume, abandon, Safe to format, reconcile, seed |
+| `engine.py` | the operations: scan, plan, room, run, resume, abandon, Safe to format, reconcile, seed, the inbox (`overview`, `clear_rest`), project folders (`project_folder`, `projects`, `project_done`) |
 | `server.py` | the protocol for the window |
 | `cli.py` | the `muninn` command |
 
@@ -213,6 +213,18 @@ how many of the files to keep have their checked copy there, out of how many.
 The count uses the same tests as the verdict (decision 26), so the drawing of
 the drives never says more than the sentence under it.
 
+## The room on both drives
+
+`Engine.room` (decision 43) answers, for a card that was read, how much each
+way of bringing it in needs and whether it fits: a clean import (with the
+answers given so far) and a field backup on the working drive, the copy of
+the card on the backup drive. It builds the same plans a run would use and
+writes nothing; `plan_needs_bytes` adds up what a plan copies and `room_fits`
+keeps 256 MB free. The window asks it when a card is read and draws one line
+per drive under the two boxes (`RoomLine` in `Screens.swift`), amber for a
+way that does not fit. Nothing is refused because of it: a run still stops at
+its own question about room when it is planned.
+
 ## With no card: the inbox
 
 `Engine.overview` needs no card and no scan. It counts the files that are in
@@ -268,7 +280,9 @@ built from the engine's codes and counts.
 | `Home.swift` | the screens with no card in: the inbox with its three folders and where the kept photos went (`HomeScreen`), the question before "Clear the rest" (`ClearScreen`), and "New project folder" (`ProjectScreen`: a word, a month from the engine's list, a day when the engine says the names hold one, and the folder as the engine names it while it is typed, drawn with the folders it lies in). `CardFoot` puts the same button, "Eject card" and the line about the folder that was made under a card at rest: the card screen and the screen after a run. The model remembers the screen the button was on and comes back to it |
 | `Pictures.swift` | the picture pieces the screens share: the box of one kind of file with its big number and its lines, an answer drawn as a picture with its numbers, the small drawings (card, photo, folder, stars), a line with a sign, the steps of a copy as round signs, a folder to open with its count, a drive with its check or its plus, the same drive as a column that says what it holds of the card and what it lacks (`PlaceColumn`, two of them side by side in "Safe copies"; the working drive's column also has the row of the files it already held, with the button that compares them), a tile with a sign over a question (`IconTile`), an answer as a row with where the photos go (`RowAnswer`), a tinted box with a sign for what must be seen (`Notice`), and the two layout helpers `Lifted` and `Fits` |
 | `Welcome.swift` | the welcome screen (shown once, and again from the settings) |
-| `SettingsScreen.swift` | the two drives and when the card is copied to the backup drive, the words between braces, the file names (per kind, a switch "Rename on import" and, while it is on, the box to type how with the engine's example under it), the tree of the working drive (the words between braces inside its box, folders typed in place, the engine's example under each pattern, the choice of camera folders, the Videos Inbox, the project folder with its two folders and the choice of having project folders at all), what a clean import takes (what makes a photo a rated or marked one, older photos and videos, the XML files of clips, under a line that says a field backup takes the whole card), the language |
+| `Projects.swift` | importing into a project: "Where should this card go?" (`WhereQuestion`), the list of project folders with a search and Finder (`PickScreen`), the home rows with "Mark as done" and Undo (`ProjectRow`, `DoneToast`) |
+| `DiskImagePicture.swift` | the picture behind the window of the disk image people download (`PTLMuninn --dmg-background`) |
+| `SettingsScreen.swift` | the two drives and when the card is copied to the backup drive, the words between braces, the file names (per kind, a switch "Rename on import" and, while it is on, the box to type how with the engine's example under it), the tree of the working drive (the words between braces inside its box, folders typed in place, the engine's example under each pattern, the choice of camera folders, the Videos Inbox, the project folder with its two folders, the folders added to every new one, the words of your own, "In a project, photos go to" (`ProjectPhotos`) and the choice of having project folders at all), what a clean import takes (with "Ask where to import") (what makes a photo a rated or marked one, older photos and videos, the XML files of clips, under a line that says a field backup takes the whole card), the language |
 | `Raven.swift` | the raven, the card and the drive drawn from the icon's outlines: the flight on the welcome screen, the progress bar of a copy, and the turn round the card or the drive while it is read |
 | `L10n.swift` | reads the sentences, picks the plural form, keeps the chosen language |
 | `Theme.swift` | the PTL dark palette, the button styles, how dates and sizes are written |

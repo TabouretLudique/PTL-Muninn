@@ -41,7 +41,11 @@ Both are Pierre's to make: they belong to his Apple developer account.
    Apple, staples the ticket, makes the disk image, and sends and staples that
    too. Notarizing takes a few minutes each time. At the end:
    `app/build/dist/PTL-Muninn-<version>.dmg`, with its SHA-256 beside it.
-   It refuses files that are not committed.
+   It refuses files that are not committed. Keep the Mac awake and unlocked
+   until it ends: with the screen locked, `notarytool` cannot read its saved
+   profile and stops with "No Keychain password item found" (seen on
+   2026-12-11). Unlock and run it again; the profile does not need to be
+   stored again.
 3. Try the disk image: open it, drag the app to Applications, open it, read a
    card.
 4. Publish:
@@ -82,13 +86,15 @@ The repository must be public for people to download from it.
 ```
 PTL Muninn.app/Contents/
 ├── MacOS/PTLMuninn                    the window
+├── MacOS/muninn-cards                 opens Muninn when a memory card goes in (off until turned on)
 ├── MacOS/muninn-engine                Python 3.14, Apple Silicon and Intel
 ├── Frameworks/python-lib-dynload/     the compiled modules of Python
 ├── Resources/python/lib/python3.14/   the standard library (lib-dynload points to Frameworks)
 ├── Resources/engine/muninn/           the engine, compiled once at build time
 ├── Resources/exiftool/                ExifTool, run with the Perl of macOS
 ├── Resources/profiles/                the setups
-└── Resources/THIRD-PARTY-NOTICES.txt  the licenses of Python and ExifTool
+├── Resources/THIRD-PARTY-NOTICES.txt  the licenses of Python and ExifTool
+└── Library/LaunchAgents/              how macOS starts muninn-cards at login, once the switch is on
 ```
 
 The window starts `muninn-engine` with `PYTHONHOME` on the standard library of

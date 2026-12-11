@@ -17,10 +17,9 @@ What changed in PTL Muninn, newest first.
   two clicks), the main inbox, another project folder (with a search, or any
   folder from Finder), or a new project, made and then imported into. In a
   project, the photos wait in a Photos Inbox of their own (or go straight into
-  the photo folder, see above), and the clips go into the project's video folder. The
-  home screen lists the projects that got new files until you mark them as
-  done. Off by default: nothing changes until you turn it on.
-
+  the photo folder, see above), and the clips go into the project's video
+  folder. The home screen lists the projects that got new files until you
+  mark them as done. Off by default: nothing changes until you turn it on.
 - **Muninn can open when a memory card goes in.** A new switch in Settings,
   More: "Open Muninn when a memory card goes in". A small helper of the app
   waits for a drive with a camera's DCIM folder (or Sony's PRIVATE/M4ROOT), of
@@ -36,7 +35,9 @@ What changed in PTL Muninn, newest first.
   the name of your project folders or in their folders, and "New project
   folder" asks for it under the project, filled with what you typed last time.
   A word left empty is left out of the name. Words between braces are now read
-  whatever their case, so `{YY}{MM}{DD}_{PROJECT}` works as written.
+  whatever their case, so `{YY}{MM}{DD}_{PROJECT}` works as written. Step 2 of
+  a first setup shows these words too, so a settings file that brings a
+  template shows them before the drives are saved.
 - **More folders in every new project folder.** In the settings, under the
   two folders of a project folder, "Add a folder" adds a line, such as
   `Exports` or `Project Files/Edit`. Every new project folder is made with

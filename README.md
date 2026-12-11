@@ -191,21 +191,34 @@ that is how Muninn sees your cards.
    drive (its inboxes and project folders) so that photos you imported before
    are not offered again. Reading writes nothing.
 
+Later, in the settings (the gear button): "Ask where to import" (Settings, 3)
+lets each clean import go into a project, "In a project, photos go to"
+(Settings, 2) says where its photos land, and "Open Muninn when a memory card
+goes in" (Settings, More) opens the app for you.
+
 **Each card**
 
 1. Put the card in. Muninn reads it and shows **New on this card**: the new
-   photos and videos, what is already imported, and what is older.
+   photos and videos, what is already imported, and what is older. Under it,
+   the free room on the working drive and the backup drive, with a warning if
+   a drive is too small.
 2. Choose **Clean import** or **Field backup**. Nothing is copied before you
    choose.
-3. For a clean import, Muninn may ask up to two questions: whether to bring in
-   older photos it never saw, and, if some photos are already rated or marked,
-   whether you already culled this card in the camera.
-4. Watch the copy. Each file is copied, checked, then named.
-5. The last screen lists the folders that were filled (click one to open it in
+3. For a clean import with "Ask where to import" on, Muninn first asks
+   **Where should this card go?**: the project of your last import (chosen
+   already), the main inbox, another project, or a new project folder made on
+   the spot.
+4. Muninn may then ask up to two questions: whether to bring in older photos
+   it never saw, and, if some photos are already rated or marked, whether you
+   already culled this card in the camera (not asked for a project, where
+   every photo goes to the same folder).
+5. Watch the copy. Each file is copied, checked, then named.
+6. The last screen lists the folders that were filled (click one to open it in
    the Finder), starts or offers the copy to the backup drive, and gives the
    verdict: **Safe to format** or **Don't format the card yet**, with the
    reason.
-6. Eject the card. The window goes back to your inbox.
+7. Eject the card. The window goes back to your inbox, with a row for each
+   project that got new files. Click **Mark as done** once you have culled it.
 
 **Where Muninn keeps its own files.** Its settings, its ledger (a small database
 of every file it has seen and every copy it made) and a receipt for each run
@@ -228,6 +241,12 @@ look at the result.
   other side of this: if you delete a photo from the working drive by mistake
   and the backup drive still has it, Muninn still says safe, and after you
   format the card that photo exists only on the backup drive.
+- **Muninn does not follow a cull inside a project.** A project stays on the
+  home screen until you mark it as done; the next import into it brings it
+  back. How far the cull is, on the home screen, counts the main inbox only.
+- **Photos sent straight into a project's photo folder are already there.**
+  If you chose that setting, import them in Lightroom with Add, not Move, or
+  Lightroom may make duplicates.
 - **Only files on connected drives count.** Muninn does not read Lightroom,
   Capture One or any other catalog, and a cloud copy never counts as a copy.
 - **Dates come from the camera's clock.** If the camera's clock is wrong, the
@@ -323,12 +342,14 @@ uv venv && uv pip install -e ".[dev]"
 `muninn plan` is a dry run: it reads the card and says where every file would
 go, and writes nothing. `import --yes` and `backup --yes` copy, `safe` says
 whether the card can be formatted, and `resume` continues a run that was cut
-short. To try it without touching a real drive, give `--data-dir` a scratch
+short. `--into FOLDER` sends a clean import into a project folder of the
+working drive (`--into ""` for the main inbox). To try it without touching a real drive, give `--data-dir` a scratch
 folder and use a profile whose `working_drive` is a `path` instead of a drive
 name.
 
 **The app.** `app/build.sh` builds `app/build/PTL Muninn.app`, with the window,
-the engine and the profiles in one bundle. `--card <folder>` makes it read a
+the engine, the profiles and `muninn-cards` (the small helper that opens
+Muninn when a card goes in) in one bundle. `--card <folder>` makes it read a
 folder laid out like a card instead of a real card, and `--snapshot <folder>`
 draws every screen into PNG files.
 
