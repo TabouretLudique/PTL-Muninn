@@ -247,8 +247,12 @@ struct ProjectScreen: View {
     var body: some View {
         let shown = model.projectShown
         let name = shown["name"].string
+        // The engine gives a path inside the drive: with a "/" in the name of the
+        // settings, the project folder lies inside other folders.
+        let above = name.split(separator: "/").map(String.init)
         let taken = shown["exists"].bool
         let others = shown["existing"].strings.filter { $0 != name }
+            .map { String($0.split(separator: "/").last ?? "") }
         let days = shown["days"].int
         let dayFirst = Words.dayFirst
         Page(title: t("project.title"),
@@ -284,9 +288,12 @@ struct ProjectScreen: View {
                     // The folder as it will be on the drive: its name, and what is in it.
                     VStack(alignment: .leading, spacing: 9) {
                         Caption(symbol: "externaldrive", text: t("project.caption", ["drive": model.driveName]))
-                        folder(name, level: 0, strong: true)
+                        // The folders it lies in, then the folder, then its own folders.
+                        ForEach(Array(above.enumerated()), id: \.offset) { i, part in
+                            folder(part, level: i, strong: i == above.count - 1)
+                        }
                         ForEach(shown["subfolders"].strings, id: \.self) { path in
-                            folder(String(path.dropFirst(name.count + 1)), level: 1)
+                            folder(String(path.dropFirst(name.count + 1)), level: max(above.count, 1))
                         }
                     }
                     .padding(.horizontal, 14).padding(.vertical, 12)

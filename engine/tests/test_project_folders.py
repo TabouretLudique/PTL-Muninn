@@ -10,7 +10,7 @@ from datetime import date
 import pytest
 
 from helpers import World
-from muninn.config import DEFAULTS, Settings
+from muninn.config import DEFAULTS, Settings, deep_merge
 from muninn.errors import ConfigError, DestinationExists, VolumeNotFound
 from muninn.planner import preview_layout
 
@@ -189,6 +189,141 @@ def test_the_settings_show_a_project_folder_as_it_would_be_made_today():
     assert shown["project_folder"] == "2026-12-11 Lisbon"
     assert shown["project_subfolders"] == ["2026-12-11 Lisbon/Lisbon RAW",
                                            "2026-12-11 Lisbon/Videos"]
+    # A project folder inside a folder is shown with the folder it lies in.
+    inside = preview_layout(Settings(INSIDE), "Lisbon", date(2026, 12, 11))
+    assert inside["project_folder"] == "2026/261211-Lisbon"
+    assert inside["project_subfolders"] == ["2026/261211-Lisbon/Photos/RAW",
+                                            "2026/261211-Lisbon/Videos"]
+
+
+# ---- a project folder inside a folder ----------------------------------------------
+
+# A folder per year, and the project folders inside it.
+INSIDE = {"folders": {"month_folder": "{yyyy}/{yy}{mm}{dd}-{project}"}}
+
+
+def _tree(root):
+    return sorted(p.relative_to(root).as_posix() for p in root.rglob("*"))
+
+
+def test_a_slash_in_the_name_puts_the_project_folder_inside_a_folder(tmp_path):
+    """The "/" was taken out of the name: "{yyyy}/{yy}{mm}{dd}-{project}" made one folder
+    called "2026 261205-Lisbon" at the top of the drive. It now makes the folder of
+    the year when it is not there, and the project folder inside it."""
+    world = World(tmp_path, profile=INSIDE)
+    shown = world.engine.project_folder("Lisbon")                    # the test's today
+    assert shown["name"] == "2026/261205-Lisbon" and shown["exists"] is False
+    assert shown["subfolders"] == ["2026/261205-Lisbon/Photos/RAW", "2026/261205-Lisbon/Videos"]
+    assert list(world.work.iterdir()) == []                          # asking wrote nothing
+
+    made = world.engine.project_folder("Lisbon", create=True)
+    assert made["created"] and _tree(world.work) == [
+        "2026", "2026/261205-Lisbon", "2026/261205-Lisbon/Photos",
+        "2026/261205-Lisbon/Photos/RAW", "2026/261205-Lisbon/Videos"]
+    # The year's folder is there now. The next project goes next to the first one,
+    # and nothing in the first is touched.
+    (world.work / "2026/261205-Lisbon/Photos/RAW/kept.ARW").write_bytes(b"a kept photo")
+    second = world.engine.project_folder("Porto", "2026-12", day=9)
+    assert second["existing"] == ["2026/261205-Lisbon"] and second["exists"] is False
+    made = world.engine.project_folder("Porto", "2026-12", day=9, create=True)
+    assert made["existing"] == ["2026/261205-Lisbon", "2026/261209-Porto"]
+    assert (world.work / "2026/261205-Lisbon/Photos/RAW/kept.ARW").read_bytes() == b"a kept photo"
+    # Another month of that year is not this month's, and a name that is taken is refused.
+    assert world.engine.project_folder("Faro", "2026-11")["existing"] == []
+    with pytest.raises(DestinationExists):
+        world.engine.project_folder("Lisbon", create=True)
+    assert (world.work / "2026/261205-Lisbon/Photos/RAW/kept.ARW").read_bytes() == b"a kept photo"
+    world.engine.close()
+
+
+def test_the_word_cannot_add_a_folder_and_an_empty_one_leaves_the_date(tmp_path):
+    world = World(tmp_path, profile=INSIDE)
+    # With no word the folder is the date alone, still inside the year.
+    assert world.engine.project_folder("", "2026-12", day=7)["name"] == "2026/261207"
+    # Only the name of the settings says where a project folder lies: a "/" typed in
+    # the word is not a folder, and ".." leads nowhere.
+    assert world.engine.project_folder("Clients/Lisbon", "2026-12", day=7)["name"] \
+        == "2026/261207-Clients Lisbon"
+    sly = world.engine.project_folder("../../Outside", "2026-12", day=7, create=True)
+    assert sly["name"].split("/")[0] == "2026" and ".." not in sly["name"].split("/")
+    assert (world.work / sly["name"]).is_dir() and not (world.tmp / "Outside").exists()
+    world.engine.close()
+
+    # A folder above that is only the word is left out when there is no word, and a
+    # project folder that would have no name at all is the month.
+    by_word = World(tmp_path / "b", profile={"folders": {"month_folder": "{project}/{yyyy}-{mm}"}})
+    assert by_word.engine.project_folder("Lisbon", "2026-12")["name"] == "Lisbon/2026-12"
+    assert by_word.engine.project_folder("", "2026-12")["name"] == "2026-12"
+    by_word.engine.close()
+    by_year = World(tmp_path / "c", profile={"folders": {"month_folder": "{yyyy}/{project}"}})
+    assert by_year.engine.project_folder("Lisbon", "2026-12")["name"] == "2026/Lisbon"
+    assert by_year.engine.project_folder("", "2026-12")["name"] == "2026/2026-12"
+    by_year.engine.close()
+
+
+def test_project_folders_inside_a_folder_are_read_and_looked_in(tmp_path):
+    """What the engine does with a project folder, it does with one that lies inside
+    another folder: a clip moved to it is found again, one that Muninn made is not asked
+    to be read, and one from before Muninn is read first."""
+    world = World(tmp_path, profile=INSIDE)
+    clip = _imported_clip(world)
+    made = world.engine.project_folder("Polynesia", "2026-12", create=True)
+    home = world.work / made["subfolders"][1] / "Moorea dive.MP4"
+    shutil.move(clip, home)
+    assert world.engine.reconcile()["moved"] == 1
+    row = world.engine.ledger.db.execute("SELECT rel FROM copies WHERE role='working'").fetchone()
+    assert row["rel"] == "2026/261205-Polynesia/Videos/Moorea dive.MP4"
+    assert world.engine.unread_folders() == []
+
+    # A project folder from before Muninn, in last year's folder: read once, by its path.
+    old = world.work / "2025/250614-Tahiti/Photos/RAW/DSC00009.ARW"
+    old.parent.mkdir(parents=True)
+    old.write_bytes(b"a photo from before" * 500)
+    # A folder that only has the look of one, where the name does not put it, is not one.
+    stray = world.work / "Clients/250614-Tahiti/DSC00010.ARW"
+    stray.parent.mkdir(parents=True)
+    stray.write_bytes(b"somebody else's photo" * 500)
+    assert world.engine.unread_folders() == ["2025/250614-Tahiti"]
+    assert world.engine.learn_working_drive()["added"] == 1
+    assert world.engine.unread_folders() == []
+    world.engine.close()
+
+
+def test_a_project_folder_made_under_an_earlier_name_is_still_looked_in(tmp_path):
+    """The name of the project folders was changed in the settings. The folders made
+    before no longer have the look of one, but the ledger remembers them: a photo moved
+    into one of them afterwards is found, not reported as missing."""
+    world = World(tmp_path)
+    clip = _imported_clip(world)
+    old = world.engine.project_folder("Polynesia", "2026-12", create=True)
+    assert old["name"] == "2026-12-00-Polynesia"
+
+    world.settings = Settings(deep_merge(world.settings.to_json(), INSIDE))
+    world.restart()                                         # the same drive and ledger
+    assert world.engine.project_folder("Lisbon")["existing"] == []
+    shutil.move(clip, world.work / old["subfolders"][1] / clip.name)
+    assert world.engine.reconcile() == {"checked": 1, "moved": 1, "cleared": 0, "missing": 0,
+                                        "back": 0}
+    world.engine.close()
+
+
+def test_a_name_that_keeps_all_project_folders_in_one_folder(tmp_path):
+    """"Projects/..." with nothing between braces in the folder above works too, and
+    the inboxes and the card backups are never taken for a project folder, whatever
+    the name of the settings matches."""
+    world = World(tmp_path, profile={"folders": {"month_folder": "Projects/{yyyy}-{mm} {project}"}})
+    made = world.engine.project_folder("Lisbon", "2026-12", create=True)
+    assert made["name"] == "Projects/2026-12 Lisbon" and (world.work / made["name"] / "Videos").is_dir()
+    assert world.engine.project_folder("Porto", "2026-12")["existing"] == ["Projects/2026-12 Lisbon"]
+    world.engine.close()
+
+    loose = World(tmp_path / "b", profile={"folders": {"month_folder": "{project}"}})
+    _imported_clip(loose)                                   # fills the Videos Inbox
+    loose.import_card(mode="field_backup")                  # and the card backups
+    loose.engine.project_folder("Lisbon", "2026-12", create=True)
+    names = loose.engine._month_folders(loose.work)
+    assert names == ["Lisbon", "Photos Inbox", "Videos Inbox"]
+    loose.engine.close()
 
 
 def test_a_folder_muninn_made_is_not_asked_to_be_read_first(world):
@@ -297,6 +432,9 @@ def test_the_new_folder_settings_are_checked():
     assert fields(lightroom="Photos/{project} RAW", project_videos="{yyyy} Videos") == []
     assert fields(lightroom="Photos/{place}") == ["folders.lightroom"]
     assert fields(project_videos="{card_name}") == ["folders.project_videos"]
+    # A "/" in the name of a project folder puts it inside a folder. ".." does not.
+    assert fields(month_folder="{yyyy}/{yy}{mm}{dd}-{project}") == []
+    assert fields(month_folder="{yyyy}/../{project}") == ["folders.month_folder"]
 
 
 def test_the_command_line_takes_its_data_folder_from_the_same_variable_as_the_window(tmp_path, monkeypatch):

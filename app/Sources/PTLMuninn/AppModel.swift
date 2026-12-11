@@ -621,8 +621,11 @@ final class AppModel: ObservableObject {
             do {
                 let made = try await client.call("project_folder", ask.merging(["create": true]) { $1 })
                 await self.leaveProject(client)
-                self.homeNote = t("home.project_made", ["folder": made["name"].string])
-                self.homeNoteFolder = made["name"].string
+                // The line names the folder; "Open in Finder" takes the whole path to it.
+                let path = made["name"].string
+                self.homeNote = t("home.project_made",
+                                  ["folder": String(path.split(separator: "/").last ?? "")])
+                self.homeNoteFolder = path
             } catch let error as EngineError where error.code == "destination_exists" {
                 self.projectShown = try await client.call("project_folder", ask)
             }

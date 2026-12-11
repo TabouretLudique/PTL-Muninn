@@ -99,9 +99,15 @@ same words: the date, and `{project}`, a word typed for each folder. It may be
 left empty: what joined it to the date is dropped. When one of them holds a
 day (`{dd}` or `{yyyymmdd}`) the day is real and chosen: the engine says how
 many days the month has and which one it took, today unless another was sent
-(decision 39). `planner.project_subfolders` makes the two folders and
-`config.month_folder_regex` finds a month's folders whatever their day. A name
-that is taken is refused, nothing is ever replaced. `folders.project_folders` false means there are none: nothing can be
+(decision 39). A "/" in the name puts the project folder inside another
+folder: the engine's name is then a path inside the drive, the folders above
+are made with it, and the project folders are found where the name puts them
+(decision 40). `config.month_folder_parts` makes the name,
+`planner.project_subfolders` the two folders, and
+`config.month_folder_levels` and `any_month_folder_levels` say where project
+folders lie, as one regular expression per folder on the way down, which
+`Engine._project_folders` follows. A name that is taken is refused, nothing is
+ever replaced. `folders.project_folders` false means there are none: nothing can be
 made, and `reconcile` then looks for a moved file in every folder at the top
 of the working drive except the card backups, instead of the inboxes and the
 project folders.
@@ -225,7 +231,7 @@ built from the engine's codes and counts.
 | `EngineClient.swift` | finds a Python and the engine (the app's own Python first, when it carries one), starts `muninn serve`, sends requests, hands back answers and events |
 | `AppModel.swift` | which screen is shown, the engine's last answers, one method per button, the draft of the settings screen, and `Sentences`, which turns the engine's codes into words |
 | `Screens.swift` | the header with the gear button, the "Starting" screen, and the screens of the card flow |
-| `Home.swift` | the screens with no card in: the inbox with its three folders and where the kept photos went (`HomeScreen`), the question before "Clear the rest" (`ClearScreen`), and "New project folder" (`ProjectScreen`: a word, a month from the engine's list, a day when the engine says the names hold one, and the folder as the engine names it while it is typed). `CardFoot` puts the same button, "Eject card" and the line about the folder that was made under a card at rest: the card screen, the question about reading the working drive, and the screen after a run. The model remembers the screen the button was on and comes back to it |
+| `Home.swift` | the screens with no card in: the inbox with its three folders and where the kept photos went (`HomeScreen`), the question before "Clear the rest" (`ClearScreen`), and "New project folder" (`ProjectScreen`: a word, a month from the engine's list, a day when the engine says the names hold one, and the folder as the engine names it while it is typed, drawn with the folders it lies in). `CardFoot` puts the same button, "Eject card" and the line about the folder that was made under a card at rest: the card screen, the question about reading the working drive, and the screen after a run. The model remembers the screen the button was on and comes back to it |
 | `Pictures.swift` | the picture pieces the screens share: the box of one kind of file with its big number and its lines, an answer drawn as a picture with its numbers, the small drawings (card, photo, folder, stars), a line with a sign, the steps of a copy as round signs, a folder to open with its count, a drive with its check or its plus, the same drive as a column that says what it holds of the card and what it lacks (`PlaceColumn`, two of them side by side in "Safe copies"; the working drive's column also has the row of the files it already held, with the button that compares them), a tile with a sign over a question (`IconTile`), an answer as a row with where the photos go (`RowAnswer`), a tinted box with a sign for what must be seen (`Notice`), and the two layout helpers `Lifted` and `Fits` |
 | `Welcome.swift` | the welcome screen (shown once, and again from the settings) |
 | `SettingsScreen.swift` | the two drives and when the card is copied to the backup drive, the words between braces, the file names (per kind, a switch "Rename on import" and, while it is on, the box to type how with the engine's example under it), the tree of the working drive (the words between braces inside its box, folders typed in place, the engine's example under each pattern, the choice of camera folders, the Videos Inbox, the project folder with its two folders and the choice of having project folders at all), what a clean import takes (what makes a photo a rated or marked one, older photos and videos, the XML files of clips, under a line that says a field backup takes the whole card), the language |

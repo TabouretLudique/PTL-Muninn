@@ -118,3 +118,13 @@ are all on the drive already, that is the whole card read twice, many minutes
 with the card held in, for someone who only wanted to see what is new. The
 click costs little and says what is about to happen. `import.confirm_known:
 "full"` stays for people who want every known file read in full by a plan.
+
+## Project folders under an earlier name that Muninn never read (2026-12-11)
+
+Project folders are found by the name the settings give them now, and by what
+the ledger remembers: every project folder it read once or made itself
+(decision 40). A folder that has the look of an earlier name and that Muninn
+never read is neither. A file moved into it is not looked for there, and it
+is not offered to be read. It cannot happen on a drive that was read before
+the name changed. If it ever matters: remember every name the settings had,
+and look under all of them.

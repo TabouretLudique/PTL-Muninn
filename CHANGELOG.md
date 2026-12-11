@@ -4,6 +4,11 @@ What changed in PTL Muninn, newest first.
 
 ## Since 0.1.0
 
+- **A project folder inside a folder.** A "/" in the name of your project
+  folders, as in `{yyyy}/{yy}{mm}{dd}-{project}`, now puts each project folder
+  inside another folder, here one per year. The folder above is made when it
+  is not there yet. The "/" was taken out of the name before. The settings
+  list "/" and `{yy}` with the other words.
 - **New project folder** is now on the card's screens too: when a card is
   read, on the question about reading the working drive (the first screen
   after the welcome when a card is in) and after an import. You come back to

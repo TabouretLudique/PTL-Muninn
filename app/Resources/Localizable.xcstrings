@@ -13057,6 +13057,54 @@
         }
       }
     },
+    "settings.legend.slash": {
+      "extractionState": "manual",
+      "comment": "What a slash does in a folder's name, in the settings. Shown beside the slash itself, under the words between braces. The words between braces stay as they are.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A folder inside another. {yyyy}/{project} puts each project folder in the folder of its year."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un dossier dans un autre. {yyyy}/{project} range chaque dossier de projet dans le dossier de son année."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una carpeta dentro de otra. {yyyy}/{project} pone cada carpeta de proyecto en la carpeta de su año."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Ordner in einem anderen. {yyyy}/{project} legt jeden Projektordner in den Ordner seines Jahres."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フォルダの中のフォルダ。{yyyy}/{project}とすると、各プロジェクトフォルダがその年のフォルダに入ります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件夹里的文件夹。{yyyy}/{project} 会把每个项目文件夹放进对应年份的文件夹。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uma pasta dentro de outra. {yyyy}/{project} coloca cada pasta de projeto na pasta do seu ano."
+          }
+        }
+      }
+    },
     "settings.link.welcome": {
       "extractionState": "manual",
       "comment": "A link in the settings: the welcome screen, then the two screens of a first setup, shown again.",

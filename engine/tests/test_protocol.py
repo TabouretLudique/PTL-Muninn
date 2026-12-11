@@ -269,6 +269,23 @@ def test_a_project_folder_is_made_on_request_and_never_replaced(client, tmp_path
     assert client.fail("project_folder", project="Porto", day="soon")["code"] == "bad_request"
     assert not (work / "2026-11-28-Porto").exists()
 
+    # A "/" in the name: the project folder lies inside a folder, and `name` is the
+    # path to it inside the drive.
+    saved = client.call("set_settings",
+                        patch={"folders": {"month_folder": "{yyyy}/{yy}{mm}{dd}-{project}"}})
+    assert saved["issues"] == []
+    assert client.call("preview", place="Lisbon")["layout"]["project_folder"].startswith("2026/26")
+    nested = client.call("project_folder", project="Porto", month="2026-11", day=28, create=True)
+    assert nested["name"] == "2026/261128-Porto" and nested["created"] is True
+    assert nested["subfolders"] == ["2026/261128-Porto/Photos/RAW", "2026/261128-Porto/Porto Videos"]
+    assert (work / "2026/261128-Porto/Porto Videos").is_dir()
+    again = client.fail("project_folder", project="Porto", month="2026-11", day=28, create=True)
+    assert again["code"] == "destination_exists"
+    assert client.call("project_folder", project="Faro", month="2026-11")["existing"] \
+        == ["2026/261128-Porto"]
+    wrong = client.call("preview", patch={"folders": {"month_folder": "{yyyy}/../{project}"}})
+    assert [(i["field"], i["code"]) for i in wrong["issues"]] == [("folders.month_folder", "path")]
+
     client.call("set_settings", patch={"folders": {"project_folders": False}})
     assert client.fail("project_folder", project="Porto", create=True)["code"] == "config"
     assert not (work / "2026-12-00-Porto").exists()

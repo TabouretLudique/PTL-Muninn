@@ -369,6 +369,23 @@ enum Snapshots {
                                 {"role": "backup", "name": "DRAGON 2-1", "connected": false}]}
                     """)
             }),
+            // A project folder inside the folder of its year, and words in its two folders.
+            ("05-settings-project-inside-a-folder", model(.settings) {
+                $0.folded = ["names", "takes"]
+                $0.volumes = volumes
+                var draft = SettingsDraft(settings)
+                draft.monthFolder = "{yyyy}/{yy}{mm}{dd}-{project}"
+                draft.lightroom = "Photos/{project} RAW"
+                $0.draft = draft
+                let inside = layout
+                    .replacingOccurrences(of: "2026-12-00-Lisbon/Photos/RAW", with: "2026/261204-Lisbon/Photos/Lisbon RAW")
+                    .replacingOccurrences(of: "2026-12-00-Lisbon", with: "2026/261204-Lisbon")
+                $0.shown = JSONValue.parse("""
+                    {"layout": \(inside), "issues": [],
+                     "drives": [{"role": "working", "name": "GEKO 1-1", "connected": true},
+                                {"role": "backup", "name": "DRAGON 2-1", "connected": false}]}
+                    """)
+            }),
             // What a clean import takes, alone.
             ("05-settings-clean-import", model(.settings) {
                 $0.folded = ["names", "folders"]
@@ -845,6 +862,14 @@ enum Snapshots {
                 $0.projectDay = 11
                 $0.projectShown = project("2026-12-11-Lisbon", day: 11,
                                           inside: ["Photos/Lisbon RAW", "Lisbon Videos"])
+            }),
+            // A "/" in the name of the settings: the project folder lies inside the
+            // folder of its year, and the box shows both.
+            ("41-new-project-inside-a-folder", model(.project) {
+                $0.projectWord = "Lisbon"
+                $0.projectMonth = "2026-12"
+                $0.projectDay = 11
+                $0.projectShown = project("2026/261211-Lisbon", existing: ["2026/261204-Porto"], day: 11)
             }),
             // The photos are done: only the clips wait.
             ("39-videos-to-organize", model(.noCard) {

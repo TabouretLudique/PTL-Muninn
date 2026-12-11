@@ -308,6 +308,11 @@ class Settings:
             else:
                 self._check_pattern(add, f"folders.{key}", pattern,
                                     {"project": "x"} if key == "month_folder" else {})
+        try:
+            # A "/" in a project folder's name puts it inside another folder.
+            split_rel(str(d["folders"]["month_folder"]))
+        except ConfigError as exc:
+            add("folders.month_folder", "path", str(exc))
         backup = str(d["folders"]["card_backup_folder"])
         if not backup.strip():
             add("folders.card_backup_folder", "empty", "folders.card_backup_folder is empty")
@@ -437,59 +442,70 @@ def pattern_has_day(pattern: str) -> bool:
     return bool(pattern_words(pattern) & {"dd", "yyyymmdd"})
 
 
-def month_folder_name(pattern: str, year: int, month: int, project: str = "",
-                      day: int = 0) -> str:
-    """The name of a month folder. The project is a word the person types, and may be
-    left empty: what joined it to the date is then dropped ("2026-12-00-" is "2026-12-00").
-    A pattern that names a day takes ``day``."""
-    text = format_date_pattern(pattern, year, month, day, project=project)
-    if not project:
-        text = text.strip(" -_.")
-    return text or f"{year:04d}-{month:02d}"
+def _folder_texts(pattern: str, fill, with_project: bool, alone: str) -> list[str]:
+    """One text per folder of a project folder's pattern, the top one first. A "/" in
+    the pattern puts a folder inside another. With no project, what joined the word to
+    the date is dropped; a folder above that comes out empty is left out, and the
+    project folder itself is then ``alone``, the month."""
+    texts = [fill(raw) for raw in split_rel(pattern)] or [""]
+    if not with_project:
+        texts = [t.strip(" -_.") for t in texts]
+    if not texts[-1]:
+        texts[-1] = alone
+    return [t for t in texts if t]
 
 
-def _with_or_without_project(with_project: str, without: str) -> re.Pattern:
-    if without == with_project:
-        return re.compile("^" + with_project + "$", re.IGNORECASE)
-    return re.compile("^(?:" + with_project + "|" + without + ")$", re.IGNORECASE)
+def month_folder_parts(pattern: str, year: int, month: int, project: str = "",
+                       day: int = 0) -> list[str]:
+    """The name of a month folder, as the folders that lead to it inside the working
+    drive: "{yyyy}/{mm} {project}" is ["2026", "12 Lisbon"]. The project is a word the
+    person types, and may be left empty: what joined it to the date is then dropped
+    ("2026-12-00-" is "2026-12-00"). A pattern that names a day takes ``day``."""
+    return _folder_texts(
+        pattern, lambda raw: format_date_pattern(raw, year, month, day, project=project),
+        bool(project), f"{year:04d}-{month:02d}")
 
 
-def month_folder_regex(pattern: str, year: int, month: int) -> re.Pattern:
-    """A regular expression matching every folder of that month, whatever the project
-    and whatever the day when the pattern names one, and the folder of that month made
-    with no project at all."""
-    marker, any_day = "\x00PROJECT\x00", "\x00D\x00"
+def _folder_levels(pattern: str, values: dict, pieces: tuple, alone: str) -> list[list[re.Pattern]]:
+    """The ways a project folder can lie on the drive: made with a project word, and
+    made with none. Each way is one regular expression per folder, the top one first."""
+    word = "\x00P\x00"
+
+    def fill(project: str):
+        def one(raw: str) -> str:
+            try:
+                return raw.format(project=project, **values)
+            except (KeyError, IndexError) as exc:
+                raise ConfigError(f"Unknown placeholder in pattern {pattern!r}: {exc}") from exc
+        return one
+
+    ways: list[list[str]] = []
+    for project in (word, ""):
+        way = []
+        for text in _folder_texts(pattern, fill(project), bool(project), alone):
+            rx = re.escape(text)
+            for mark, piece in ((word, ".+"), *pieces):
+                rx = rx.replace(re.escape(mark), piece)
+            way.append("^" + rx + "$")
+        if way not in ways:
+            ways.append(way)
+    return [[re.compile(rx, re.IGNORECASE) for rx in way] for way in ways]
+
+
+def month_folder_levels(pattern: str, year: int, month: int) -> list[list[re.Pattern]]:
+    """Where the project folders of that month are, whatever the project and whatever
+    the day when the pattern names one, and the folder of that month made with no
+    project at all. See ``_folder_levels``."""
+    day = "\x00D\x00"
     values = {"yyyy": f"{year:04d}", "yy": f"{year % 100:02d}", "mm": f"{month:02d}",
-              "dd": any_day, "yyyymmdd": f"{year:04d}{month:02d}{any_day}"}
-
-    def expression(project: str) -> str:
-        try:
-            text = pattern.format(project=project, **values)
-        except (KeyError, IndexError) as exc:
-            raise ConfigError(f"Unknown placeholder in pattern {pattern!r}: {exc}") from exc
-        if not project:
-            text = text.strip(" -_.") or f"{year:04d}-{month:02d}"
-        return (re.escape(text).replace(re.escape(marker), "(?P<project>.+)")
-                .replace(re.escape(any_day), r"\d{2}"))
-
-    return _with_or_without_project(expression(marker), expression(""))
+              "dd": day, "yyyymmdd": f"{year:04d}{month:02d}{day}"}
+    return _folder_levels(pattern, values, ((day, r"\d{2}"),), f"{year:04d}-{month:02d}")
 
 
-def any_month_folder_regex(pattern: str) -> re.Pattern:
-    """A regular expression matching a month folder of any year, month and project."""
+def any_month_folder_levels(pattern: str) -> list[list[re.Pattern]]:
+    """Where the project folders of any year, month and project are."""
     marks = {"yyyy": "\x00Y\x00", "yy": "\x00y\x00", "mm": "\x00M\x00", "dd": "\x00D\x00",
              "yyyymmdd": "\x00F\x00"}
     pieces = (("\x00Y\x00", r"\d{4}"), ("\x00y\x00", r"\d{2}"), ("\x00M\x00", r"\d{2}"),
-              ("\x00D\x00", r"\d{2}"), ("\x00F\x00", r"\d{8}"), ("\x00P\x00", r".+"))
-
-    def expression(project: str) -> str:
-        try:
-            text = pattern.format(project=project, **marks)
-        except (KeyError, IndexError) as exc:
-            raise ConfigError(f"Unknown placeholder in pattern {pattern!r}: {exc}") from exc
-        rx = re.escape(text if project else text.strip(" -_."))
-        for mark, piece in pieces:
-            rx = rx.replace(re.escape(mark), piece)
-        return rx
-
-    return _with_or_without_project(expression("\x00P\x00"), expression(""))
+              ("\x00D\x00", r"\d{2}"), ("\x00F\x00", r"\d{8}"))
+    return _folder_levels(pattern, marks, pieces, "\x00Y\x00-\x00M\x00")

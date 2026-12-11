@@ -266,7 +266,7 @@ private struct Legend: View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text(words).font(.system(size: 11.5, weight: .medium, design: .monospaced))
                 .foregroundStyle(Theme.amber)
-                .frame(width: 196, alignment: .leading)
+                .frame(width: 232, alignment: .leading)
             Text(meaning).foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -426,7 +426,7 @@ private struct FileNames: View {
                 .fixedSize(horizontal: false, vertical: true)
             if renames {
                 Legend(lines: [("{current_filename}", t("settings.legend.name")),
-                               ("{yyyy} {mm} {dd} {yyyymmdd}", t("settings.legend.date"))])
+                               ("{yyyy} {yy} {mm} {dd} {yyyymmdd}", t("settings.legend.date"))])
             }
             box(symbol: "photo", label: t("card.kind.photos"), field: "names.photo",
                 on: $model.draft.renamePhotos, text: $model.draft.photoName,
@@ -620,9 +620,10 @@ private struct FolderTree: View {
         let rows = self.rows
         VStack(alignment: .leading, spacing: 8) {
             // The words that can go between braces, inside the box, as for file names.
-            Legend(lines: [("{yyyy} {mm} {dd} {yyyymmdd}", t("settings.legend.date")),
+            Legend(lines: [("{yyyy} {yy} {mm} {dd} {yyyymmdd}", t("settings.legend.date")),
                            ("{project}", t("settings.legend.project")),
-                           ("{card_name}", t("settings.legend.card_name"))])
+                           ("{card_name}", t("settings.legend.card_name")),
+                           ("/", t("settings.legend.slash"))])
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(rows.enumerated()), id: \.element.id) { i, row in
                     TreeLine(model: model, row: row, rails: Self.rails(rows, i),

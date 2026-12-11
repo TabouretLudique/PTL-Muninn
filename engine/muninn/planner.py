@@ -16,7 +16,7 @@ from datetime import date
 from pathlib import Path, PurePosixPath
 
 from .cards import RAW_EXTS, group_key, lead_order
-from .config import Settings, format_date_pattern, month_folder_name, pattern_words
+from .config import Settings, format_date_pattern, month_folder_parts, pattern_words
 from .hashing import hash_file, quick_fingerprint
 from .ledger import PRESENT_STATES, WORKING_ROLES, Ledger
 from .metadata import merge_marks, mtime_capture
@@ -485,7 +485,8 @@ def _month_name(settings: Settings, ymd: tuple[int, int, int], today: date) -> s
     year, month = ymd[0], ymd[1]
     if settings["folders"]["month_from"] == "today":
         year, month = today.year, today.month
-    return safe_component(month_folder_name(settings["folders"]["month_folder"], year, month))
+    # A project folder that lies inside another gives its own name, not the path.
+    return safe_component(month_folder_parts(settings["folders"]["month_folder"], year, month)[-1])
 
 
 def _day_folder(settings: Settings, ymd: tuple[int, int, int]) -> str:
@@ -737,12 +738,14 @@ def preview_layout(settings: Settings, place: str = "Place", today: date | None 
 
 def project_folder_name(settings: Settings, year: int, month: int, project: str = "",
                         day: int = 0) -> str:
-    """The name of a project folder of that month. The project is a word the person
-    types, and may be left empty: the folder is then the date alone. ``day`` is for a
-    pattern that names one."""
+    """The name of a project folder of that month, as a path inside the working drive:
+    one name, or the folders that lead to it when the pattern holds a "/" ("2026/12
+    Lisbon"). The project is a word the person types, and may be left empty: the
+    folder is then the date alone. ``day`` is for a pattern that names one."""
     word = safe_component(project.strip()) if project.strip() else ""
-    return safe_component(month_folder_name(settings["folders"]["month_folder"], year, month,
-                                            word, day))
+    parts = [safe_component(p) for p in month_folder_parts(
+        settings["folders"]["month_folder"], year, month, word, day)]
+    return "/".join(p for p in parts if p) or f"{year:04d}-{month:02d}"
 
 
 def _check_never_into_source(plan: Plan) -> None:

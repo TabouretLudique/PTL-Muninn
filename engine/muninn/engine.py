@@ -12,6 +12,7 @@ import csv
 import errno
 import json
 import os
+import re
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
@@ -19,8 +20,8 @@ from pathlib import Path, PurePosixPath
 from typing import Callable, Iterator
 
 from . import cards
-from .config import (LEDGER_FILE, RECEIPTS_DIR, Settings, any_month_folder_regex, load_settings,
-                     month_folder_regex, pattern_has_day, save_settings)
+from .config import (LEDGER_FILE, RECEIPTS_DIR, Settings, any_month_folder_levels, load_settings,
+                     month_folder_levels, pattern_has_day, save_settings)
 from .copier import copy_verified, temp_name, verify_existing
 from .errors import (Busy, Cancelled, ConfigError, DestinationExists, DestinationFull,
                      DestinationGone, MuninnError, NeedsAnswer,
@@ -1238,7 +1239,7 @@ class Engine:
             by_size.setdefault(int(c["size"]), []).append(c)
         to_delete = "/".join((*self.settings.folder("inbox"), *self.settings.folder("to_delete")))
         found: dict[int, str] = {}
-        for rel in self._working_files(root):
+        for rel in self._working_files(root, key):
             target = root.joinpath(*PurePosixPath(rel).parts)
             try:
                 size = os.stat(target).st_size
@@ -1283,25 +1284,34 @@ class Engine:
                 result["moved"] += 1
         return result
 
-    def _working_files(self, root: Path) -> Iterator[str]:
-        """Files in the two inboxes and in every project folder of the working drive.
+    def _working_files(self, root: Path, volume_key: str = "") -> Iterator[str]:
+        """Files in the two inboxes and in every project folder of the working drive:
+        those that lie where the settings put project folders now, and those the
+        ledger read or made under an earlier name of the settings.
         With no project folders in the settings, a file that left an inbox can be
         anywhere: every folder at the top of the drive is looked at, except the card
         backups."""
         backups = root.joinpath(*self.settings.folder("card_backups"))
         spots = [root.joinpath(*self.settings.folder("inbox")),
                  root.joinpath(*self.settings.folder("videos_inbox"))]
-        rx = any_month_folder_regex(self.settings["folders"]["month_folder"]) \
-            if self.settings["folders"]["project_folders"] else None
-        try:
-            for name in sorted(os.listdir(root)):
-                here = root / name
-                if name.startswith(".") or here in spots or here == backups or not here.is_dir():
-                    continue
-                if rx is None or rx.match(name):
+        if self.settings["folders"]["project_folders"]:
+            ways = any_month_folder_levels(self.settings["folders"]["month_folder"])
+            names = {*self._project_folders(root, ways), *self.ledger.learned(volume_key)}
+            spots += [root.joinpath(*name.split("/")) for name in sorted(names)]
+            # Each folder once, and not again as part of a folder it lies in.
+            spots = [s for i, s in enumerate(spots)
+                     if s not in spots[:i] and s != backups and backups not in s.parents
+                     and not any(o in s.parents for o in spots)]
+        else:
+            try:
+                for name in sorted(os.listdir(root)):
+                    here = root / name
+                    if (name.startswith(".") or here in spots or here == backups
+                            or not here.is_dir()):
+                        continue
                     spots.append(here)
-        except OSError:
-            return
+            except OSError:
+                return
         for spot in spots:
             for dirpath, dirnames, filenames in os.walk(spot):
                 dirnames[:] = [d for d in dirnames if not d.startswith(".")
@@ -1445,15 +1455,39 @@ class Engine:
 
     # ---- what the ledger knows before the first import -----------------------------
 
+    def _project_folders(self, root: Path, ways: list[list[re.Pattern]]) -> list[str]:
+        """The folders of the working drive that lie where a project folder's name puts
+        them, as paths inside the drive. ``ways`` is one regular expression per folder
+        on the way down (see ``config._folder_levels``): a name with a "/" in it puts
+        project folders inside other folders. The two inboxes and the card backups are
+        never one, nor is anything inside them, and a folder inside a project folder
+        is part of it, not another."""
+        apart = [tuple(self.settings.folder(k)) for k in ("inbox", "videos_inbox", "card_backups")]
+        found: set[tuple[str, ...]] = set()
+        for way in ways:
+            here: list[tuple[str, ...]] = [()]
+            for rx in way:
+                deeper = []
+                for parts in here:
+                    try:
+                        names = os.listdir(root.joinpath(*parts))
+                    except OSError:
+                        continue
+                    deeper += [parts + (n,) for n in names
+                               if not n.startswith(".") and rx.match(n)
+                               and root.joinpath(*parts, n).is_dir()]
+                here = deeper
+            found.update(p for p in here if p)
+        return sorted("/".join(p) for p in found
+                      if not any(p[:len(a)] == a for a in apart)
+                      and not any(p[:n] in found for n in range(1, len(p))))
+
     def _month_folders(self, root: Path) -> list[str]:
-        """The project folders at the top of the working drive, and the two inboxes."""
+        """The project folders of the working drive, and the two inboxes."""
         names: list[str] = []
         if self.settings["folders"]["project_folders"]:
-            rx = any_month_folder_regex(self.settings["folders"]["month_folder"])
-            try:
-                names = sorted(n for n in os.listdir(root) if rx.match(n) and (root / n).is_dir())
-            except OSError:
-                names = []
+            names = self._project_folders(
+                root, any_month_folder_levels(self.settings["folders"]["month_folder"]))
         for key in ("inbox", "videos_inbox"):
             name = "/".join(self.settings.folder(key))
             if name not in names:
@@ -1493,20 +1527,18 @@ class Engine:
             day = today.day if (year, mon) == (today.year, today.month) else 1
         elif not 1 <= day <= days:
             raise ConfigError(f"{year:04d}-{mon:02d} has no day {day}")
+        # A path inside the drive: one name, or more when the pattern holds a "/".
         name = project_folder_name(self.settings, year, mon, project, day)
         root, vol = self.working_drive()
-        rx = month_folder_regex(folders["month_folder"], year, mon)
-        try:
-            existing = sorted(n for n in os.listdir(root) if rx.match(n) and (root / n).is_dir())
-        except OSError:
-            existing = []
+        here = root.joinpath(*name.split("/"))
+        existing = self._project_folders(root, month_folder_levels(folders["month_folder"], year, mon))
         # The months a screen can offer: the last six, this one, and the next three.
         now = self.today().year * 12 + self.today().month - 1
         months = sorted({f"{n // 12:04d}-{n % 12 + 1:02d}" for n in range(now - 6, now + 4)}
                         | {f"{year:04d}-{mon:02d}"})
         out = {"name": name, "month": f"{year:04d}-{mon:02d}", "months": months,
                "day": day, "days": days, "root": str(root),
-               "exists": os.path.lexists(root / name), "existing": existing,
+               "exists": os.path.lexists(here), "existing": existing,
                "subfolders": project_subfolders(self.settings, name, year, mon, day, project),
                "created": False}
         if not create:
@@ -1517,7 +1549,9 @@ class Engine:
         with self._lock():
             self._check_dest(root, key)
             try:
-                (root / name).mkdir()
+                # The folders above it are made when they are not there yet. The folder
+                # itself must be new: nothing that exists is ever written into.
+                here.mkdir(parents=True)
                 for rel in out["subfolders"]:
                     root.joinpath(*PurePosixPath(rel).parts).mkdir(parents=True, exist_ok=True)
             except FileExistsError as exc:

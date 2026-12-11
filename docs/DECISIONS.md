@@ -709,3 +709,34 @@ folder is often with the card in, before the import.
 - `_month_name` (photos already marked, filed by month when
   `import.picks_by_month` is on) keeps its `00`: there it names a month, not a
   day.
+
+## 40. A "/" in a project folder's name puts it inside a folder (2026-12-11)
+
+Pierre typed `{yyyy}/{yy}{mm}{dd}-{project}` as the name of his project
+folders: a folder per year, and the project folders in it. The "/" was taken
+out as a character no file system accepts, which made one folder called
+`2026 261211-Lisbon` at the top of the drive.
+
+- The name of a project folder is a path inside the working drive. Each part
+  between "/" is filled and made safe on its own. `project_folder` answers
+  that path as `name`, makes the folders above when they are missing, and
+  still refuses a project folder that exists.
+- The word that is typed for a project never adds a folder: only the name in
+  the settings says where project folders lie. `..` in that name is refused
+  when the settings are checked.
+- With no word, a folder above that is left with no name is dropped, and a
+  project folder left with none is the month, as before.
+- Where project folders are looked for (the folders of a month, the drive read
+  once, a file that was moved) follows the name: one regular expression per
+  folder on the way down, for the name made with a word and for the name made
+  with none. The two inboxes and the card backups are never a project folder,
+  whatever the name matches, and a folder inside a project folder is part of
+  it.
+- Project folders made under an earlier name do not have the look of one any
+  more. The ledger remembers every folder it read or made (`learned`), so a
+  file moved into one of them is still looked for there. A folder under an
+  earlier name that Muninn never read is not: noted in `FUTURE.md`.
+- The settings say it in the legend of words, on a line for "/", and `{yy}`
+  is listed with the other date words: it always worked and was not shown.
+- Photos already marked, filed by month (`import.picks_by_month`), take the
+  last part of the name only.

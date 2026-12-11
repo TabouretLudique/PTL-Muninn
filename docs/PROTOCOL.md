@@ -128,9 +128,11 @@ the Videos Inbox (`videos_inbox`, with `to_organize` inside it, then
 project folders: `project_folders` (true or false), the pattern of their name
 `month_folder`, and the two folders a new one is given, `lightroom` for the
 photos that are kept and `project_videos` for the clips that were organized.
-These three take the words `{yyyy}`, `{mm}`, `{dd}`, `{yyyymmdd}` and
+These three take the words `{yyyy}`, `{yy}`, `{mm}`, `{dd}`, `{yyyymmdd}` and
 `{project}`; another word between braces in one of them is an issue with the
-code `pattern`.
+code `pattern`. A `/` in `month_folder` puts the project folder inside another
+folder (`{yyyy}/{yy}{mm}{dd}-{project}`: a folder per year, the project
+folders in it); `..` in it is an issue with the code `path`.
 Version 2 had `videos` (a holding folder inside the month) and
 `new_month_subfolders`: a settings file that still has them is read into the
 new ones, and a patch that names them is refused as unknown.
@@ -443,7 +445,7 @@ Nothing is erased.
 
 `project_folder` `{project, month, day, create}` → `{name, month, months, day, days, root, exists, existing, subfolders, created}`
 
-The project folder of a month: a folder at the top of the working drive, named
+The project folder of a month: a folder of the working drive, named
 by the pattern `folders.month_folder`, for example `2026-12-00-Lisbon`.
 `project` is the word a person types and may be empty (the folder is then the
 date alone); `month` is `"2026-12"`, or left out for this month. Without
@@ -469,6 +471,16 @@ has no day to offer. `existing` holds the folders of the whole month, whatever
 their day. The two folders take the same words as the name: `{project}` is the
 word that was typed, and when it is empty what joined it is dropped, in each
 part of the path on its own (`Photos/{project} RAW` gives `Photos/RAW`).
+
+Inside a folder. `name` and the entries of `existing` are paths inside the
+working drive, with `/` between folders. They are one name unless the pattern
+holds a `/`: `{yyyy}/{yy}{mm}{dd}-{project}` gives `2026/261211-Lisbon`, and
+`subfolders` then start with that path. With `create: true` the folders above
+are made when they are not there yet; the project folder itself must be new.
+The word that is typed never adds a folder: a `/` in it is taken out. With no
+word, a folder above that would have no name is left out, and a project folder
+that would have none is the month (`2026-12`). A screen shows the last part
+of `name` as the folder's name and the parts before it as where it lies.
 
 ### The inbox, with no card
 
