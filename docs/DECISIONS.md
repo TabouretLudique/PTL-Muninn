@@ -741,3 +741,27 @@ out as a character no file system accepts, which made one folder called
   is listed with the other date words: it always worked and was not shown.
 - Photos already marked, filed by month (`import.picks_by_month`), take the
   last part of the name only.
+
+## 41. More folders in every new project folder (2026-12-11)
+
+Pierre asked for a way to have a few more folders made in every new project
+folder. The proposal (a line per folder, under the two) was sent the same
+day and he said build it.
+
+- `folders.project_extra`: a list, empty by default. Each line is one more
+  empty folder of a new project folder. It takes the words of the name
+  (`{project}`, the date) and a "/" for a folder inside another, as the two
+  folders do. A folder named twice is made once.
+- In the settings, under the two folders, "Add a folder" adds a line and a
+  cross takes one away. The first setup does not show it: it is for later.
+  Eight lines at most, so that the box of "New project folder", which lists
+  them all, stays whole on the screen (its lines come closer when it holds
+  more than six).
+- Taking a line away, or adding one, never touches a project folder that
+  exists: only a new one gets the folders of the settings.
+- Each line is checked on its own, so the screen can mark the line that is
+  wrong. A settings file written by hand can still hold a line with ".." or a
+  word Muninn does not know: that line makes no folder, and nothing is ever
+  made outside the project folder.
+- A clip moved into one of these folders is found again, as in any folder of
+  a project folder.

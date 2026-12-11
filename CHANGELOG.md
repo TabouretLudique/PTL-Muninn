@@ -4,6 +4,10 @@ What changed in PTL Muninn, newest first.
 
 ## Since 0.1.0
 
+- **More folders in every new project folder.** In the settings, under the
+  two folders of a project folder, "Add a folder" adds a line, such as
+  `Exports` or `Project Files/Edit`. Every new project folder is made with
+  them, empty. Folders that already exist are not touched.
 - **A project folder inside a folder.** A "/" in the name of your project
   folders, as in `{yyyy}/{yy}{mm}{dd}-{project}`, now puts each project folder
   inside another folder, here one per year. The folder above is made when it

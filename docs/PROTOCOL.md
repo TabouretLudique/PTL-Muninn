@@ -133,6 +133,12 @@ These three take the words `{yyyy}`, `{yy}`, `{mm}`, `{dd}`, `{yyyymmdd}` and
 code `pattern`. A `/` in `month_folder` puts the project folder inside another
 folder (`{yyyy}/{yy}{mm}{dd}-{project}`: a folder per year, the project
 folders in it); `..` in it is an issue with the code `path`.
+`project_extra` is a list of more folders a new project folder is given,
+empty, such as `"Exports"` or `"Project Files/Edit"`. Each line takes the same
+words and may hold a `/`. It is checked line by line: an issue names the line,
+`folders.project_extra.2` for the third, with the code `path` (`..`) or
+`pattern`; a line left empty is no issue, and `set_settings` saves no empty
+line. Something else than a list is an issue with the code `choice`.
 Version 2 had `videos` (a holding folder inside the month) and
 `new_month_subfolders`: a settings file that still has them is read into the
 new ones, and a patch that names them is refused as unknown.
@@ -190,7 +196,9 @@ setting `folders.project_folders`), `project_folder` (the name
 `project_folder` would give today with `place`, or `""` when the settings
 have no project folders) and `project_subfolders` (the two folders it is
 given, empty: `folders.lightroom` and `folders.project_videos`, with their
-words between braces filled in the same way). The real planner places the files, on a drive that does not exist, so
+words between braces filled in the same way), and `project_extra` (each line of
+`folders.project_extra` as it would be made, line for line, `""` for a line
+that gives no folder). The real planner places the files, on a drive that does not exist, so
 the preview cannot differ from an import. Reads and writes nothing.
 
 `issues` and `problems` are those of the settings being looked at, so a
@@ -452,8 +460,11 @@ date alone); `month` is `"2026-12"`, or left out for this month. Without
 `create` it writes nothing: `name` is what the folder would be called, `exists`
 whether that name is taken, `existing` the folders of that month that are
 there, `months` the months a screen can offer (the last six, this one, the next
-three, and the one asked for), `subfolders` the two folders it would be given (paths inside the
-drive). With `create: true` it makes the folder and its two folders, empty.
+three, and the one asked for), `subfolders` the folders it would be given (paths inside the
+drive): the two, then those of `folders.project_extra`, each once, in that
+order. A line that would leave the project folder, or that gives no name
+(only `{project}`, sent with no word), makes no folder. With `create: true` it
+makes the folder and all of them, empty.
 Nothing that exists is replaced: a name that is taken fails with
 `destination_exists`. Fails with `config` when the settings have no project
 folders or when the month cannot be read, and with `volume_not_found` when the
