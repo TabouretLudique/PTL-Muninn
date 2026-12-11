@@ -380,8 +380,14 @@ def cmd_inbox(engine: Engine, args) -> int:
 
 
 def cmd_project(engine: Engine, args) -> int:
+    words = None
+    if args.word:
+        words = {}
+        for one in args.word:
+            name, _, value = one.partition("=")
+            words[name.strip()] = value
     out = engine.project_folder(args.name or "", args.month or "", create=bool(args.yes),
-                                day=args.day or 0)
+                                day=args.day or 0, words=words)
     if out["created"]:
         _say(f"Made {out['name']} on the working drive, with:")
     elif out["exists"]:
@@ -493,6 +499,8 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--month", metavar="YYYY-MM", help="the month of the folder (this month)")
     sp.add_argument("--day", type=int, metavar="D",
                     help="the day, when a name of the settings holds one (today)")
+    sp.add_argument("--word", action="append", metavar="NAME=VALUE",
+                    help="a word of your own from the settings, such as location=PT (again for more)")
     sp.add_argument("--yes", action="store_true", help="really make it")
     add("learn", cmd_learn, "read once what is already on the working drive")
     sp = add("seed", cmd_seed, "learn the photos already in a folder of the working drive")

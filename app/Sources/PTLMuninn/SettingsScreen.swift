@@ -273,6 +273,81 @@ private struct Legend: View {
     }
 }
 
+/// Words of your own for project folders: a name between braces, such as {client}, and
+/// an example shown in its empty box when "New project folder" asks for it. None is
+/// given: each is one a person adds.
+private struct OwnWords: View {
+    @ObservedObject var model: AppModel
+    /// How many words there can be: "New project folder" still shows whole.
+    static let most = 6
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            ForEach(Array(model.draft.projectWords.indices), id: \.self) { i in
+                line(i)
+            }
+            HStack(alignment: .top, spacing: 10) {
+                if model.draft.projectWords.count < Self.most {
+                    Button(t("settings.words.add")) { model.draft.projectWords.append(ProjectWord()) }
+                        .buttonStyle(SmallButton())
+                        .fixedSize()
+                }
+                Text(t("settings.words.hint")).font(.system(size: 11.5)).foregroundStyle(Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 5)
+            }
+        }
+        .padding(.horizontal, 12).padding(.vertical, 9)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.panelRaised.opacity(0.45), in: RoundedRectangle(cornerRadius: 10))
+    }
+
+    private func line(_ i: Int) -> some View {
+        let model = self.model
+        let issue = model.issue("folders.project_words.\(i)")
+        func text(_ key: WritableKeyPath<ProjectWord, String>) -> Binding<String> {
+            Binding(get: { i < model.draft.projectWords.count ? model.draft.projectWords[i][keyPath: key] : "" },
+                    set: { if i < model.draft.projectWords.count { model.draft.projectWords[i][keyPath: key] = $0 } })
+        }
+        return VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 4) {
+                Text("{").foregroundStyle(Theme.amber)
+                box(text(\.name), t("settings.words.name"), width: 150, marked: !issue.isNull)
+                Text("}").foregroundStyle(Theme.amber)
+                box(text(\.example), t("settings.words.example"), width: 170, marked: false)
+                    .padding(.leading, 8)
+                Button {
+                    if i < model.draft.projectWords.count { model.draft.projectWords.remove(at: i) }
+                } label: {
+                    Image(systemName: "xmark").font(.system(size: 9.5, weight: .semibold))
+                        .foregroundStyle(Theme.muted)
+                        .frame(width: 22, height: 27).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(t("settings.words.remove"))
+                .accessibilityLabel(t("settings.words.remove"))
+            }
+            .font(.system(size: 13, weight: .medium, design: .monospaced))
+            if !issue.isNull {
+                Text(Sentences.issue(issue)).font(.system(size: 11.5)).foregroundStyle(Theme.amber)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private func box(_ text: Binding<String>, _ prompt: String, width: Double, marked: Bool) -> some View {
+        TextField("", text: text, prompt: Text(prompt).foregroundStyle(Theme.borderStrong))
+            .textFieldStyle(.plain)
+            .font(.system(size: 12.5, design: .monospaced))
+            .padding(.horizontal, 8).padding(.vertical, 5)
+            .frame(width: width)
+            .background(Theme.background, in: RoundedRectangle(cornerRadius: 7))
+            .overlay(RoundedRectangle(cornerRadius: 7)
+                .stroke(marked ? Theme.amber : Theme.border, lineWidth: marked ? 1.5 : 1))
+            .accessibilityLabel(prompt)
+    }
+}
+
 /// The settings field of what is done with older photos. Written in two pieces so that
 /// `check_strings.py` does not take it for a sentence of the "import" family.
 private let oldPhotosField = "import" + ".old_photos"
@@ -630,6 +705,11 @@ private struct FolderTree: View {
                            ("{project}", t("settings.legend.project")),
                            ("{card_name}", t("settings.legend.card_name")),
                            ("/", t("settings.legend.slash"))])
+            // Words of your own for project folders, such as {client}: for later, in the
+            // settings, not in the first setup.
+            if model.draft.projectFolders && !model.firstSetup {
+                OwnWords(model: model)
+            }
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(rows.enumerated()), id: \.element.id) { i, row in
                     TreeLine(model: model, row: row, rails: Self.rails(rows, i),

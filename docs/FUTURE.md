@@ -128,3 +128,10 @@ never read is neither. A file moved into it is not looked for there, and it
 is not offered to be read. It cannot happen on a drive that was read before
 the name changed. If it ever matters: remember every name the settings had,
 and look under all of them.
+
+## Words of your own in file names (2026-12-11)
+
+The words of your own (`{client}`, decision 42) are asked when a project folder
+is made. They could go in the names of photos and clips too, but a file is
+named at import, when no project folder is chosen, so there is nothing to fill
+them with. Pierre said to leave file names out for now.

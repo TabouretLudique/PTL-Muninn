@@ -4,6 +4,12 @@ What changed in PTL Muninn, newest first.
 
 ## Since 0.1.0
 
+- **Words of your own in project folders.** In the settings, "Add a word"
+  adds a word such as `{client}`, with an example. Use it between braces in
+  the name of your project folders or in their folders, and "New project
+  folder" asks for it under the project, filled with what you typed last time.
+  A word left empty is left out of the name. Words between braces are now read
+  whatever their case, so `{YY}{MM}{DD}_{PROJECT}` works as written.
 - **More folders in every new project folder.** In the settings, under the
   two folders of a project folder, "Add a folder" adds a line, such as
   `Exports` or `Project Files/Edit`. Every new project folder is made with

@@ -765,3 +765,25 @@ day and he said build it.
   made outside the project folder.
 - A clip moved into one of these folders is found again, as in any folder of
   a project folder.
+
+## 42. Words of your own for project folders (2026-12-11)
+
+Pierre asked for words of one's own in the names of project folders: someone
+he works with names them `{YY}{MM}{DD}_{PROJECT}_{XX-LOCATION}_{XXX-OFFICE}_{SITE}`,
+and someone else might want `{client}`. The proposal was sent the same day,
+and he said build it, for project folders only, not for file names.
+
+- `folders.project_words`: a list, empty by default. Muninn ships no word of
+  this kind; each is one a person adds, with an example shown in its box.
+- A word goes wherever `{project}` goes: the name of a project folder, its two
+  folders, the folders the settings add.
+- "New project folder" asks for each word the names use, in a box under the
+  project, filled with what was typed for it the last time. A word left empty
+  is dropped from the name with the mark that joined it, as `{project}` is.
+- Words between braces are read whatever their case, in every name of the
+  settings, so a template written in capitals works as written.
+- The project folders of a month are found whatever words they were made
+  with: every way of leaving words empty is looked for, the folders of the
+  drive being listed once.
+- Set aside: the same words in file names. They are asked per project folder,
+  and a file name is made at import, when no project folder is chosen.

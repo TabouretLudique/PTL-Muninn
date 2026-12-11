@@ -69,6 +69,9 @@ DEFAULTS: dict[str, Any] = {
         # More folders made empty in every new project folder, such as "Exports" or
         # "Photos/Edits". Each takes the words of the project folder's name.
         "project_extra": [],
+        # Words of your own for project folders, such as {location}: each is asked in
+        # "New project folder", next to {project}. {"name": "location", "example": "XX-COUNTRY"}
+        "project_words": [],
         "card_backups": "Card Backups",
         # The folder of one field backup inside it. The date is the day of the backup;
         # {card_name} is the card's own name, or its camera brand ("Sony card").
@@ -235,11 +238,34 @@ class Settings:
         extra = self.data["folders"].get("project_extra")
         return [str(e) for e in extra] if isinstance(extra, list) else []
 
+    def own_words(self) -> list[dict]:
+        """The words of your own for project folders, in their order: each a name in
+        lower case, such as "location", and an example shown in its empty box. A line
+        whose name is left empty stays in its place, so that a screen can tell which
+        line is which."""
+        words = self.data["folders"].get("project_words")
+        out = []
+        for w in words if isinstance(words, list) else []:
+            w = w if isinstance(w, dict) else {"name": w}
+            out.append({"name": str(w.get("name") or "").strip().strip("{}").strip().lower(),
+                        "example": str(w.get("example") or "").strip()})
+        return out
+
+    def word_names(self) -> list[str]:
+        """The names of the words of your own that can be used, each once."""
+        out: list[str] = []
+        for w in self.own_words():
+            name = w["name"]
+            if WORD_NAME.match(name) and name not in RESERVED_WORDS and name not in out:
+                out.append(name)
+        return out
+
     def tidy(self) -> "Settings":
         """The settings as they are saved: a line of ``project_extra`` that was left
-        empty is not kept."""
+        empty is not kept, nor a word of your own with no name."""
         folders = self.data["folders"]
         folders["project_extra"] = [e.strip() for e in self.extra_folders() if e.strip()]
+        folders["project_words"] = [w for w in self.own_words() if w["name"]]
         return self
 
     def to_json(self) -> dict:
@@ -312,11 +338,23 @@ class Settings:
                     add(f"folders.{key}", "empty", f"folders.{key} is empty")
             except ConfigError as exc:
                 add(f"folders.{key}", "path", str(exc))
+        if not isinstance(d["folders"]["project_words"], list):
+            add("folders.project_words", "choice", "folders.project_words must be a list of words")
+        seen: set[str] = set()
+        for i, w in enumerate(self.own_words()):
+            # A word of your own: letters, digits, "-" and "_", not one of Muninn's.
+            name = w["name"]
+            if name and (not WORD_NAME.match(name) or name in RESERVED_WORDS or name in seen):
+                add(f"folders.project_words.{i}", "word",
+                    f"{name!r} cannot be a word: use letters, digits, - and _, and not a "
+                    "word Muninn already has")
+            seen.add(name)
+        # The words a project folder's names can hold: the date, the project, and yours.
+        typed = {"project": "x", **{n: "x" for n in self.word_names()}}
         for key in ("lightroom", "project_videos"):
             # The two folders of a project folder take the words of its name.
             if "{" in str(d["folders"][key]):
-                self._check_pattern(add, f"folders.{key}", str(d["folders"][key]),
-                                    {"project": "x"})
+                self._check_pattern(add, f"folders.{key}", str(d["folders"][key]), typed)
         if not isinstance(d["folders"]["project_extra"], list):
             add("folders.project_extra", "choice", "folders.project_extra must be a list of folders")
         for i, extra in enumerate(self.extra_folders()):
@@ -326,7 +364,7 @@ class Settings:
             except ConfigError as exc:
                 add(f"folders.project_extra.{i}", "path", str(exc))
             if "{" in extra:
-                self._check_pattern(add, f"folders.project_extra.{i}", extra, {"project": "x"})
+                self._check_pattern(add, f"folders.project_extra.{i}", extra, typed)
         for key in ("month_folder", "day_folder"):
             pattern = str(d["folders"][key])
             if "{" not in pattern:
@@ -334,7 +372,7 @@ class Settings:
                     f"folders.{key} needs date placeholders such as {{yyyy}}")
             else:
                 self._check_pattern(add, f"folders.{key}", pattern,
-                                    {"project": "x"} if key == "month_folder" else {})
+                                    typed if key == "month_folder" else {})
         try:
             # A "/" in a project folder's name puts it inside another folder.
             split_rel(str(d["folders"]["month_folder"]))
@@ -349,7 +387,7 @@ class Settings:
             if d["names"][f"rename_{key}s"] is False:
                 continue        # not used while renaming is off: checked when it is switched on
             pattern = str(d["names"][key])
-            if "{current_filename}" not in pattern:
+            if "current_filename" not in pattern_words(pattern):
                 add(f"names.{key}", "name", f"names.{key} must contain {{current_filename}}")
             else:
                 self._check_pattern(add, f"names.{key}", pattern, {"current_filename": "x"})
@@ -444,22 +482,40 @@ def apply_profile(data_dir: Path, profile: dict) -> Settings:
 
 # ---- patterns ----------------------------------------------------------------
 
+DATE_WORDS = frozenset({"yyyy", "yy", "mm", "dd", "yyyymmdd"})
+# Words Muninn has of its own: a word of the settings cannot take one of these names.
+RESERVED_WORDS = DATE_WORDS | {"project", "card_name", "current_filename", "place", "name"}
+# A word of the settings: letters (in any language), digits, "-" and "_", starting
+# with a letter. {client}, {xx-location}, {région}.
+WORD_NAME = re.compile(r"^[^\W\d_][\w-]*$")
+# What joins a word to the rest of a name. A word left empty is dropped with it.
+JOINERS = " -_."
+_BRACED = re.compile(r"\{([^{}]*)\}")
+
+
+def any_case(pattern: str) -> str:
+    """Words between braces are read whatever their case: {YYYY} is {yyyy}."""
+    return _BRACED.sub(lambda m: "{" + m.group(1).strip().lower() + "}", pattern)
+
+
+def date_values(year: int, month: int, day: int = 0) -> dict:
+    return {"yyyy": f"{year:04d}", "yy": f"{year % 100:02d}", "mm": f"{month:02d}",
+            "dd": f"{day:02d}", "yyyymmdd": f"{year:04d}{month:02d}{day:02d}"}
+
+
 def format_date_pattern(pattern: str, year: int, month: int, day: int = 0, **extra: str) -> str:
-    values = {
-        "yyyy": f"{year:04d}", "yy": f"{year % 100:02d}", "mm": f"{month:02d}",
-        "dd": f"{day:02d}", "yyyymmdd": f"{year:04d}{month:02d}{day:02d}",
-    }
-    values.update(extra)
+    values = date_values(year, month, day)
+    values.update({k.lower(): v for k, v in extra.items()})
     try:
-        return pattern.format(**values)
+        return any_case(pattern).format(**values)
     except (KeyError, IndexError) as exc:
         raise ConfigError(f"Unknown placeholder in pattern {pattern!r}: {exc}") from exc
 
 
 def pattern_words(pattern: str) -> set[str]:
-    """The words between braces of a pattern."""
+    """The words between braces of a pattern, in lower case."""
     try:
-        return {name for _, name, _, _ in string.Formatter().parse(pattern) if name}
+        return {name for _, name, _, _ in string.Formatter().parse(any_case(pattern)) if name}
     except ValueError:
         return set()
 
@@ -469,49 +525,75 @@ def pattern_has_day(pattern: str) -> bool:
     return bool(pattern_words(pattern) & {"dd", "yyyymmdd"})
 
 
-def _folder_texts(pattern: str, fill, with_project: bool, alone: str) -> list[str]:
+def fill_folder_part(raw: str, values: dict, typed: dict) -> str:
+    """One folder's name from its pattern, with no "/" in it. ``values`` are the date
+    words; ``typed`` the words a person types for a project folder (``project`` and
+    the words of the settings). A typed word left empty, or one that is not given, is
+    dropped with what joined it to the rest: "{yy}{mm}{dd}_{project}_{site}" with no
+    site is "261211_Lisbon"."""
+    raw = any_case(raw)
+    given = {w: "" for w in pattern_words(raw) - DATE_WORDS}
+    given.update({k.lower(): v for k, v in typed.items()})
+    dropped = False
+    for name, value in given.items():
+        if value:
+            continue
+        less = re.sub(r"[ \-_.]*\{" + re.escape(name) + r"\}", "", raw)
+        dropped = dropped or less != raw
+        raw = less
+    try:
+        text = raw.format(**values, **{k: v for k, v in given.items() if v})
+    except (KeyError, IndexError) as exc:
+        raise ConfigError(f"Unknown placeholder in pattern {raw!r}: {exc}") from exc
+    return text.strip(JOINERS) if dropped else text
+
+
+def _folder_texts(pattern: str, values: dict, typed: dict, alone: str) -> list[str]:
     """One text per folder of a project folder's pattern, the top one first. A "/" in
-    the pattern puts a folder inside another. With no project, what joined the word to
-    the date is dropped; a folder above that comes out empty is left out, and the
-    project folder itself is then ``alone``, the month."""
-    texts = [fill(raw) for raw in split_rel(pattern)] or [""]
-    if not with_project:
-        texts = [t.strip(" -_.") for t in texts]
+    the pattern puts a folder inside another. A folder above that comes out empty is
+    left out, and the project folder itself is then ``alone``, the month."""
+    texts = [fill_folder_part(raw, values, typed) for raw in split_rel(pattern)] or [""]
     if not texts[-1]:
         texts[-1] = alone
     return [t for t in texts if t]
 
 
 def month_folder_parts(pattern: str, year: int, month: int, project: str = "",
-                       day: int = 0) -> list[str]:
+                       day: int = 0, words: dict | None = None) -> list[str]:
     """The name of a month folder, as the folders that lead to it inside the working
     drive: "{yyyy}/{mm} {project}" is ["2026", "12 Lisbon"]. The project is a word the
     person types, and may be left empty: what joined it to the date is then dropped
-    ("2026-12-00-" is "2026-12-00"). A pattern that names a day takes ``day``."""
-    return _folder_texts(
-        pattern, lambda raw: format_date_pattern(raw, year, month, day, project=project),
-        bool(project), f"{year:04d}-{month:02d}")
+    ("2026-12-00-" is "2026-12-00"). The words of the settings (``words``) are the same.
+    A pattern that names a day takes ``day``."""
+    return _folder_texts(pattern, date_values(year, month, day),
+                         {**(words or {}), "project": project}, f"{year:04d}-{month:02d}")
+
+
+# Each way of a pattern says which typed words a folder was made with. Past this many
+# typed words in one name, only "all of them" and "none" are looked for.
+_MOST_WAYS_WORDS = 7
 
 
 def _folder_levels(pattern: str, values: dict, pieces: tuple, alone: str) -> list[list[re.Pattern]]:
-    """The ways a project folder can lie on the drive: made with a project word, and
-    made with none. Each way is one regular expression per folder, the top one first."""
-    word = "\x00P\x00"
-
-    def fill(project: str):
-        def one(raw: str) -> str:
-            try:
-                return raw.format(project=project, **values)
-            except (KeyError, IndexError) as exc:
-                raise ConfigError(f"Unknown placeholder in pattern {pattern!r}: {exc}") from exc
-        return one
-
+    """The ways a project folder can lie on the drive: made with every word a person
+    types (the project and the words of the settings), with some of them left empty,
+    or with none. Each way is one regular expression per folder, the top one first."""
+    names = sorted(pattern_words(pattern) - DATE_WORDS)
+    marks = {name: f"\x00W{i}\x00" for i, name in enumerate(names)}
+    if len(names) <= _MOST_WAYS_WORDS:
+        choices = [[bool(n >> i & 1) for i in range(len(names))] for n in range(2 ** len(names))]
+        choices.reverse()                       # every word first, none last
+    else:
+        choices = [[True] * len(names), [False] * len(names)]
     ways: list[list[str]] = []
-    for project in (word, ""):
+    for present in choices:
+        typed = {name: marks[name] if here else "" for name, here in zip(names, present)}
         way = []
-        for text in _folder_texts(pattern, fill(project), bool(project), alone):
+        for text in _folder_texts(pattern, values, typed, alone):
             rx = re.escape(text)
-            for mark, piece in ((word, ".+"), *pieces):
+            for mark in marks.values():
+                rx = rx.replace(re.escape(mark), ".+")
+            for mark, piece in pieces:
                 rx = rx.replace(re.escape(mark), piece)
             way.append("^" + rx + "$")
         if way not in ways:
@@ -520,9 +602,8 @@ def _folder_levels(pattern: str, values: dict, pieces: tuple, alone: str) -> lis
 
 
 def month_folder_levels(pattern: str, year: int, month: int) -> list[list[re.Pattern]]:
-    """Where the project folders of that month are, whatever the project and whatever
-    the day when the pattern names one, and the folder of that month made with no
-    project at all. See ``_folder_levels``."""
+    """Where the project folders of that month are, whatever the words typed and
+    whatever the day when the pattern names one. See ``_folder_levels``."""
     day = "\x00D\x00"
     values = {"yyyy": f"{year:04d}", "yy": f"{year % 100:02d}", "mm": f"{month:02d}",
               "dd": day, "yyyymmdd": f"{year:04d}{month:02d}{day}"}

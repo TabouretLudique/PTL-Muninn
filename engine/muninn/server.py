@@ -356,9 +356,13 @@ class Server:
             day = int(params.get("day") or 0)
         except (TypeError, ValueError) as exc:
             raise BadRequest("project_folder needs day as a number") from exc
+        words = params.get("words")
+        if words is not None and not (isinstance(words, dict)
+                                      and all(isinstance(v, str) for v in words.values())):
+            raise BadRequest("project_folder needs words as names and texts")
         return engine.project_folder(str(params.get("project") or ""),
                                      str(params.get("month") or ""),
-                                     create=bool(params.get("create")), day=day)
+                                     create=bool(params.get("create")), day=day, words=words)
 
     def do_overview(self, engine: Engine, params: dict, rid: Any) -> dict:
         look = params.get("look")

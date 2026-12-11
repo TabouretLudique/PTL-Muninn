@@ -242,7 +242,8 @@ def test_a_project_folder_is_made_on_request_and_never_replaced(client, tmp_path
     assert "2026-12" in months and months == sorted(months) and len(months) >= 10
     assert shown == {"name": "2026-12-00-Lisbon", "month": "2026-12", "root": str(work),
                      "day": 0, "days": 0, "exists": False, "existing": [], "created": False,
-                     "subfolders": ["2026-12-00-Lisbon/Photos/RAW", "2026-12-00-Lisbon/Videos"]}
+                     "subfolders": ["2026-12-00-Lisbon/Photos/RAW", "2026-12-00-Lisbon/Videos"],
+                     "words": []}
     assert list(work.iterdir()) == []                               # asking wrote nothing
 
     made = client.call("project_folder", project="Lisbon", month="2026-12", create=True)
@@ -306,6 +307,33 @@ def test_a_project_folder_is_made_on_request_and_never_replaced(client, tmp_path
     assert [(i["field"], i["code"]) for i in client.call("preview", patch=bad)["issues"]] == [
         ("folders.project_extra.1", "path"), ("folders.project_extra.2", "pattern")]
     assert client.fail("set_settings", patch=bad)["code"] == "config"
+
+    # Words of your own: asked with the project, remembered for the next folder.
+    template = {"folders": {
+        "month_folder": "{YY}{MM}{DD}_{PROJECT}_{XX-LOCATION}_{SITE}",
+        "lightroom": "RAW_{yy}{mm}{dd}_{project}_{xx-location}_{site}", "project_videos": "VIDEO",
+        "project_extra": ["EXPORTS", "PROJECT FILES/EDIT"],
+        "project_words": [{"name": "xx-location", "example": "XX-COUNTRY"}, {"name": "site"},
+                          {"name": "unused"}]}}
+    assert client.call("set_settings", patch=template)["issues"] == []
+    asked = client.call("project_folder", project="Lisbon", month="2026-11", day=3)
+    assert asked["name"] == "261103_Lisbon"
+    assert asked["words"] == [{"name": "xx-location", "example": "XX-COUNTRY", "value": ""},
+                              {"name": "site", "example": "", "value": ""}]
+    made = client.call("project_folder", project="Lisbon", month="2026-11", day=3, create=True,
+                       words={"xx-location": "PT-PORTUGAL", "site": "Belem"})
+    assert made["name"] == "261103_Lisbon_PT-PORTUGAL_Belem"
+    assert made["subfolders"][0] == made["name"] + "/RAW_261103_Lisbon_PT-PORTUGAL_Belem"
+    again = client.call("project_folder", project="Porto", month="2026-11", day=4)
+    assert [w["value"] for w in again["words"]] == ["PT-PORTUGAL", "Belem"]
+    assert made["name"] in again["existing"]
+    assert client.fail("project_folder", project="Porto", words=["site"])["code"] == "bad_request"
+    wrong = client.call("preview", patch={"folders": {"project_words": [{"name": "my word"},
+                                                                        {"name": "project"}]}})
+    # The two words are refused, and so the names that used the words they replaced.
+    assert [(i["field"], i["code"]) for i in wrong["issues"]] == [
+        ("folders.project_words.0", "word"), ("folders.project_words.1", "word"),
+        ("folders.lightroom", "pattern"), ("folders.month_folder", "pattern")]
 
     client.call("set_settings", patch={"folders": {"project_folders": False}})
     assert client.fail("project_folder", project="Porto", create=True)["code"] == "config"

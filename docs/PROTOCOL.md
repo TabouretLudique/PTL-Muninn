@@ -128,9 +128,10 @@ the Videos Inbox (`videos_inbox`, with `to_organize` inside it, then
 project folders: `project_folders` (true or false), the pattern of their name
 `month_folder`, and the two folders a new one is given, `lightroom` for the
 photos that are kept and `project_videos` for the clips that were organized.
-These three take the words `{yyyy}`, `{yy}`, `{mm}`, `{dd}`, `{yyyymmdd}` and
-`{project}`; another word between braces in one of them is an issue with the
-code `pattern`. A `/` in `month_folder` puts the project folder inside another
+These three take the words `{yyyy}`, `{yy}`, `{mm}`, `{dd}`, `{yyyymmdd}`,
+`{project}` and the words of `project_words`; another word between braces in
+one of them is an issue with the code `pattern`. Words between braces are read
+whatever their case, in every name of the settings: `{YY}` is `{yy}`. A `/` in `month_folder` puts the project folder inside another
 folder (`{yyyy}/{yy}{mm}{dd}-{project}`: a folder per year, the project
 folders in it); `..` in it is an issue with the code `path`.
 `project_extra` is a list of more folders a new project folder is given,
@@ -139,6 +140,14 @@ words and may hold a `/`. It is checked line by line: an issue names the line,
 `folders.project_extra.2` for the third, with the code `path` (`..`) or
 `pattern`; a line left empty is no issue, and `set_settings` saves no empty
 line. Something else than a list is an issue with the code `choice`.
+`project_words` is a list of words of your own for project folders, none by
+default: `[{"name": "client", "example": "Acme"}]`. A word's name starts with
+a letter and holds letters, digits, `-` and `_`, is read in lower case (and
+without braces), and is not one of Muninn's (the date words, `project`,
+`card_name`, `current_filename`); otherwise, or when it is there twice, the
+line is an issue `folders.project_words.0` with the code `word`. The example is
+shown in the word's empty box when a project folder is made. `set_settings`
+saves no word with no name.
 Version 2 had `videos` (a holding folder inside the month) and
 `new_month_subfolders`: a settings file that still has them is read into the
 new ones, and a patch that names them is refused as unknown.
@@ -196,7 +205,8 @@ setting `folders.project_folders`), `project_folder` (the name
 `project_folder` would give today with `place`, or `""` when the settings
 have no project folders) and `project_subfolders` (the two folders it is
 given, empty: `folders.lightroom` and `folders.project_videos`, with their
-words between braces filled in the same way), and `project_extra` (each line of
+words between braces filled in the same way; a word of `project_words` takes
+its example, or its name in capitals), and `project_extra` (each line of
 `folders.project_extra` as it would be made, line for line, `""` for a line
 that gives no folder). The real planner places the files, on a drive that does not exist, so
 the preview cannot differ from an import. Reads and writes nothing.
@@ -451,7 +461,7 @@ Nothing is erased.
 
 ### Project folders
 
-`project_folder` `{project, month, day, create}` → `{name, month, months, day, days, root, exists, existing, subfolders, created}`
+`project_folder` `{project, month, day, words, create}` → `{name, month, months, day, days, root, exists, existing, subfolders, words, created}`
 
 The project folder of a month: a folder of the working drive, named
 by the pattern `folders.month_folder`, for example `2026-12-00-Lisbon`.
@@ -465,6 +475,17 @@ drive): the two, then those of `folders.project_extra`, each once, in that
 order. A line that would leave the project folder, or that gives no name
 (only `{project}`, sent with no word), makes no folder. With `create: true` it
 makes the folder and all of them, empty.
+
+Words of your own. `words` in the answer lists the words of
+`folders.project_words` that the names use, in the order of the settings:
+`[{"name": "client", "example": "Acme", "value": "Acme"}]`. `words` in the
+question gives what was typed for each, `{"client": "Acme"}`. Left out, each
+word takes what was typed for it when a folder was last made; sent, a word
+that is not in it is empty. A word left empty is dropped from a name with the
+marks that joined it (`{yy}{mm}{dd}_{project}_{client}` with no client is
+`261211_Lisbon`). A typed word cannot add a folder: a `/` in it is not a
+folder. Once a folder is made, what was typed for each word is remembered.
+`words` that is not an object of texts fails with `bad_request`.
 Nothing that exists is replaced: a name that is taken fails with
 `destination_exists`. Fails with `config` when the settings have no project
 folders or when the month cannot be read, and with `volume_not_found` when the

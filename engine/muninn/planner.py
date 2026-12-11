@@ -16,8 +16,8 @@ from datetime import date
 from pathlib import Path, PurePosixPath
 
 from .cards import RAW_EXTS, group_key, lead_order
-from .config import (Settings, format_date_pattern, month_folder_parts, pattern_words,
-                     split_rel)
+from .config import (Settings, date_values, fill_folder_part, format_date_pattern,
+                     month_folder_parts, split_rel)
 from .errors import ConfigError
 from .hashing import hash_file, quick_fingerprint
 from .ledger import PRESENT_STATES, WORKING_ROLES, Ledger
@@ -457,21 +457,27 @@ def _ymd(f: SourceFile) -> tuple[int, int, int]:
     return int(capture[0:4]), int(capture[5:7]), int(capture[8:10])
 
 
-def _inside_project(typed: str, project_folder: str, year: int, month: int, day: int,
-                    word: str) -> str:
+def typed_words(project: str = "", words: dict | None = None) -> dict:
+    """The words a person types for a project folder, made safe as parts of a name:
+    the project, and the words of the settings. A word left empty stays empty."""
+    out = {str(k).strip().lower(): safe_component(str(v or "").strip()) if str(v or "").strip()
+           else "" for k, v in (words or {}).items()}
+    out["project"] = safe_component(project.strip()) if project.strip() else ""
+    return out
+
+
+def _inside_project(name: str, project_folder: str, year: int, month: int, day: int,
+                    typed: dict) -> str:
     """One folder inside a project folder, from its name in the settings: its path
     inside the drive, or "" when the name gives no folder.
 
-    The name takes the words of the project folder's own name: the date, and the word
-    the person typed. With no word, what joined it to the rest is dropped.
+    The name takes the words of the project folder's own name: the date, the project
+    and the words of the settings. A word left empty is dropped with what joined it.
     """
     parts = []
     try:
-        for raw in split_rel(typed):
-            text = format_date_pattern(raw, year, month, day, project=word)
-            if not word and "project" in pattern_words(raw):
-                text = text.strip(" -_.")
-            text = safe_component(text)
+        for raw in split_rel(name):
+            text = safe_component(fill_folder_part(raw, date_values(year, month, day), typed))
             if text:
                 parts.append(text)
     except (ConfigError, ValueError):
@@ -480,29 +486,30 @@ def _inside_project(typed: str, project_folder: str, year: int, month: int, day:
 
 
 def project_subfolders(settings: Settings, project_folder: str, year: int, month: int,
-                       day: int = 0, project: str = "", extra: bool = True) -> list[str]:
+                       day: int = 0, project: str = "", extra: bool = True,
+                       words: dict | None = None) -> list[str]:
     """The folders a new project folder is given, empty: paths inside the drive. One
     for the photos that are kept, one for the clips that were organized, then those
     the settings add (``folders.project_extra``), each once. ``extra=False``: the two.
     """
-    word = safe_component(project.strip()) if project.strip() else ""
-    typed = [str(settings["folders"][key]) for key in ("lightroom", "project_videos")]
+    typed = typed_words(project, words)
+    names = [str(settings["folders"][key]) for key in ("lightroom", "project_videos")]
     if extra:
-        typed += settings.extra_folders()
+        names += settings.extra_folders()
     out: list[str] = []
-    for name in typed:
-        rel = _inside_project(name, project_folder, year, month, day, word)
+    for name in names:
+        rel = _inside_project(name, project_folder, year, month, day, typed)
         if rel and rel not in out:
             out.append(rel)
     return out
 
 
 def project_extra_folders(settings: Settings, project_folder: str, year: int, month: int,
-                          day: int = 0, project: str = "") -> list[str]:
+                          day: int = 0, project: str = "", words: dict | None = None) -> list[str]:
     """What each line of ``folders.project_extra`` becomes, line for line: its path
     inside the drive, or "" for a line that gives no folder. For a settings screen."""
-    word = safe_component(project.strip()) if project.strip() else ""
-    return [_inside_project(name, project_folder, year, month, day, word)
+    typed = typed_words(project, words)
+    return [_inside_project(name, project_folder, year, month, day, typed)
             for name in settings.extra_folders()]
 
 
@@ -740,8 +747,11 @@ def preview_layout(settings: Settings, place: str = "Place", today: date | None 
         backup = plan(mode=MODE_BACKUP).summary.get("folder", "")
     finally:
         ledger.close()
+    # The words of your own take their example, or their name, in the example.
+    sample = {w["name"]: w["example"] or w["name"].upper() for w in settings.own_words()
+              if w["name"] in settings.word_names()}
     project = project_folder_name(settings, today.year, today.month, place or "Place",
-                                  today.day)
+                                  today.day, sample)
     return {
         "day": stamp,
         # The folder of that day inside the videos, so that a screen can tell it from a
@@ -757,24 +767,26 @@ def preview_layout(settings: Settings, place: str = "Place", today: date | None 
         "project_folders": bool(settings["folders"]["project_folders"]),
         "project_folder": project if settings["folders"]["project_folders"] else "",
         "project_subfolders": project_subfolders(settings, project, today.year, today.month,
-                                                 today.day, place or "Place", extra=False)
+                                                 today.day, place or "Place", extra=False,
+                                                 words=sample)
         if settings["folders"]["project_folders"] else [],
         # What each folder the settings add to a project folder becomes, line for line.
         "project_extra": project_extra_folders(settings, project, today.year, today.month,
-                                               today.day, place or "Place")
+                                               today.day, place or "Place", sample)
         if settings["folders"]["project_folders"] else [],
     }
 
 
 def project_folder_name(settings: Settings, year: int, month: int, project: str = "",
-                        day: int = 0) -> str:
+                        day: int = 0, words: dict | None = None) -> str:
     """The name of a project folder of that month, as a path inside the working drive:
     one name, or the folders that lead to it when the pattern holds a "/" ("2026/12
     Lisbon"). The project is a word the person types, and may be left empty: the
-    folder is then the date alone. ``day`` is for a pattern that names one."""
-    word = safe_component(project.strip()) if project.strip() else ""
+    folder is then the date alone. ``words`` are the words of the settings, such as
+    {"location": "PT"}. ``day`` is for a pattern that names one."""
+    typed = typed_words(project, words)
     parts = [safe_component(p) for p in month_folder_parts(
-        settings["folders"]["month_folder"], year, month, word, day)]
+        settings["folders"]["month_folder"], year, month, typed.pop("project"), day, typed)]
     return "/".join(p for p in parts if p) or f"{year:04d}-{month:02d}"
 
 

@@ -21,7 +21,7 @@ from typing import Callable, Iterator
 
 from . import cards
 from .config import (LEDGER_FILE, RECEIPTS_DIR, Settings, any_month_folder_levels, load_settings,
-                     month_folder_levels, pattern_has_day, save_settings)
+                     month_folder_levels, pattern_has_day, pattern_words, save_settings)
 from .copier import copy_verified, temp_name, verify_existing
 from .errors import (Busy, Cancelled, ConfigError, DestinationExists, DestinationFull,
                      DestinationGone, MuninnError, NeedsAnswer,
@@ -32,7 +32,7 @@ from .metadata import (ExifToolReader, MetadataReader, NullReader, merge_marks,
                        parse_sony_clip_xml, parse_xmp_sidecar)
 from .model import KIND_PHOTO, KIND_SIDECAR, KIND_VIDEO, Meta, Source, SourceFile
 from .planner import (MODE_BACKUP, MODE_CLEAN, Plan, PlanOptions, build_plan, card_label,
-                      project_folder_name, project_subfolders)
+                      project_folder_name, project_subfolders, typed_words)
 from .platform import PlatformAdapter, Volume, get_adapter
 
 LOCK_FILE = "engine.lock"
@@ -1464,19 +1464,22 @@ class Engine:
         is part of it, not another."""
         apart = [tuple(self.settings.folder(k)) for k in ("inbox", "videos_inbox", "card_backups")]
         found: set[tuple[str, ...]] = set()
+        # Each folder is listed once, whatever the number of ways.
+        listed: dict[tuple[str, ...], list[str]] = {}
+
+        def folders_in(parts: tuple[str, ...]) -> list[str]:
+            if parts not in listed:
+                try:
+                    listed[parts] = [n for n in os.listdir(root.joinpath(*parts))
+                                     if not n.startswith(".") and root.joinpath(*parts, n).is_dir()]
+                except OSError:
+                    listed[parts] = []
+            return listed[parts]
+
         for way in ways:
             here: list[tuple[str, ...]] = [()]
             for rx in way:
-                deeper = []
-                for parts in here:
-                    try:
-                        names = os.listdir(root.joinpath(*parts))
-                    except OSError:
-                        continue
-                    deeper += [parts + (n,) for n in names
-                               if not n.startswith(".") and rx.match(n)
-                               and root.joinpath(*parts, n).is_dir()]
-                here = deeper
+                here = [parts + (n,) for parts in here for n in folders_in(parts) if rx.match(n)]
             found.update(p for p in here if p)
         return sorted("/".join(p) for p in found
                       if not any(p[:len(a)] == a for a in apart)
@@ -1497,7 +1500,7 @@ class Engine:
     # ---- project folders, made on request ------------------------------------------------
 
     def project_folder(self, project: str = "", month: str = "", create: bool = False,
-                       day: int = 0) -> dict:
+                       day: int = 0, words: dict | None = None) -> dict:
         """The project folder of a month, and with ``create`` its making.
 
         A project folder is made empty, with its two folders, when a person asks for
@@ -1507,6 +1510,10 @@ class Engine:
         When a name of the settings holds a day (``{dd}`` or ``{yyyymmdd}``), the
         folder takes ``day``: today when it is left out and the month is this one,
         else the first of the month.
+
+        The words of your own (``folders.project_words``) that the names use are
+        asked too: ``words`` gives them, such as {"location": "PT-PORTUGAL"}. Left out,
+        each takes what was typed for it the last time a folder was made.
         """
         folders = self.settings["folders"]
         if not folders["project_folders"]:
@@ -1519,8 +1526,17 @@ class Engine:
             raise ConfigError(f"A month is written like 2026-12, not {month!r}") from exc
         # The days a screen can offer: none when no name of the settings holds a day.
         named = [str(folders[k]) for k in ("month_folder", "lightroom", "project_videos")]
-        days = calendar.monthrange(year, mon)[1] if any(
-            pattern_has_day(p) for p in named + self.settings.extra_folders()) else 0
+        named += self.settings.extra_folders()
+        days = calendar.monthrange(year, mon)[1] if any(pattern_has_day(p) for p in named) else 0
+        # The words of your own that a name uses, in the order of the settings.
+        used = set().union(*(pattern_words(p) for p in named))
+        asked = [w for w in self.settings.own_words()
+                 if w["name"] in self.settings.word_names() and w["name"] in used]
+        given = {str(k).strip().lower(): str(v or "") for k, v in (words or {}).items()}
+        typed = typed_words(project, {
+            w["name"]: given.get(w["name"], "") if words is not None
+            else self.ledger.note(f"project_word:{w['name']}") for w in asked})
+        typed.pop("project")
         if not days:
             day = 0
         elif not day:
@@ -1528,7 +1544,7 @@ class Engine:
         elif not 1 <= day <= days:
             raise ConfigError(f"{year:04d}-{mon:02d} has no day {day}")
         # A path inside the drive: one name, or more when the pattern holds a "/".
-        name = project_folder_name(self.settings, year, mon, project, day)
+        name = project_folder_name(self.settings, year, mon, project, day, typed)
         root, vol = self.working_drive()
         here = root.joinpath(*name.split("/"))
         existing = self._project_folders(root, month_folder_levels(folders["month_folder"], year, mon))
@@ -1539,7 +1555,11 @@ class Engine:
         out = {"name": name, "month": f"{year:04d}-{mon:02d}", "months": months,
                "day": day, "days": days, "root": str(root),
                "exists": os.path.lexists(here), "existing": existing,
-               "subfolders": project_subfolders(self.settings, name, year, mon, day, project),
+               "subfolders": project_subfolders(self.settings, name, year, mon, day, project,
+                                                words=typed),
+               # The words of your own to ask, with what they hold now.
+               "words": [{"name": w["name"], "example": w["example"], "value": typed[w["name"]]}
+                         for w in asked],
                "created": False}
         if not create:
             return out
@@ -1564,6 +1584,9 @@ class Engine:
                                       f"{exc.strerror or exc}") from exc
             # Made by Muninn and empty: there is nothing in it to read first.
             self.ledger.add_learned(key, [name])
+            # What was typed for each word is offered again the next time.
+            for w in asked:
+                self.ledger.set_note(f"project_word:{w['name']}", typed[w["name"]])
         out.update(exists=True, created=True, existing=sorted({*existing, name}))
         return out
 

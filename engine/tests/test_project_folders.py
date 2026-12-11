@@ -426,6 +426,99 @@ def test_the_settings_show_each_added_folder_line_for_line():
     assert Settings({})["folders"]["project_extra"] == []
 
 
+# ---- words of your own ----------------------------------------------------------------
+
+# The template of someone Pierre works with, as he wrote it, braces in capitals.
+TEMPLATE = {"folders": {
+    "month_folder": "{YY}{MM}{DD}_{PROJECT}_{XX-LOCATION}_{XXX-OFFICE}_{SITE}",
+    "lightroom": "RAW_{YY}{MM}{DD}_{PROJECT}_{XX-LOCATION}_{XXX-OFFICE}_{SITE}",
+    "project_videos": "VIDEO",
+    "project_extra": ["EXPORTS", "PROJECT FILES/EDIT", "PROJECT FILES/MUSIC", "PROJECT FILES/SFX",
+                      "PROJECT FILES/VFX", "PROJECT FILES/VO"],
+    "project_words": [{"name": "XX-LOCATION", "example": "XX-COUNTRY"},
+                      {"name": "{xxx-office}", "example": "XXX-OFFICE"}, {"name": "site"}]}}
+WORDS = {"xx-location": "PT-PORTUGAL", "xxx-office": "LIS-HQ", "site": "Belem"}
+
+
+def test_a_template_with_words_of_your_own_is_made_as_written(tmp_path):
+    world = World(tmp_path, profile=TEMPLATE)
+    assert world.settings.issues() == []
+    asked = world.engine.project_folder("Lisbon", "2026-12", day=11)
+    assert [w["name"] for w in asked["words"]] == ["xx-location", "xxx-office", "site"]
+    assert asked["words"][0] == {"name": "xx-location", "example": "XX-COUNTRY", "value": ""}
+    assert list(world.work.iterdir()) == []                          # asking wrote nothing
+    made = world.engine.project_folder("Lisbon", "2026-12", day=11, words=WORDS, create=True)
+    name = "261211_Lisbon_PT-PORTUGAL_LIS-HQ_Belem"
+    assert made["name"] == name
+    assert _tree(world.work / name) == [
+        "EXPORTS", "PROJECT FILES", "PROJECT FILES/EDIT", "PROJECT FILES/MUSIC", "PROJECT FILES/SFX",
+        "PROJECT FILES/VFX", "PROJECT FILES/VO", "RAW_" + name, "VIDEO"]
+    world.engine.close()
+
+
+def test_the_words_are_offered_again_and_a_word_left_empty_is_dropped(tmp_path):
+    world = World(tmp_path, profile=TEMPLATE)
+    world.engine.project_folder("Lisbon", "2026-12", day=11, words=WORDS, create=True)
+    # The next folder starts with what was typed the last time.
+    nxt = world.engine.project_folder("Porto", "2026-12", day=12)
+    assert [w["value"] for w in nxt["words"]] == ["PT-PORTUGAL", "LIS-HQ", "Belem"]
+    assert nxt["name"] == "261212_Porto_PT-PORTUGAL_LIS-HQ_Belem"
+    # Sent, the words are what is sent: one left empty is dropped with its "_".
+    part = world.engine.project_folder("Faro", "2026-12", day=13, create=True,
+                                       words={"xx-location": "PT-PORTUGAL", "site": "Old town"})
+    assert part["name"] == "261213_Faro_PT-PORTUGAL_Old town"
+    assert part["subfolders"][0] == part["name"] + "/RAW_261213_Faro_PT-PORTUGAL_Old town"
+    # A word cannot add a folder or leave the drive.
+    sly = world.engine.project_folder("X", "2026-12", day=14, words={"site": "../a/b"})
+    assert "/" not in sly["name"] and ".." not in sly["name"]
+    # Every one of them is found again, whatever words it was made with.
+    assert world.engine.project_folder("Y", "2026-12")["existing"] == [
+        "261211_Lisbon_PT-PORTUGAL_LIS-HQ_Belem", "261213_Faro_PT-PORTUGAL_Old town"]
+    world.engine.close()
+
+
+def test_a_clip_moved_to_a_folder_with_words_is_still_known(tmp_path):
+    world = World(tmp_path, profile=TEMPLATE)
+    clip = _imported_clip(world)
+    made = world.engine.project_folder("Moorea", "2026-12", words=WORDS, create=True)
+    shutil.move(clip, world.work / made["name"] / "VIDEO" / clip.name)
+    assert world.engine.reconcile()["moved"] == 1
+    assert world.engine.unread_folders() == []
+    world.engine.close()
+
+
+def test_braces_are_read_whatever_their_case():
+    settings = Settings({"folders": {"month_folder": "{YYYY}-{Mm}-{DD} {Project}"}})
+    assert settings.issues() == [i for i in settings.issues() if i["field"] == "working_drive"]
+    shown = preview_layout(settings, "Lisbon", date(2026, 12, 11))
+    assert shown["project_folder"] == "2026-12-11 Lisbon"
+
+
+def test_the_words_of_your_own_are_checked():
+    def fields(*words, month_folder="{yyyy}-{mm} {project}"):
+        return [(i["field"], i["code"]) for i in Settings({
+            "working_drive": {"name": "X"},
+            "folders": {"month_folder": month_folder, "project_words": list(words)}}).issues()]
+    assert fields({"name": "location"}, {"name": "XX-Office", "example": "XXX"}, {"name": ""}) == []
+    assert fields({"name": "my word"}, {"name": "project"}, {"name": "yyyy"}, {"name": "9lives"},
+                  {"name": "location"}, {"name": "location"}) == [
+        ("folders.project_words.0", "word"), ("folders.project_words.1", "word"),
+        ("folders.project_words.2", "word"), ("folders.project_words.3", "word"),
+        ("folders.project_words.5", "word")]
+    # A word of the name must be one Muninn knows: a word of your own, once it is listed.
+    assert fields(month_folder="{yyyy}-{mm} {site}") == [("folders.month_folder", "pattern")]
+    assert fields({"name": "site"}, month_folder="{yyyy}-{mm} {site}") == []
+    # The settings that are saved keep no word with no name.
+    kept = Settings({"folders": {"project_words": [{"name": " Site "}, {"name": ""}]}}).tidy()
+    assert kept["folders"]["project_words"] == [{"name": "site", "example": ""}]
+
+
+def test_the_settings_show_a_word_of_your_own_by_its_example():
+    settings = Settings(TEMPLATE)
+    shown = preview_layout(settings, "Lisbon", date(2026, 12, 11))
+    assert shown["project_folder"] == "261211_Lisbon_XX-COUNTRY_XXX-OFFICE_SITE"
+
+
 def test_a_folder_muninn_made_is_not_asked_to_be_read_first(world):
     """A project folder is empty when it is made. The files that arrive in it later are
     ones Muninn imported: the next import must not ask to read the working drive."""

@@ -7581,6 +7581,53 @@
         }
       }
     },
+    "issue.word": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A word starts with a letter and holds only letters, digits, - and _. It cannot be a word Muninn already has."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un mot commence par une lettre et ne contient que des lettres, des chiffres, - et _. Il ne peut pas être un mot que Muninn a déjà."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una palabra empieza por una letra y solo lleva letras, cifras, - y _. No puede ser una palabra que Muninn ya tiene."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Wort beginnt mit einem Buchstaben und enthält nur Buchstaben, Ziffern, - und _. Es darf keines sein, das Muninn schon hat."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "言葉は文字で始め、文字、数字、- と _ だけを使います。Muninnがすでに持っている言葉にはできません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "词必须以字母开头，只能包含字母、数字、- 和 _，并且不能是 Muninn 已有的词。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uma palavra começa com uma letra e só tem letras, algarismos, - e _. Não pode ser uma palavra que o Muninn já tem."
+          }
+        }
+      }
+    },
     "language.label": {
       "extractionState": "manual",
       "localizations": {
@@ -10618,6 +10665,53 @@
           "stringUnit": {
             "state": "translated",
             "value": "A palavra é opcional. Se ficar vazia, a pasta leva só a data."
+          }
+        }
+      }
+    },
+    "project.fact.words": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every word is optional: one left empty is left out of the name."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chaque mot est facultatif : un mot laissé vide est retiré du nom."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada palabra es opcional: si una queda vacía, no aparece en el nombre."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jedes Wort ist optional: Ein leer gelassenes Wort fällt aus dem Namen weg."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "どの言葉も任意です。空のままの言葉は名前から外れます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每个词都可以不填：留空的词不会出现在名称里。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada palavra é opcional: uma palavra deixada vazia fica fora do nome."
           }
         }
       }
@@ -16241,6 +16335,241 @@
           "stringUnit": {
             "state": "translated",
             "value": "Os vídeos novos esperam aqui até você organizá-los."
+          }
+        }
+      }
+    },
+    "settings.words.add": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a word"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter un mot"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir una palabra"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wort hinzufügen"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "言葉を追加"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加词"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adicionar uma palavra"
+          }
+        }
+      }
+    },
+    "settings.words.example": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Example"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exemple"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ejemplo"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beispiel"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "例"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "示例"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exemplo"
+          }
+        }
+      }
+    },
+    "settings.words.hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Words of your own for project folders, such as a client. Use them between braces in the names below; each is asked when you make a project folder."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos propres mots pour les dossiers de projet, comme un client. Utilisez-les entre accolades dans les noms ci-dessous ; chacun est demandé quand vous créez un dossier de projet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Palabras propias para las carpetas de proyecto, como un cliente. Úsalas entre llaves en los nombres de abajo; cada una se pide al crear una carpeta de proyecto."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigene Wörter für Projektordner, etwa ein Kunde. Setze sie in geschweiften Klammern in die Namen unten; jedes wird beim Anlegen eines Projektordners abgefragt."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プロジェクトフォルダ用の自分の言葉。クライアント名など。下の名前の中で波括弧に入れて使います。プロジェクトフォルダを作るたびに、それぞれ入力を求められます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "项目文件夹的自定义词，比如客户。在下面的名称里用花括号写出；每次新建项目文件夹时都会逐一询问。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Palavras suas para as pastas de projeto, como um cliente. Use-as entre chaves nos nomes abaixo; cada uma é pedida quando você cria uma pasta de projeto."
+          }
+        }
+      }
+    },
+    "settings.words.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Word"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mot"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Palabra"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wort"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "言葉"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "词"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Palavra"
+          }
+        }
+      }
+    },
+    "settings.words.remove": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take this word off the list. Folders already on the working drive are not touched."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retirer ce mot de la liste. Les dossiers déjà présents sur le disque de travail ne sont pas touchés."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar esta palabra de la lista. Las carpetas que ya están en el disco de trabajo no se tocan."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Wort aus der Liste nehmen. Ordner, die schon auf dem Arbeitslaufwerk liegen, bleiben unberührt."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この言葉をリストから外します。すでに作業用ドライブにあるフォルダはそのままです。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把这个词从列表中移除。工作硬盘上已有的文件夹不受影响。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tirar esta palavra da lista. As pastas que já estão no disco de trabalho não são alteradas."
           }
         }
       }

@@ -9,7 +9,10 @@ import SwiftUI
 enum Snapshots {
     static func render(into folder: String) {
         let out = prepare(folder)
-        for (name, model) in samples() {
+        // MUNINN_SNAPSHOT_ONLY="05-settings-own,43-": only the pictures whose names start so.
+        let only = (ProcessInfo.processInfo.environment["MUNINN_SNAPSHOT_ONLY"] ?? "")
+            .split(separator: ",").map(String.init)
+        for (name, model) in samples() where only.isEmpty || only.contains(where: { name.hasPrefix($0) }) {
             guard let rep = draw(RootView(model: model, still: 0.4, fixed: RootView.usual)),
                   let data = rep.representation(using: .png, properties: [:]) else { continue }
             try? data.write(to: out.appendingPathComponent(name + ".png"))
@@ -398,6 +401,23 @@ enum Snapshots {
                     with: #""project_extra": ["2026-12-00-Lisbon/Exports", "2026-12-00-Lisbon/Photos/Edits", "2026-12-00-Lisbon/Lisbon Audio"], "project_subfolders""#)
                 $0.shown = JSONValue.parse("""
                     {"layout": \(more), "issues": [],
+                     "drives": [{"role": "working", "name": "GEKO 1-1", "connected": true},
+                                {"role": "backup", "name": "DRAGON 2-1", "connected": false}]}
+                    """)
+            }),
+            // Two words of their own for project folders, one used in the name.
+            ("05-settings-own-words", model(.settings) {
+                $0.folded = ["names", "takes"]
+                $0.volumes = volumes
+                var draft = SettingsDraft(settings)
+                draft.monthFolder = "{yy}{mm}{dd}_{project}_{client}_{site}"
+                draft.projectWords = [ProjectWord(name: "client", example: "Client"),
+                                      ProjectWord(name: "site", example: "")]
+                $0.draft = draft
+                let named = layout
+                    .replacingOccurrences(of: "2026-12-00-Lisbon", with: "261211_Lisbon_Client_SITE")
+                $0.shown = JSONValue.parse("""
+                    {"layout": \(named), "issues": [],
                      "drives": [{"role": "working", "name": "GEKO 1-1", "connected": true},
                                 {"role": "backup", "name": "DRAGON 2-1", "connected": false}]}
                     """)
@@ -817,8 +837,11 @@ enum Snapshots {
 
     /// What the engine answers about a project folder that is not made yet.
     private static func project(_ name: String, existing: [String] = [], taken: Bool = false,
-                                day: Int = 0, inside: [String] = ["Photos/RAW", "Videos"]) -> JSONValue {
+                                day: Int = 0, inside: [String] = ["Photos/RAW", "Videos"],
+                                words: [(String, String, String)] = []) -> JSONValue {
         let listed = existing.map { "\"\($0)\"" }.joined(separator: ", ")
+        let asked = words.map { #"{"name": "\#($0.0)", "example": "\#($0.1)", "value": "\#($0.2)"}"# }
+            .joined(separator: ", ")
         let folders = inside.map { "\"\(name)/\($0)\"" }.joined(separator: ", ")
         return JSONValue.parse("""
             {"name": "\(name)", "month": "2026-12", "root": "/Volumes/GEKO 1-1",
@@ -826,7 +849,7 @@ enum Snapshots {
                         "2027-01", "2027-02", "2027-03"],
              "day": \(day), "days": \(day > 0 ? 31 : 0),
              "exists": \(taken), "existing": [\(listed)],
-             "subfolders": [\(folders)], "created": false}
+             "subfolders": [\(folders)], "words": [\(asked)], "created": false}
             """)
     }
 
@@ -896,6 +919,17 @@ enum Snapshots {
                                           inside: ["Photos/RAW", "Videos", "Exports", "Project Files/Edit",
                                                    "Project Files/Music", "Project Files/SFX VFX",
                                                    "Project Files/VO"])
+            }),
+            // Words of their own: a box each, the last client offered again, the site
+            // left empty and so left out of the name.
+            ("43-new-project-own-words", model(.project) {
+                $0.projectWord = "Lisbon"
+                $0.projectMonth = "2026-12"
+                $0.projectDay = 11
+                $0.projectValues = ["client": "Acme", "site": ""]
+                $0.projectShown = project("261211_Lisbon_Acme", day: 11,
+                                          inside: ["RAW_261211_Lisbon_Acme", "VIDEO", "EXPORTS"],
+                                          words: [("client", "Client", "Acme"), ("site", "", "")])
             }),
             // The photos are done: only the clips wait.
             ("39-videos-to-organize", model(.noCard) {

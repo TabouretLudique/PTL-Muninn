@@ -104,7 +104,8 @@ folder: the engine's name is then a path inside the drive, the folders above
 are made with it, and the project folders are found where the name puts them
 (decision 40). `config.month_folder_parts` makes the name,
 `planner.project_subfolders` the two folders and those the settings add
-(`folders.project_extra`, decision 41), and
+(`folders.project_extra`, decision 41), with the words of your own
+(`folders.project_words`, decision 42, filled by `config.fill_folder_part`), and
 `config.month_folder_levels` and `any_month_folder_levels` say where project
 folders lie, as one regular expression per folder on the way down, which
 `Engine._project_folders` follows. A name that is taken is refused, nothing is

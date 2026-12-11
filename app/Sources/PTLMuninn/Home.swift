@@ -254,6 +254,9 @@ struct ProjectScreen: View {
         let others = shown["existing"].strings.filter { $0 != name }
             .map { String($0.split(separator: "/").last ?? "") }
         let days = shown["days"].int
+        let words = shown["words"].array.map {
+            ProjectWord(name: $0["name"].string, example: $0["example"].string)
+        }
         let dayFirst = Words.dayFirst
         Page(title: t("project.title"),
              subtitle: t("project.subtitle", ["drive": model.driveName]),
@@ -285,6 +288,31 @@ struct ProjectScreen: View {
                         }
                         if days > 0 && !dayFirst { dayMenu(days) }
                     }
+                    // The words of your own that the names use: a box each, filled with
+                    // what was typed the last time, the example showing in an empty one.
+                    if !words.isEmpty {
+                        VStack(alignment: .leading, spacing: 7) {
+                            ForEach(words, id: \.name) { word in
+                                HStack(spacing: 10) {
+                                    Text(word.name)
+                                        .font(.system(size: 12.5, weight: .medium, design: .monospaced))
+                                        .foregroundStyle(Theme.muted)
+                                        .lineLimit(1)
+                                        .frame(width: 130, alignment: .trailing)
+                                    TextField("", text: model.projectValue(word.name),
+                                              prompt: Text(word.example.isEmpty ? word.name : word.example)
+                                                .foregroundStyle(Theme.borderStrong))
+                                        .textFieldStyle(.plain)
+                                        .font(.system(size: 15, weight: .medium))
+                                        .padding(.horizontal, 12).padding(.vertical, 8)
+                                        .background(Theme.panel, in: RoundedRectangle(cornerRadius: 9))
+                                        .overlay(RoundedRectangle(cornerRadius: 9).stroke(Theme.border, lineWidth: 1))
+                                        .onSubmit { if !taken { model.createProject() } }
+                                        .accessibilityLabel(word.name)
+                                }
+                            }
+                        }
+                    }
                     // The folder as it will be on the drive: its name, and what is in it.
                     // Closer lines when the settings add many folders, so that it stays whole.
                     VStack(alignment: .leading, spacing: shown["subfolders"].array.count > 6 ? 5 : 9) {
@@ -311,7 +339,7 @@ struct ProjectScreen: View {
                                 "month": Words.month(shown["month"].string),
                                 "folders": listed(others.map(Words.whole))]))
                         }
-                        Fact(text: t("project.fact.empty"))
+                        Fact(text: t(words.isEmpty ? "project.fact.empty" : "project.fact.words"))
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }

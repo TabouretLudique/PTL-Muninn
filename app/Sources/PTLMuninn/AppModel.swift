@@ -22,6 +22,13 @@ struct DriveChoice: Equatable {
     var json: [String: Any] { ["name": name, "uuid": uuid, "path": path] }
 }
 
+/// A word of your own for project folders, such as {location}: its name, and an example
+/// shown in its empty box when "New project folder" asks for it.
+struct ProjectWord: Equatable {
+    var name = ""
+    var example = ""
+}
+
 /// What the settings screen lets a person change, before it is saved.
 struct SettingsDraft: Equatable {
     var working = DriveChoice()
@@ -45,6 +52,8 @@ struct SettingsDraft: Equatable {
     var projectVideos = ""
     /// More folders made in every new project folder: one line each, as typed.
     var projectExtra: [String] = []
+    /// Words of your own for project folders, asked with the project.
+    var projectWords: [ProjectWord] = []
     var cardBackups = ""
     /// The name pattern of one field backup folder inside it.
     var backupFolder = ""
@@ -83,6 +92,9 @@ struct SettingsDraft: Equatable {
         lightroom = folders["lightroom"].string
         projectVideos = folders["project_videos"].string
         projectExtra = folders["project_extra"].strings
+        projectWords = folders["project_words"].array.map {
+            ProjectWord(name: $0["name"].string, example: $0["example"].string)
+        }
         cardBackups = folders["card_backups"].string
         backupFolder = folders["card_backup_folder"].string
         let names = settings["names"]
@@ -148,6 +160,9 @@ final class AppModel: ObservableObject {
     @Published var projectWord = ""
     @Published var projectMonth = ""
     @Published var projectDay = 0
+    /// The words of your own that the names use, as typed on that screen. The engine
+    /// starts each with what was typed for it the last time.
+    @Published var projectValues: [String: String] = [:]
     @Published var projectShown: JSONValue = .null
     private var projectTask: Task<Void, Never>?
     /// The screen "New project folder" was opened from: the one to come back to.
@@ -317,6 +332,9 @@ final class AppModel: ObservableObject {
                         // A line left empty is sent too: the engine answers line for
                         // line, and keeps no empty one when it saves.
                         "project_extra": draft.projectExtra,
+                        "project_words": draft.projectWords.map {
+                            ["name": $0.name, "example": $0.example]
+                        },
                         "card_backups": draft.cardBackups,
                         "card_backup_folder": draft.backupFolder],
             "names": ["rename_photos": draft.renamePhotos, "photo": draft.photoName,
@@ -587,16 +605,26 @@ final class AppModel: ObservableObject {
             self.projectWord = ""
             self.projectMonth = ""
             self.projectDay = 0
+            self.projectValues = [:]
             self.projectShown = try await client.call("project_folder")
             self.projectMonth = self.projectShown["month"].string
             self.projectDay = self.projectShown["day"].int
+            for word in self.projectShown["words"].array {
+                self.projectValues[word["name"].string] = word["value"].string
+            }
             self.projectFrom = from
             self.screen = .project
         }
     }
 
     private var projectAsk: [String: Any] {
-        ["project": projectWord, "month": projectMonth, "day": projectDay]
+        ["project": projectWord, "month": projectMonth, "day": projectDay, "words": projectValues]
+    }
+
+    /// The box of one word of your own on the "New project folder" screen.
+    func projectValue(_ name: String) -> Binding<String> {
+        Binding(get: { self.projectValues[name] ?? "" },
+                set: { self.projectValues[name] = $0; self.projectChanged() })
     }
 
     /// The word, the month or the day changed: ask the engine, a moment later, for the
