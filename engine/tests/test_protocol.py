@@ -452,7 +452,7 @@ def test_a_run_says_whether_the_card_is_to_be_copied_to_the_backup_drive(client,
     plan = client.call("plan", scan_id=scan["scan_id"], options={})
     result = client.call("run", plan_id=plan["plan_id"])
     assert result["state"] == "completed"
-    assert result["card_copy"] == {"wanted": "always", "name": str(backup), "connected": False,
+    assert result["card_copy"] == {"wanted": "always", "layout": "card", "name": str(backup), "connected": False,
                                    "problem_code": "config"}
     safe = client.call("safe_to_format", scan_id=scan["scan_id"])
     assert safe["copies"] == 1 and safe["safe"] is False
@@ -462,6 +462,31 @@ def test_a_run_says_whether_the_card_is_to_be_copied_to_the_backup_drive(client,
     assert list(backup.iterdir()) == []
     for gone in ("verify_second_copies", "archive_plan", "archive_run"):
         assert client.fail(gone)["code"] == "bad_request"
+
+
+def test_the_backup_drive_can_get_the_import_in_its_folders(client, tmp_path):
+    """Decision 49: what the backup drive gets is a setting, and every answer about the
+    copy says which it is. The copy itself is tested on the engine, with two drives."""
+    work, card = _ready(client, tmp_path)
+    backup = tmp_path / "backup"
+    backup.mkdir()
+    assert client.call("get_settings")["settings"]["import"]["backup_layout"] == "card"
+    assert client.fail("set_settings", patch={"import": {"backup_layout": "mirror"}}
+                       )["code"] == "config"
+    client.call("set_settings", patch={"backup_drive": {"path": str(backup)},
+                                       "import": {"backup_layout": "import"}})
+    scan = client.call("scan", root=str(card))
+    room = client.call("room", scan_id=scan["scan_id"], options={"already_culled": False})
+    assert [d["role"] for d in room["drives"]] == ["working", "backup"]
+    plan = client.call("plan", scan_id=scan["scan_id"], options={})
+    result = client.call("run", plan_id=plan["plan_id"])
+    assert result["layout"] == "" and result["to"] == "working"
+    assert result["card_copy"]["layout"] == "import"
+    # The backup folder is on the working drive's own disk here: refused, as with the card.
+    copy = client.fail("plan", scan_id=scan["scan_id"],
+                       options={"mode": "field_backup", "to": "backup"})
+    assert copy["code"] == "config" and "same drive" in copy["message"]
+    assert list(backup.iterdir()) == []
 
 
 def test_the_room_of_each_drive_is_known_before_anything_starts(client, tmp_path):

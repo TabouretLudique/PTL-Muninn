@@ -31,7 +31,8 @@ DEFAULTS: dict[str, Any] = {
     # A drive is found by its disk ID ("uuid") when known, else by name. "path"
     # lets a plain folder play the part of a drive.
     "working_drive": {"name": "", "uuid": "", "path": ""},
-    # The drive that gets a copy of each card as it is. Empty: there is none.
+    # The drive that gets a copy of each card (import.backup_layout says how). Empty:
+    # there is none.
     "backup_drive": {"name": "", "uuid": "", "path": ""},
     "cloud": {"method": "none", "freefilesync_job": "", "synced_folder": ""},
     # The software that holds your picks, and where its catalog is. Muninn never writes
@@ -105,9 +106,13 @@ DEFAULTS: dict[str, Any] = {
         # How a file is recognised as already imported: "sample" compares the size and
         # three samples of the content, "full" also reads the whole file again.
         "confirm_known": "sample",
-        # After a card was brought in, copy it as it is to the backup drive:
-        # ask | always | never
+        # After a card was brought in, copy it to the backup drive: ask | always | never
         "backup_card": "ask",
+        # What the backup drive gets (decision 49): the card as it is, in a folder of
+        # Card Backups (card), or the files the import brought in, in the same folders
+        # and under the same names as on the working drive (import), so that a mirror
+        # of the working drive onto the backup drive finds them in place.
+        "backup_layout": "card",
         # "Ask where to import": each clean import asks for the inboxes or a project
         # folder, whose own folders then get the photos and the clips. Needs project folders.
         "ask_where": False,
@@ -324,6 +329,8 @@ class Settings:
                 "import.learn_working_drive must be ask or never")
         if d["import"]["backup_card"] not in {"ask", "always", "never"}:
             add("import.backup_card", "choice", "import.backup_card must be ask, always or never")
+        if d["import"].get("backup_layout") not in {"card", "import"}:
+            add("import.backup_layout", "choice", "import.backup_layout must be card or import")
         if not isinstance(d["import"].get("ask_where"), bool):
             add("import.ask_where", "choice", "import.ask_where must be true or false")
         if d["import"].get("project_photos") not in {"inbox", "photo_folder"}:

@@ -216,6 +216,26 @@ enum Snapshots {
                       "photos": 1037, "videos": 1, "files": 1216}]}
         """)
 
+    /// The files of the import copied to the backup drive, in the same folders (decision 49).
+    private static let importCopied = JSONValue.parse("""
+        {"id": 4, "kind": "field_backup", "to": "backup", "layout": "import", "state": "completed",
+         "files": 517, "done": 517, "failed": 0, "left": 0, "card_copy": null,
+         "folders": [{"root": "/Volumes/DRAGON 2-1", "path": "Photos Inbox/To Cull",
+                      "photos": 486, "videos": 0, "files": 516},
+                     {"root": "/Volumes/DRAGON 2-1", "path": "Videos Inbox/To Organize",
+                      "photos": 0, "videos": 1, "files": 1}]}
+        """)
+
+    /// The sample settings with the backup drive getting the files of each import, in the
+    /// same folders as on the working drive (decision 49).
+    private static var importCopySettings: JSONValue {
+        var all = settings.any as? [String: Any] ?? [:]
+        var imports = all["import"] as? [String: Any] ?? [:]
+        imports["backup_layout"] = "import"
+        all["import"] = imports
+        return JSONValue(all)
+    }
+
     /// The room on the two drives, as the engine counts it when the card is read.
     /// With no free room given, the backup drive is away, as in `drives`.
     private static func room(backupFree: Double = 0, backupFits: Bool = true) -> JSONValue {
@@ -413,6 +433,18 @@ enum Snapshots {
                 $0.folded = ["names", "folders", "takes"]
                 $0.volumes = volumes
                 $0.draft = SettingsDraft(settings)
+                $0.shown = JSONValue.parse("""
+                    {"layout": \(layout), "issues": [],
+                     "drives": [{"role": "working", "name": "GEKO 1-1", "connected": true},
+                                {"role": "backup", "name": "DRAGON 2-1", "connected": false}]}
+                    """)
+            }),
+            // The backup drive gets the files of each import, in the same folders: what that
+            // means, and how a FreeFileSync mirror finds them in place.
+            ("05-settings-backup-same-folders", model(.settings) {
+                $0.folded = ["names", "folders", "takes"]
+                $0.volumes = volumes
+                $0.draft = SettingsDraft(importCopySettings)
                 $0.shown = JSONValue.parse("""
                     {"layout": \(layout), "issues": [],
                      "drives": [{"role": "working", "name": "GEKO 1-1", "connected": true},
@@ -745,6 +777,16 @@ enum Snapshots {
                     [{"code": "no_second_copy", "count": 633}]
                     """, notKept: 405, places: places(of: 633, backup: (true, 0)))
             }),
+            // The same with the backup drive getting the files of each import: they are
+            // offered, in the same folders.
+            ("17-done-same-folders", model(.done) {
+                $0.settings = importCopySettings
+                $0.drives = bothDrives
+                $0.result = imported(copy: cardCopy())
+                $0.safe = safe(1, """
+                    [{"code": "no_second_copy", "count": 633}]
+                    """, notKept: 405, places: places(of: 633, backup: (true, 0)))
+            }),
             // The card also holds photos the working drive already had: the comparison is
             // offered above the copy of the card.
             ("17-done-to-compare", model(.done) {
@@ -775,6 +817,16 @@ enum Snapshots {
                 $0.drives = bothDrives
                 $0.before = imported(copy: cardCopy("always"))
                 $0.result = cardCopied
+                $0.mode = "field_backup"
+                $0.copyTo("backup")
+                $0.safe = safe(2, "[]", notKept: 405, places: places(of: 633, backup: (true, 633)))
+            }),
+            // The import, then its files on the backup drive in the same folders.
+            ("18-done-safe-same-folders", model(.done) {
+                $0.settings = importCopySettings
+                $0.drives = bothDrives
+                $0.before = imported(copy: cardCopy("always"))
+                $0.result = importCopied
                 $0.mode = "field_backup"
                 $0.copyTo("backup")
                 $0.safe = safe(2, "[]", notKept: 405, places: places(of: 633, backup: (true, 633)))

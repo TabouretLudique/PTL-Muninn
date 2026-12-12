@@ -1549,6 +1549,54 @@
         }
       }
     },
+    "card.room.short.import_copy": {
+      "extractionState": "manual",
+      "comment": "The card screen: not enough room on the backup drive for the copy of the imported files.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not enough room on {drive} for the copy of the imported files: it needs {needed}, and {free} is free."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas assez de place sur {drive} pour la copie des fichiers importés : il faut {needed} et il reste {free}."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay espacio suficiente en {drive} para la copia de los archivos importados: hacen falta {needed} y hay {free} libres."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht genug Platz auf {drive} für die Kopie der importierten Dateien: Benötigt werden {needed}, frei sind {free}."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{drive}の空き容量が、読み込んだファイルのコピーには足りません。{needed}必要ですが、空きは{free}です。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{drive} 空间不足，无法复制导入的文件：需要 {needed}，可用空间只有 {free}。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não há espaço suficiente no {drive} para a cópia dos arquivos importados: são necessários {needed} e há {free} livres."
+          }
+        }
+      }
+    },
     "card.row.changed": {
       "extractionState": "manual",
       "comment": "A line under the photos or the videos of a card. It starts with a number, kept between two pairs of stars so the window writes it in bold. ",
@@ -2651,6 +2699,54 @@
         }
       }
     },
+    "cardcopy.away.import": {
+      "extractionState": "manual",
+      "comment": "The box after an import, when the backup drive gets the files of each import and is not connected. {drive} is the backup drive.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect {drive} to copy the imported files to it."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Branchez {drive} pour y copier les fichiers importés."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conecta {drive} para copiar en él los archivos importados."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schließ {drive} an, um die importierten Dateien darauf zu kopieren."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み込んだファイルをコピーするには、{drive}を接続してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连接 {drive} 后才能把导入的文件复制过去。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conecte o {drive} para copiar os arquivos importados para ele."
+          }
+        }
+      }
+    },
     "cardcopy.button": {
       "extractionState": "manual",
       "comment": "The button of the box \"Copy the card to ...?\".",
@@ -2695,6 +2791,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "Copiar o cartão"
+          }
+        }
+      }
+    },
+    "cardcopy.button.import": {
+      "extractionState": "manual",
+      "comment": "The button of the box \"Copy the imported files to ...?\".",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy the files"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copier les fichiers"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiar los archivos"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dateien kopieren"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルをコピー"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制文件"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiar os arquivos"
           }
         }
       }
@@ -2747,6 +2891,54 @@
         }
       }
     },
+    "cardcopy.detail.import": {
+      "extractionState": "manual",
+      "comment": "The box after an import, when the backup drive gets the files of each import: the line under the question. {working} is the working drive.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the same folders and under the same names as on {working}. Each file is read back and compared with the card."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans les mêmes dossiers et sous les mêmes noms que sur {working}. Chaque fichier est relu et comparé à la carte."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En las mismas carpetas y con los mismos nombres que en {working}. Cada archivo se relee y se compara con la tarjeta."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In dieselben Ordner und unter denselben Namen wie auf {working}. Jede Datei wird zurückgelesen und mit der Karte verglichen."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フォルダとファイル名は{working}と同じです。各ファイルは読み返してカードと照合します。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件夹和文件名与 {working} 上的相同。每个文件都会回读并与卡上的比对。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nas mesmas pastas e com os mesmos nomes que no {working}. Cada arquivo é relido e comparado com o cartão."
+          }
+        }
+      }
+    },
     "cardcopy.done": {
       "extractionState": "manual",
       "comment": "The done screen, after an import followed by the copy of the card: a small heading above the folder of that copy. {drive} is the backup drive.",
@@ -2795,6 +2987,54 @@
         }
       }
     },
+    "cardcopy.done.import": {
+      "extractionState": "manual",
+      "comment": "The done screen, over the folders of the copy on the backup drive when it got the files of the import. {drive} is the backup drive.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The imported files, in the same folders on {drive}"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les fichiers importés, dans les mêmes dossiers sur {drive}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los archivos importados, en las mismas carpetas en {drive}"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die importierten Dateien, in denselben Ordnern auf {drive}"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{drive}上の同じフォルダにある、読み込んだファイル"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{drive} 上相同文件夹中的导入文件"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Os arquivos importados, nas mesmas pastas no {drive}"
+          }
+        }
+      }
+    },
     "cardcopy.title": {
       "extractionState": "manual",
       "comment": "A box after an import, or on the screen of a card with nothing new: the offer to copy the whole card to the backup drive. {drive} is its name.",
@@ -2839,6 +3079,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "Copiar o cartão para o {drive}?"
+          }
+        }
+      }
+    },
+    "cardcopy.title.import": {
+      "extractionState": "manual",
+      "comment": "The box after an import, when the backup drive gets the files of each import: its question. {drive} is the backup drive.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy the imported files to {drive}?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copier les fichiers importés sur {drive} ?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Copiar los archivos importados en {drive}?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importierte Dateien auf {drive} kopieren?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み込んだファイルを{drive}にコピーしますか？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把导入的文件复制到 {drive}？"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiar os arquivos importados para o {drive}?"
           }
         }
       }
@@ -14097,43 +14385,43 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Optional. A second drive that gets a copy of each card, as it is. Muninn needs it to tell you when a card is safe to format."
+            "value": "Optional. A second drive that gets a copy of each card. Muninn needs it to tell you when a card is safe to format."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Facultatif. Un second disque qui reçoit une copie de chaque carte, telle quelle. Muninn en a besoin pour vous dire quand une carte peut être formatée sans risque."
+            "value": "Facultatif. Un second disque qui reçoit une copie de chaque carte. Muninn en a besoin pour vous dire quand une carte peut être formatée sans risque."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opcional. Un segundo disco que recibe una copia de cada tarjeta, tal cual. Muninn lo necesita para avisarte cuando es seguro formatear una tarjeta."
+            "value": "Opcional. Un segundo disco que recibe una copia de cada tarjeta. Muninn lo necesita para avisarte cuando es seguro formatear una tarjeta."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Optional. Ein zweites Laufwerk, das von jeder Karte eine unveränderte Kopie bekommt. Muninn braucht es, um dir zu sagen, wann eine Karte sicher formatierbar ist."
+            "value": "Optional. Ein zweites Laufwerk, das von jeder Karte eine Kopie bekommt. Muninn braucht es, um dir zu sagen, wann eine Karte sicher formatierbar ist."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "任意です。各カードのコピーをそのまま受け取る2台目のドライブです。カードをフォーマットしても安全かどうかを伝えるには、このドライブが必要です。"
+            "value": "任意です。各カードのコピーを受け取る2台目のドライブです。カードをフォーマットしても安全かどうかを伝えるには、このドライブが必要です。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "可选。第二个硬盘，用来原样存放每张卡的副本。Muninn 需要它才能告诉你存储卡何时可以安全格式化。"
+            "value": "可选。第二个硬盘，用来存放每张卡的副本。Muninn 需要它才能告诉你存储卡何时可以安全格式化。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opcional. Um segundo disco que recebe uma cópia de cada cartão, como está. O Muninn precisa dele para avisar quando é seguro formatar um cartão."
+            "value": "Opcional. Um segundo disco que recebe uma cópia de cada cartão. O Muninn precisa dele para avisar quando é seguro formatar um cartão."
           }
         }
       }
@@ -14330,6 +14618,54 @@
         }
       }
     },
+    "settings.backup_card.import": {
+      "extractionState": "manual",
+      "comment": "Settings, the backup drive: the label of the menu ask, always, never, when it gets the files of each import.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy the files to it"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Y copier les fichiers"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiar los archivos en él"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dateien dorthin kopieren"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルをこのドライブにコピー"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把文件复制到这里"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiar os arquivos para ele"
+          }
+        }
+      }
+    },
     "settings.backup_card.never": {
       "extractionState": "manual",
       "comment": "Settings, the menu \"Copy the card to it\": one choice.",
@@ -14374,6 +14710,246 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nunca depois de uma importação"
+          }
+        }
+      }
+    },
+    "settings.backup_layout": {
+      "extractionState": "manual",
+      "comment": "Settings, the backup drive: the label of the menu that says what the backup drive gets (decision 49).",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What it gets"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce qu’il reçoit"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué recibe"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was es bekommt"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存する内容"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存放内容"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O que ele recebe"
+          }
+        }
+      }
+    },
+    "settings.backup_layout.card": {
+      "extractionState": "manual",
+      "comment": "Settings, the backup drive, what it gets: the card as it is, in a folder of Card Backups.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The card as it is"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La carte telle quelle"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La tarjeta tal cual"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Karte unverändert"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カードをそのまま"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原样整卡"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O cartão como está"
+          }
+        }
+      }
+    },
+    "settings.backup_layout.help": {
+      "extractionState": "manual",
+      "comment": "Settings, the backup drive, under the menus when it gets the files of each import. {working} is the working drive's name.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After a clean import, the files it brought in are copied from the card to the backup drive, in the same folders and under the same names as on {working}. Each file is read back and compared with the card."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Après un import propre, les fichiers importés sont copiés depuis la carte sur le disque de sauvegarde, dans les mêmes dossiers et sous les mêmes noms que sur {working}. Chaque fichier est relu et comparé à la carte."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Después de una importación limpia, los archivos importados se copian desde la tarjeta al disco de copia de seguridad, en las mismas carpetas y con los mismos nombres que en {working}. Cada archivo se relee y se compara con la tarjeta."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach einem sauberen Import werden die importierten Dateien von der Karte auf das Sicherungslaufwerk kopiert, in dieselben Ordner und unter denselben Namen wie auf {working}. Jede Datei wird zurückgelesen und mit der Karte verglichen."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "整理して読み込んだあと、読み込んだファイルをカードからバックアップ用ドライブにコピーします。フォルダとファイル名は{working}と同じです。各ファイルは読み返してカードと照合します。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "整理导入后，导入的文件会从卡复制到备份硬盘，文件夹和文件名与 {working} 上的相同。每个文件都会回读并与卡上的比对。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Depois de uma importação limpa, os arquivos importados são copiados do cartão para o disco de backup, nas mesmas pastas e com os mesmos nomes que no {working}. Cada arquivo é relido e comparado com o cartão."
+          }
+        }
+      }
+    },
+    "settings.backup_layout.import": {
+      "extractionState": "manual",
+      "comment": "Settings, the backup drive, what it gets: the files of each import, in the same folders and names as on the working drive.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each import, in the same folders"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chaque import, dans les mêmes dossiers"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada importación, en las mismas carpetas"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeder Import, in denselben Ordnern"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み込んだファイルを同じフォルダに"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每次导入的文件，放在相同的文件夹"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada importação, nas mesmas pastas"
+          }
+        }
+      }
+    },
+    "settings.backup_layout.sync": {
+      "extractionState": "manual",
+      "comment": "Settings, the backup drive, a line in amber when it gets the files of each import: how to set up a FreeFileSync mirror. {working} and {backup} are the drives' names, {folder} the Card Backups folder.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With FreeFileSync, mirror {working} onto {backup}, top folder onto top folder: it then finds these files already in place. A mirror deletes what is only on {backup}, such as older copies of cards in {folder}."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avec FreeFileSync, faites un miroir de {working} vers {backup}, dossier racine vers dossier racine : il trouvera alors ces fichiers déjà en place. Un miroir supprime ce qui n’est que sur {backup}, comme les anciennes copies de cartes dans {folder}."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con FreeFileSync, haz un espejo de {working} en {backup}, de carpeta raíz a carpeta raíz: así encontrará estos archivos ya en su sitio. Un espejo borra lo que solo está en {backup}, como las copias anteriores de tarjetas en {folder}."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spiegle mit FreeFileSync {working} auf {backup}, oberster Ordner auf obersten Ordner: Dann findet es diese Dateien schon an ihrem Platz. Ein Spiegel löscht, was nur auf {backup} liegt, etwa ältere Kopien von Karten in {folder}."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FreeFileSyncでは、{working}を{backup}にミラーリングしてください（最上位のフォルダ同士）。FreeFileSyncは、これらのファイルがすでに同じ場所にあると認識します。ミラーリングは{backup}にしかないものを削除します。{folder}内の以前のカードのコピーも削除されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 FreeFileSync 把 {working} 镜像到 {backup}，顶层文件夹对顶层文件夹：这些文件就已经在原位了。镜像会删除只在 {backup} 上的内容，比如 {folder} 里较早的整卡副本。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No FreeFileSync, espelhe o {working} no {backup}, pasta principal com pasta principal: assim ele encontra esses arquivos já no lugar. Um espelho apaga o que só está no {backup}, como cópias anteriores de cartões em {folder}."
           }
         }
       }

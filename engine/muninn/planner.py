@@ -14,6 +14,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path, PurePosixPath
+from typing import Any, Callable
 
 from .cards import RAW_EXTS, group_key, lead_order
 from .config import (Settings, date_values, fill_folder_part, format_date_pattern,
@@ -51,6 +52,11 @@ class PlanOptions:
     # on, else the inboxes), "" = the inboxes, or a folder of the working drive (a
     # project), as a path inside the drive.
     into: str | None = None
+    # The copy on the backup drive (decision 49): "card" = the card as it is, in a folder
+    # of Card Backups; "import" = the files the import brought in, in the same folders
+    # and under the same names as on the working drive. "" = as the settings say
+    # (import.backup_layout); the engine fills it in when it plans.
+    layout: str = ""
 
     @classmethod
     def from_json(cls, data: dict | None) -> "PlanOptions":
@@ -203,12 +209,17 @@ def file_status(f: SourceFile, ledger: Ledger, full_check=None) -> str:
 
 def build_plan(source: Source, files: list[SourceFile], settings: Settings, ledger: Ledger,
                adapter: PlatformAdapter, dest_root: Path, dest_volume: Volume | None,
-               options: PlanOptions, today: date, into: dict | None = None) -> Plan:
+               options: PlanOptions, today: date, into: dict | None = None,
+               place_of: Callable[[Any], str] | None = None) -> Plan:
     """``into``: a clean import into a project, with the folders that get its photos and
-    its clips, as parts of paths inside the drive: {"photos": (...), "videos": (...)}."""
+    its clips, as parts of paths inside the drive: {"photos": (...), "videos": (...)}.
+    ``place_of``: for the copy on the backup drive with the import's folders, where the
+    import put a file (from its ledger row), inside the working drive, or ""."""
     plan = Plan(mode=options.mode, source=source, options=options, dest_root=Path(dest_root),
                 dest_volume=dest_volume)
-    if options.mode == MODE_BACKUP:
+    if options.mode == MODE_BACKUP and options.layout == "import" and place_of is not None:
+        _plan_import_copy(plan, files, ledger, adapter, place_of)
+    elif options.mode == MODE_BACKUP:
         _plan_field_backup(plan, files, settings, ledger, today)
     else:
         _plan_clean_import(plan, files, settings, ledger, adapter, today, into)
@@ -254,6 +265,67 @@ def _plan_field_backup(plan: Plan, files: list[SourceFile], settings: Settings, 
         "files_to_copy": len(to_copy), "bytes_to_copy": sum(i.size for i in to_copy),
         "photos": counts[(KIND_PHOTO, "copy")], "videos": counts[(KIND_VIDEO, "copy")],
         "already_backed_up": sum(1 for i in plan.items if i.action == "skip"),
+        "files_on_card": len(plan.items),
+    }
+
+
+def _plan_import_copy(plan: Plan, files: list[SourceFile], ledger: Ledger,
+                      adapter: PlatformAdapter, place_of: Callable[[Any], str]) -> None:
+    """The copy on the backup drive with the import's folders (decision 49). Each file of
+    the card that the import brought in is copied from the card to the place the import
+    gave it, inside the backup drive: same folders, same name. A file the import did not
+    take is not copied. A look-alike already there (put there by a sync tool) is read in
+    full and taken as the copy when it is the same; nothing there is ever replaced."""
+    volume_key = plan.dest_volume.key if plan.dest_volume else ""
+    namer = _Namer(plan.dest_root, adapter)
+    counts: Counter = Counter()
+    planned: set[int] = set()
+    for f in files:
+        status, action, reason, dest, place = "imported", "skip", "", "", ""
+        row = ledger.find_file(f.quick_fp, f.size) if f.quick_fp else None
+        if not f.quick_fp:
+            status, reason = "unreadable", "could not be read from the card"
+        elif row is None:
+            status, reason = "new", "not brought onto the working drive"
+        else:
+            f.file_id = int(row["id"])
+            if row["decision"] in ("cleared", "left_out"):
+                status, reason = "seen_not_kept", "not kept"
+            elif f.file_id in planned or (not plan.options.recopy_all and _has_live_backup(
+                    ledger, f.file_id, volume_key, plan.dest_root)):
+                status, reason = "backed_up", "already on the backup drive"
+            elif not (place := place_of(row)):
+                status, reason = "new", "not brought onto the working drive"
+            else:
+                dest, n = place, 1
+                path = PurePosixPath(place)
+                while True:
+                    state = namer.state(dest, f)
+                    if state != "different" or n > 999:
+                        break
+                    n += 1
+                    dest = str(path.with_name(f"{path.stem}-{n}{path.suffix}"))
+                namer.claim(dest)
+                planned.add(f.file_id)
+                action = "adopt" if state == "same" else "copy"
+                reason = "the same file is already there" if action == "adopt" else ""
+        capture, _ = capture_of(f)
+        item = PlanItem(rel=f.rel, kind=f.kind, size=f.size, status=status, action=action,
+                        reason=reason, dest_rel=dest, role="field_backup",
+                        capture=capture if f.is_primary else "", camera=f.meta.model, file=f)
+        if dest != place:
+            item.warnings.append("another file already has that name on the backup drive")
+        plan.items.append(item)
+        counts[(f.kind, action)] += 1
+    going = [i for i in plan.items if i.action in ("copy", "adopt")]
+    plan.summary = {
+        "label": card_label(plan.source, files), "folder": "", "layout": "import",
+        "files_to_copy": len(going), "bytes_to_copy": sum(i.size for i in going),
+        "photos": counts[(KIND_PHOTO, "copy")] + counts[(KIND_PHOTO, "adopt")],
+        "videos": counts[(KIND_VIDEO, "copy")] + counts[(KIND_VIDEO, "adopt")],
+        "already_backed_up": sum(1 for i in plan.items if i.status == "backed_up"),
+        "not_imported": sum(1 for i in plan.items
+                            if i.action == "skip" and i.status in ("new", "seen_not_kept")),
         "files_on_card": len(plan.items),
     }
 

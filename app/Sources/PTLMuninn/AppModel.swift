@@ -33,10 +33,13 @@ struct ProjectWord: Equatable {
 /// What the settings screen lets a person change, before it is saved.
 struct SettingsDraft: Equatable {
     var working = DriveChoice()
-    /// The second drive, which gets a copy of the whole card as it is. Empty: none.
+    /// The second drive, which gets a copy of each card. Empty: none.
     var backup = DriveChoice()
     /// After a clean import, copy the card to the backup drive: "ask", "always", "never".
     var backupCard = "ask"
+    /// What the backup drive gets: the card as it is ("card"), or the files of each
+    /// import in the same folders as on the working drive ("import", decision 49).
+    var backupLayout = "card"
     var inbox = ""
     var toCull = ""
     var toImport = ""
@@ -84,6 +87,7 @@ struct SettingsDraft: Equatable {
         backup = DriveChoice(settings["backup_drive"])
         let wanted = settings["import"]["backup_card"].string
         backupCard = wanted.isEmpty ? "ask" : wanted
+        backupLayout = settings["import"]["backup_layout"].string == "import" ? "import" : "card"
         let folders = settings["folders"]
         inbox = folders["inbox"].string
         toCull = folders["to_cull"].string
@@ -423,7 +427,8 @@ final class AppModel: ObservableObject {
         return [
             "working_drive": draft.working.json,
             "backup_drive": draft.backup.json,
-            "import": ["backup_card": draft.backupCard, "old_photos": draft.oldPhotos,
+            "import": ["backup_card": draft.backupCard, "backup_layout": draft.backupLayout,
+                       "old_photos": draft.oldPhotos,
                        "ask_where": draft.askWhere, "project_photos": draft.projectPhotos],
             "picks": ["stars_min": draft.starsMin, "color_labels": draft.colorLabels,
                       "lightroom_flag": draft.flag, "protected_in_camera": draft.locked],
@@ -1128,6 +1133,10 @@ final class AppModel: ObservableObject {
 
     /// The run on screen went, or goes, to the backup drive.
     var toBackup: Bool { options["to"] as? String == "backup" }
+
+    /// The copy on the backup drive takes the files of the import, in the same folders,
+    /// instead of the card as it is (decision 49). The engine plans it from the settings.
+    var copiesImport: Bool { settings["import"]["backup_layout"].string == "import" }
 
     /// For still pictures: the run on screen goes to this drive.
     func copyTo(_ drive: String) { options["to"] = drive }

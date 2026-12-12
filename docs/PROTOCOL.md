@@ -274,7 +274,8 @@ Writes nothing. `options`:
 | `recopy_all` | field backup: copy the whole card again |
 | `skip_learning` | go on without reading the working drive first (see `learn`) |
 | `into` | clean import: where it goes. `""` = the inboxes, as always; a folder of the working drive (a path inside it, or a full path) = into that project (see Importing into a project). Left out: the inboxes, or the question `where` when `import.ask_where` is on |
-| `to` | `backup` copies the card as it is to the backup drive of the settings instead of the working drive, with the mode `field_backup`. It is a run of its own, made from the card after the card was brought in (see `card_copy` under Running). Fails with `config` when no backup drive is set, when it is the working drive, or when the mode is not `field_backup`, and with `volume_not_found` when it is not connected |
+| `to` | `backup` copies the card to the backup drive of the settings instead of the working drive, with the mode `field_backup`. It is a run of its own, made from the card after the card was brought in (see `card_copy` under Running). What it copies is `layout`. Fails with `config` when no backup drive is set, when it is the working drive, or when the mode is not `field_backup`, and with `volume_not_found` when it is not connected |
+| `layout` | with `to: backup`: `card` copies the card as it is into a folder of Card Backups; `import` copies the files the import brought in, from the card, to the same folders and under the same names as on the working drive (decision 49): the place the run that brought each file in gave it, not where a photo app moved it since. A file the import did not take is not copied, and a file already there that is the same (put there by a sync tool) is read in full and taken as the copy (`adopt`); another file under that name is never replaced. Left out: the setting `import.backup_layout`. The plan writes the answer into its `options`, and its `summary` has `layout` and, for `import`, `not_imported` |
 
 Unless it goes into a project (`into`), a clean import never asks where clips
 go: they arrive in the Videos Inbox, and no project folder is made or written
@@ -339,7 +340,9 @@ same is already there; the run compares both in full), `skip` or `blocked`.
 The room each way of bringing the card in needs, on each drive, known before
 anything starts. On the working drive, `ways` has `clean_import` (planned with
 `options`, as answered so far) and `field_backup`; on the backup drive,
-`card_copy`, the copy of the card as it is. Each is `{needed, fits}`: the bytes
+`card_copy`, the copy of the card as it is, or `import_copy` when
+`import.backup_layout` is `import`: what the clean import would bring in, plus
+what earlier imports brought in that the backup drive lacks. Each is `{needed, fits}`: the bytes
 the plan would copy (0 for what is already there), and whether they fit with
 256 MB kept free. A drive that is not connected, or that cannot be used (the
 backup drive on the working drive's own disk), has `connected: false` and no
@@ -348,10 +351,12 @@ ways; a way that cannot be planned is left out. Writes nothing.
 ### Running
 
 `run` `{plan_id}` → the run:
-`{id, kind, to, into, state, reason, reason_code, source_id, label, started_at, finished_at, files, done, failed, left, receipt, folders, card_copy}`
+`{id, kind, to, layout, into, state, reason, reason_code, source_id, label, started_at, finished_at, files, done, failed, left, receipt, folders, card_copy}`
 
 `to` is the drive the run writes to: `working`, or `backup` for the copy of the card
-as it is onto the backup drive. A run that is picked up again says it too.
+onto the backup drive. A run that is picked up again says it too. `layout` is
+how that copy was made, `card` or `import` (see the plan option), and `""` for a
+run onto the working drive.
 `into` is the project folder a clean import went into, or `""` (see Importing
 into a project).
 
@@ -365,19 +370,21 @@ interface in another language: empty, `cancelled`, `source_gone`,
 would open: `[{root, path, photos, videos, edits, files}]`. `path` is inside
 the drive mounted at `root`: the inbox folder of the photos (to cull, to
 import), the folder where clips wait to be organized, or the folder of a card
-backup. Only files that were copied, checked and named are counted, so a run
+backup. A copy on the backup drive with the import's folders opens at the same
+folders as the import. Only files that were copied, checked and named are counted, so a run
 that was cut short or had a failure shows what is really there. `photos` and
 `videos` count photos and clips; `edits` counts the edit files (`.xmp`,
 `.acr`, `.dop`, `.pp3`); `files` also counts the other small files that travel
 with them. The inbox folders come first.
 
-`card_copy` says whether the card is now to be copied as it is to the backup
-drive: `{wanted, name, connected, problem_code}`, or null when the settings
+`card_copy` says whether the card is now to be copied to the backup
+drive: `{wanted, layout, name, connected, problem_code}`, or null when the settings
 name no backup drive or when the run was that copy itself. `wanted` is the
 setting `import.backup_card`: `always` (the window starts the copy when the run
 completed with no failure and the drive is connected), `ask` (it offers it) or
-`never`. The copy is a plan with `{"mode": "field_backup", "to": "backup"}`,
-then a `run`. `resume` answers with it too.
+`never`. `layout` is the setting `import.backup_layout`: `card` (the card as
+it is) or `import` (the import's folders). The copy is a plan with
+`{"mode": "field_backup", "to": "backup"}`, then a `run`. `resume` answers with it too.
 
 Progress events while it runs:
 

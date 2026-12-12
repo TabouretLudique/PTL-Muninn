@@ -81,7 +81,7 @@ def test_a_run_says_whether_the_card_is_still_to_be_copied(tmp_path):
     """The window does what the run's answer says: copy the card now, offer it, or nothing."""
     world = _world(tmp_path)
     _, _, imported = world.import_card()
-    assert imported["card_copy"] == {"wanted": "ask", "name": "BACKUP", "connected": True,
+    assert imported["card_copy"] == {"wanted": "ask", "layout": "card", "name": "BACKUP", "connected": True,
                                      "problem_code": ""}
     assert imported["to"] == "working"
     _, _, copied = world.copy_card()
@@ -91,7 +91,7 @@ def test_a_run_says_whether_the_card_is_still_to_be_copied(tmp_path):
 
     always = _world(tmp_path / "always", plugged=False, **{"import": {"backup_card": "always"}})
     _, _, imported = always.import_card()
-    assert imported["card_copy"] == {"wanted": "always", "name": "BACKUP", "connected": False,
+    assert imported["card_copy"] == {"wanted": "always", "layout": "card", "name": "BACKUP", "connected": False,
                                      "problem_code": "volume_not_found"}
     always.engine.close()
 

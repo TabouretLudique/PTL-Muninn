@@ -763,7 +763,7 @@ struct RoomLine: View {
             keys = [("clean_import", "card.room.short.import"), ("field_backup", "card.room.short.backup")]
         } else if drive["role"].string == "backup"
                     && model.settings["import"]["backup_card"].string != "never" {
-            keys = [("card_copy", "card.room.short.copy")]
+            keys = [("card_copy", "card.room.short.copy"), ("import_copy", "card.room.short.import_copy")]
         }
         return keys.compactMap { way, key in
             let one = drive["ways"][way]
@@ -1222,9 +1222,12 @@ struct DoneScreen: View {
         // the import, and says under it where the copy of the card is.
         let main = model.before.isNull ? model.result : model.before
         let copy = model.before.isNull ? [] : model.result["folders"].array
+        // That copy, or the run on its own, may hold the import's files in the import's
+        // folders (decision 49): said with photos and videos, like the import.
+        let copyByImport = model.result["layout"].string == "import"
         let failed = main["failed"].int
         let folders = main["folders"].array
-        let backup = main["kind"].string == "field_backup"
+        let backup = main["kind"].string == "field_backup" && main["layout"].string != "import"
         let whole = said(photos: folders.reduce(0) { $0 + $1["photos"].int },
                          videos: folders.reduce(0) { $0 + $1["videos"].int },
                          files: folders.reduce(0) { $0 + $1["files"].int }, backup: backup)
@@ -1266,11 +1269,13 @@ struct DoneScreen: View {
                     if !copy.isEmpty {
                         VStack(alignment: .leading, spacing: 7) {
                             Caption(symbol: "externaldrive",
-                                    text: t("cardcopy.done", ["drive": model.backupName]))
+                                    text: t(copyByImport ? "cardcopy.done.import" : "cardcopy.done",
+                                            ["drive": model.backupName]))
                                 .padding(.bottom, 1)
                             ForEach(Array(copy.enumerated()), id: \.offset) { _, folder in
-                                FolderRow(symbol: "sdcard", path: folder["path"].string,
-                                          count: t("count.files", ["n": folder["files"].int])) {
+                                FolderRow(symbol: copyByImport ? "folder" : "sdcard", path: folder["path"].string,
+                                          count: said(photos: folder["photos"].int, videos: folder["videos"].int,
+                                                      files: folder["files"].int, backup: !copyByImport)) {
                                     model.open(folder)
                                 }
                             }
@@ -1324,19 +1329,25 @@ struct CardCopy: View {
     var body: some View {
         let drive = model.backupName
         let here = model.backupDrive["connected"].bool
+        // The card as it is, or the files of the import in the same folders (decision 49).
+        let byImport = model.copiesImport
         Panel(padding: 12) {
             HStack(alignment: .center, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(t("cardcopy.title", ["drive": drive])).font(.system(size: 15, weight: .semibold))
+                    Text(t(byImport ? "cardcopy.title.import" : "cardcopy.title", ["drive": drive]))
+                        .font(.system(size: 15, weight: .semibold))
                         .fixedSize(horizontal: false, vertical: true)
                     if !brief || !here {
-                        Text(here ? t("cardcopy.detail") : t("cardcopy.away", ["drive": drive]))
+                        Text(!here ? t(byImport ? "cardcopy.away.import" : "cardcopy.away", ["drive": drive])
+                             : byImport ? t("cardcopy.detail.import", ["working": model.driveName])
+                             : t("cardcopy.detail"))
                             .font(.system(size: 13)).foregroundStyle(here ? Theme.muted : Theme.amber)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 Spacer(minLength: 0)
-                ActionButton(model: model, title: t("cardcopy.button"), tag: "card_copy",
+                ActionButton(model: model, title: t(byImport ? "cardcopy.button.import" : "cardcopy.button"),
+                             tag: "card_copy",
                              symbol: "sdcard", quiet: true) {
                     model.copyCard()
                 }

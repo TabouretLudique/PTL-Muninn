@@ -388,6 +388,9 @@ class Ledger:
         cols = ", ".join(f"{k}=?" for k in fields)
         self.db.execute(f"UPDATE items SET {cols} WHERE id=?", (*fields.values(), item_id))
 
+    def item(self, item_id: int) -> sqlite3.Row | None:
+        return self.db.execute("SELECT * FROM items WHERE id=?", (item_id,)).fetchone()
+
     def items(self, session_id: int) -> list[sqlite3.Row]:
         return self.db.execute("SELECT * FROM items WHERE session_id=? ORDER BY seq, id",
                                (session_id,)).fetchall()

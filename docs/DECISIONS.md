@@ -975,3 +975,73 @@ folder?", before anything else.
   engine started, the disk image ejected; refused while the copy in
   "Applications" was open; an older copy replaced; "Leave it here" not asked
   again.
+
+## 49. The backup drive can get each import, in the same folders (2026-12-11)
+
+Decision 34 made the copy on the backup drive a carbon copy of the card, in
+`Card Backups/<date> <card name>`. Pierre, testing with a friend who will keep
+the backup drive as insurance and mirror the working SSD onto it with
+FreeFileSync: "it's insurance that they hope to never open. And I'm gonna have
+to have them actually set up a free file sync job for them to back up their
+SSD to it too. So it's nice if we start with a similar folder structure for
+them on their projects when they import." Then: "You can go straight to build.
+It's pretty straightforward. It's basically the same import that goes to the
+backup drive."
+
+**What it is.** A setting, `import.backup_layout`, shown in Settings, Drives,
+as "What it gets":
+
+- `card`, "The card as it is": decision 34, unchanged, and still the default.
+- `import`, "Each import, in the same folders": the copy on the backup drive
+  takes the files that were brought onto the working drive, in the same
+  folders and under the same names. A FreeFileSync mirror of the working
+  drive onto the backup drive then finds them already in place.
+
+**How the copy is made.** It is still a field backup run to the backup drive
+(`to: "backup"`), made from the card, read back and compared with the card,
+with its own journal and receipt; ask, always or never still says when. Only
+the plan changes (`planner._plan_import_copy`):
+
+- Each file of the card goes where its run put it on the working drive
+  (`Engine._import_place_finder`, from `items.dest_rel` of its checked copy):
+  the inbox, a project folder, or the `Card Backups` folder of a field backup
+  on the working drive.
+- A file never brought onto the working drive is not copied (`not_imported`),
+  and the card then stays "not safe", as it should: that file has one copy.
+  A file left out on purpose (cleared, left out) is not copied either, and
+  still counts as decided.
+- A file already at that place on the backup drive (a mirror got there first)
+  is read in full: the same content is taken as the copy, nothing written.
+  Different content is never replaced: Muninn's copy gets the next free name
+  (`-2`) and the plan says why.
+- The room line counts what the import brings in (`import_copy`), not the
+  whole card.
+
+**Safe to format does not change.** It still asks for a checked copy, made by
+Muninn, seen on the backup drive now. Where that copy sits does not matter.
+
+**The Lightroom folder.** The copy follows the import, not what happened
+after it. A photo moved into the Lightroom folder (`Photos/RAW`) before the
+copy is copied to the place the import gave it, never into a Lightroom
+folder; the mirror moves it later, as it would any file. Only an import sent
+into a project's photo folder (decision 46) puts photos into that folder on
+the backup drive, because the import itself wrote there: the same new files,
+nothing replaced or removed.
+
+**What the settings screen says.** In amber under the menus: mirror the
+working drive onto the backup drive, top folder onto top folder, and a mirror
+deletes what is only on the backup drive, such as older card copies in
+`Card Backups`. Muninn does not run or set up FreeFileSync.
+
+**What it gives up.** After a cull, FreeFileSync moves or deletes files on the
+backup drive, and the copy Muninn recorded is no longer where it was. If that
+card is read again, it is "not safe" until the copy is made again, which puts
+the files back at the import's places for the next mirror to sort. Usually
+the card is formatted long before that.
+
+Tested in `engine/tests/test_backup_with_import_folders.py` (same folders and
+names, byte for byte, safe; a never imported photo keeps the card not safe; a
+file already there is taken, a different one kept; a photo moved into the
+Lightroom folder is not followed there; an import into a project's photo
+folder; a field backup; the room; the default and a wrong value) and in
+`test_protocol.py::test_the_backup_drive_can_get_the_import_in_its_folders`.

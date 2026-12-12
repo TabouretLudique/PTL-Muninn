@@ -4,6 +4,13 @@ What changed in PTL Muninn, newest first.
 
 ## Since 0.1.0
 
+- **The backup drive can get each import, in the same folders.** Settings,
+  Drives, "What it gets": the card as it is (as before, and still the
+  default), or each import, in the same folders and under the same names as
+  on the working drive. A FreeFileSync mirror of the working drive onto the
+  backup drive then finds the files already in place; a line in amber says how
+  to set it up, and that a mirror deletes older card copies. Each file is
+  still copied from the card and checked, and "Safe to format" works as before.
 - **A new project folder is shown as a tree.** The box under "Which project
   is this folder for?" shows each folder once, with the folders inside it one
   step in: one Project Files with Edit, Music and the rest under it, instead

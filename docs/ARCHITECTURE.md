@@ -168,6 +168,16 @@ resumed and checked like any other, and when the card comes back only what is
 new on it is copied. The engine refuses it when the backup drive is the
 working drive or a folder on the same disk (`Engine.backup_on_working`).
 
+With `import.backup_layout` set to `import` (decision 49), the same run takes
+instead the files that are on the working drive, each from the card to the
+place its run gave it there (`Engine._import_place_finder`, from
+`items.dest_rel`; `planner._plan_import_copy`): the same folders and names, so
+a FreeFileSync mirror of the working drive finds them in place. A file never
+imported is not copied; a file already there with the same content is taken
+as the copy; one with other content is kept and ours gets the next free name.
+The run says `layout: "import"`, and `card_copy.layout` says which copy the
+window offers.
+
 After a run onto the working drive, the result says whether that copy is now
 wanted (`card_copy`: the setting `import.backup_card`, ask, always or never,
 and whether the backup drive is connected). The window does what it says.
@@ -199,8 +209,9 @@ decision not to keep it, or both of these (decision 34):
   in**, on a drive that is not the backup drive. What happened to that file
   since (a cull, a move, an edit) is not looked at, and the working drive does
   not have to be connected;
-- a copy of the card as it is on **the backup drive**, made by Muninn, checked
-  then, and seen there at the moment of asking.
+- a copy on **the backup drive** (the card as it is, or the import's files in
+  the same folders, decision 49), made by Muninn, checked then, and seen there
+  at the moment of asking.
 
 The report counts the files left out by a recorded decision
 (`counts.not_kept`), and the panel names them, so a card is never called safe
@@ -218,7 +229,8 @@ the drives never says more than the sentence under it.
 `Engine.room` (decision 43) answers, for a card that was read, how much each
 way of bringing it in needs and whether it fits: a clean import (with the
 answers given so far) and a field backup on the working drive, the copy of
-the card on the backup drive. It builds the same plans a run would use and
+the card on the backup drive (`card_copy`), or of what the import brings in
+(`import_copy`, decision 49). It builds the same plans a run would use and
 writes nothing; `plan_needs_bytes` adds up what a plan copies and `room_fits`
 keeps 256 MB free. The window asks it when a card is read and draws one line
 per drive under the two boxes (`RoomLine` in `Screens.swift`), amber for a
@@ -282,7 +294,7 @@ built from the engine's codes and counts.
 | `Welcome.swift` | the welcome screen (shown once, and again from the settings) |
 | `Projects.swift` | importing into a project: "Where should this card go?" (`WhereQuestion`), the list of project folders with a search and Finder (`PickScreen`), the home rows with "Mark as done" and Undo (`ProjectRow`, `DoneToast`) |
 | `DiskImagePicture.swift` | the picture behind the window of the disk image people download (`PTLMuninn --dmg-background`) |
-| `SettingsScreen.swift` | the two drives and when the card is copied to the backup drive, the words between braces, the file names (per kind, a switch "Rename on import" and, while it is on, the box to type how with the engine's example under it), the tree of the working drive (the words between braces inside its box, folders typed in place, the engine's example under each pattern, the choice of camera folders, the Videos Inbox, the project folder with its two folders, the folders added to every new one, the words of your own, "In a project, photos go to" (`ProjectPhotos`) and the choice of having project folders at all), what a clean import takes (with "Ask where to import") (what makes a photo a rated or marked one, older photos and videos, the XML files of clips, under a line that says a field backup takes the whole card), the language |
+| `SettingsScreen.swift` | the two drives, what the backup drive gets (the card as it is, or each import in the same folders, with the FreeFileSync line) and when it is copied, the words between braces, the file names (per kind, a switch "Rename on import" and, while it is on, the box to type how with the engine's example under it), the tree of the working drive (the words between braces inside its box, folders typed in place, the engine's example under each pattern, the choice of camera folders, the Videos Inbox, the project folder with its two folders, the folders added to every new one, the words of your own, "In a project, photos go to" (`ProjectPhotos`) and the choice of having project folders at all), what a clean import takes (with "Ask where to import") (what makes a photo a rated or marked one, older photos and videos, the XML files of clips, under a line that says a field backup takes the whole card), the language |
 | `Raven.swift` | the raven, the card and the drive drawn from the icon's outlines: the flight on the welcome screen, the progress bar of a copy, and the turn round the card or the drive while it is read |
 | `L10n.swift` | reads the sentences, picks the plural form, keeps the chosen language |
 | `Theme.swift` | the PTL dark palette, the button styles, how dates and sizes are written |
@@ -355,7 +367,9 @@ the copy starts by itself (`AppModel.startCardCopy`), with "ask" a box offers
 it (`CardCopy`), with "never" nothing is said after an import. When the drive
 is away the box asks for it and looks for it until it is plugged in. After
 the copy, the done screen keeps what the import did (`AppModel.before`) and
-adds the folder of the copy on the backup drive. The card screen with nothing
+adds the folders of the copy on the backup drive. With the import's folders
+(`AppModel.copiesImport`, decision 49) the box, its button and the done
+screen say "the imported files" instead of "the card". The card screen with nothing
 new offers the same box for as long as the backup drive lacks files of the
 card (`AppModel.lacksCardCopy`, from the engine's counts). The screen names
 the drive a run writes to (`AppModel.targetName`), from the run's `to`.

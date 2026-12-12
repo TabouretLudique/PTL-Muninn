@@ -54,8 +54,11 @@ card yet" until it can prove otherwise.
   final name. A bad copy is made again once. If it fails twice, it is reported,
   never hidden.
 - **Copies the card to your backup drive.** After an import, the card is copied
-  as it is to a second drive, by itself or when you say so (a setting: ask,
-  always or never).
+  to a second drive, by itself or when you say so (a setting: ask, always or
+  never). Either the card as it is, in `Card Backups`, or the files of the
+  import in the same folders and names as on the working drive, so a mirror
+  (FreeFileSync, for example) of the working drive onto the backup drive finds
+  them already in place.
 - **Says when the card is safe to format,** and only then: every photo and video
   of the card has a checked copy on your working drive and a checked copy on
   your backup drive that Muninn can see right now.
@@ -130,7 +133,16 @@ Working drive
 Backup drive
 └── Card Backups
     └── 2026-12-04 Sony card     the card as it is, checked
+
+Backup drive, set to "Each import, in the same folders"
+├── Photos Inbox/To Cull         the same folders and names as on the working drive
+└── Videos Inbox/To Organize     each file copied from the card and checked
 ```
+
+If you mirror the working drive onto the backup drive with FreeFileSync,
+choose "Each import, in the same folders" and mirror top folder onto top
+folder. A mirror deletes what is only on the backup drive, older card copies
+in `Card Backups` included.
 
 ## What Muninn never does
 

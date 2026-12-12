@@ -301,6 +301,14 @@ class Engine:
         if problems:
             raise ConfigError("Settings are not complete: " + "; ".join(problems))
         root, vol = self._destination(options)
+        place_of = None
+        if options.mode == MODE_BACKUP and _went_to_backup(options):
+            # The copy on the backup drive: the card as it is, or the import's folders, as
+            # the settings say. Written into the options, so that the run keeps it.
+            layout = options.layout or self.settings["import"]["backup_layout"]
+            options = PlanOptions.from_json({**options.to_json(), "layout": layout})
+            if layout == "import":
+                place_of = self._import_place_finder(vol)
         into = None
         if options.mode == MODE_CLEAN and options.into:
             # Into a project: the folder is checked, and kept as a path inside the drive.
@@ -311,7 +319,7 @@ class Engine:
                     "photos": (*folder.split("/"), *target["photos"].split("/")),
                     "videos": (*folder.split("/"), *target["videos"].split("/"))}
         plan = build_plan(scan.source, scan.files, self.settings, self.ledger, self.adapter,
-                          root, vol, options, self.today(), into)
+                          root, vol, options, self.today(), into, place_of)
         if into:
             plan.summary["into"] = target
         if options.mode == MODE_CLEAN and options.into is None and self.settings.asks_where():
@@ -341,21 +349,26 @@ class Engine:
         """The room each way of bringing the card in needs on each drive, and the room
         that is free there, known before anything starts: on the working drive a clean
         import (with ``options``, as answered so far) and a field backup, on the backup
-        drive the copy of the card as it is. From plans that write nothing. A drive that
-        is not connected, or a way that cannot be planned, has no number."""
+        drive the copy of the card as it is (``card_copy``), or of what the imports bring
+        in, in their folders (``import_copy``, decision 49). From plans that write nothing.
+        A drive that is not connected, or a way that cannot be planned, has no number."""
         asked = options or PlanOptions()
         clean = PlanOptions.from_json({**asked.to_json(), "mode": MODE_CLEAN, "to": "working"})
-        ways = {"working": {"clean_import": clean, "field_backup": PlanOptions(mode=MODE_BACKUP)},
-                "backup": {"card_copy": PlanOptions(mode=MODE_BACKUP, to="backup")}}
+        copy = PlanOptions(mode=MODE_BACKUP, to="backup")
+        # With the import's folders (decision 49), the backup drive gets what the clean
+        # import brings in, plus what earlier imports brought in that it lacks.
+        by_import = self.settings["import"]["backup_layout"] == "import"
+        ways = {"working": {"clean_import": [clean], "field_backup": [PlanOptions(mode=MODE_BACKUP)]},
+                "backup": {"import_copy": [clean, copy]} if by_import else {"card_copy": [copy]}}
         out = []
         for drive in self.drives_status():
             entry = {"role": drive["role"], "name": drive["name"],
                      "connected": drive["connected"] and not drive["problem"],
                      "free": int(drive.get("free") or 0), "ways": {}}
             if entry["connected"]:
-                for way, opts in ways[drive["role"]].items():
+                for way, plans in ways[drive["role"]].items():
                     try:
-                        needed = plan_needs_bytes(self.plan(scan, opts))
+                        needed = sum(plan_needs_bytes(self.plan(scan, opts)) for opts in plans)
                     except MuninnError:
                         continue
                     entry["ways"][way] = {"needed": needed, "fits": room_fits(needed, entry["free"])}
@@ -364,8 +377,8 @@ class Engine:
 
     def _destination(self, options: PlanOptions) -> tuple[Path, Volume | None]:
         """Where a plan writes: the working drive, or the backup drive for the copy of
-        the card as it is. That copy is a run of its own, made from the card."""
-        if options.to not in ("backup", "extra"):       # "extra": its name before decision 34
+        the card. That copy is a run of its own, made from the card."""
+        if not _went_to_backup(options):
             return self.working_drive()
         if options.mode != MODE_BACKUP:
             raise ConfigError("Only a copy of the card as it is can go to the backup drive")
@@ -389,16 +402,52 @@ class Engine:
             return ""
         return vol.key if vol else ""
 
+    def _import_place_finder(self, backup_volume: Volume | None) -> Callable[[object], str]:
+        """For the copy on the backup drive with the import's folders (decision 49): where
+        the import put a file, inside the working drive. The copy is the one that was read
+        back and found identical when the card was brought in, on a drive that is not the
+        backup drive (the first copy of "Safe to format"); a copy on the working drive of
+        the settings comes first. The place is where its run wrote it (``items.dest_rel``),
+        not where it is now: a photo moved since into the Lightroom folder is not followed
+        there, so this copy never writes into a folder the import did not write into. A
+        mirror of the working drive moves it later, as it would any file. "" when there is
+        none."""
+        try:
+            _, working = self.working_drive()
+        except MuninnError:
+            working = None
+        working_key = working.key if working else ""
+        backup_key = backup_volume.key if backup_volume else ""
+
+        def place_of(file_row) -> str:
+            copies = [c for c in self.ledger.copies_of(int(file_row["id"]))
+                      if c["role"] in ("working", "field_backup")
+                      and c["state"] not in ("cleared", "replaced")
+                      and not (backup_key and c["volume_key"] == backup_key)
+                      and self._was_checked(c, file_row)]
+            if not copies:
+                return ""
+            copies.sort(key=lambda c: (c["volume_key"] != working_key, c["role"] != "working",
+                                       c["state"] == "missing", int(c["id"])))
+            for copy in copies:
+                item = self.ledger.item(int(copy["item_id"])) if copy["item_id"] else None
+                if item is not None and item["dest_rel"]:
+                    return str(item["dest_rel"])
+            return ""
+        return place_of
+
     def _card_copy(self, session) -> dict | None:
-        """After a run from a card onto the working drive: is the card to be copied as it
-        is to the backup drive? None when there is no backup drive, or when the run was
-        that copy itself. ``wanted`` is the setting: ask, always or never."""
+        """After a run from a card onto the working drive: is the card to be copied to the
+        backup drive? None when there is no backup drive, or when the run was that copy
+        itself. ``wanted`` is the setting: ask, always or never. ``layout`` says what the
+        copy is: the card as it is, or the import's folders (decision 49)."""
         if not self.settings.has_backup_drive():
             return None
         if _went_to(session) == "backup":
             return None
         spec = self.settings["backup_drive"]
         out = {"wanted": self.settings["import"]["backup_card"],
+               "layout": self.settings["import"]["backup_layout"],
                "name": spec.get("name") or spec.get("path") or "",
                "connected": False, "problem_code": ""}
         try:
@@ -548,7 +597,7 @@ class Engine:
         counts = self.ledger.session_counts(session_id)
         total = sum(counts.values())
         return {
-            "id": int(s["id"]), "kind": s["kind"], "to": _went_to(s),
+            "id": int(s["id"]), "kind": s["kind"], "to": _went_to(s), "layout": _layout(s),
             "into": _into(s["options"]),
             "state": s["state"], "reason": s["reason"],
             "source_id": s["source_id"], "label": s["source_label"],
@@ -595,9 +644,10 @@ class Engine:
                 return "/".join(parts[:len(base) + more])
             return ""
 
-        if role == "field_backup":
-            found = under(self.settings.folder("card_backups"), 1)
-        else:
+        # A card backup is one folder. The copy on the backup drive with the import's
+        # folders (decision 49) opens where the import's own files do.
+        found = under(self.settings.folder("card_backups"), 1) if role == "field_backup" else ""
+        if not found:
             inbox = self.settings.folder("inbox")
             found = (under((*inbox, *self.settings.folder("to_cull")))
                      or under((*inbox, *self.settings.folder("to_import"))))
@@ -1889,14 +1939,30 @@ _SAME_DRIVE = ("The backup drive is on the working drive: "
                "a second copy on the same drive protects nothing")
 
 
-def _went_to(session) -> str:
-    """Which drive a run writes to: "backup" for the copy of the card as it is onto the
-    backup drive, "working" for every other run."""
+def _run_options(session) -> dict:
     try:
         options = json.loads(session["options"] or "{}")
     except ValueError:
         options = {}
-    return "backup" if options.get("to") in ("backup", "extra") else "working"
+    return options if isinstance(options, dict) else {}
+
+
+def _went_to_backup(options: PlanOptions) -> bool:
+    return options.to in ("backup", "extra")           # "extra": its name before decision 34
+
+
+def _went_to(session) -> str:
+    """Which drive a run writes to: "backup" for the copy onto the backup drive,
+    "working" for every other run."""
+    return "backup" if _run_options(session).get("to") in ("backup", "extra") else "working"
+
+
+def _layout(session) -> str:
+    """How a run onto the backup drive laid the copy out: "card" (the card as it is) or
+    "import" (the import's folders, decision 49). "" for a run onto the working drive."""
+    if _went_to(session) != "backup":
+        return ""
+    return "import" if _run_options(session).get("layout") == "import" else "card"
 
 
 def _is_edit(kind: str, ext: str) -> bool:

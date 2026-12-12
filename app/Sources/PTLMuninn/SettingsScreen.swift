@@ -87,11 +87,25 @@ struct SettingsScreen: View {
         DriveRow(model: model, label: t("settings.backup"), help: t("settings.backup.help"),
                  role: "backup", field: "backup_drive", choice: $model.draft.backup,
                  canBeNone: true)
-        // What the backup drive is for: asked only once one is chosen.
+        // What the backup drive is for: asked only once one is chosen. What it gets (the
+        // card as it is, or each import in the same folders, decision 49), then when.
         if !model.draft.backup.isEmpty {
+            let byImport = model.draft.backupLayout == "import"
+            let working = model.draft.working.label, backup = model.draft.backup.label
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 10) {
-                    Text(t("settings.backup_card")).font(.system(size: 13)).foregroundStyle(Theme.muted)
+                    Text(t("settings.backup_layout")).font(.system(size: 13)).foregroundStyle(Theme.muted)
+                        .frame(width: 168, alignment: .leading)
+                    PickMenu(label: Self.gets(model.draft.backupLayout)) {
+                        ForEach(["card", "import"], id: \.self) { choice in
+                            Button(Self.gets(choice)) { model.draft.backupLayout = choice }
+                        }
+                    }
+                    Spacer(minLength: 0)
+                }
+                HStack(spacing: 10) {
+                    Text(t(byImport ? "settings.backup_card.import" : "settings.backup_card"))
+                        .font(.system(size: 13)).foregroundStyle(Theme.muted)
                         .frame(width: 168, alignment: .leading)
                     PickMenu(label: Self.wanted(model.draft.backupCard)) {
                         ForEach(["ask", "always", "never"], id: \.self) { choice in
@@ -100,10 +114,20 @@ struct SettingsScreen: View {
                     }
                     Spacer(minLength: 0)
                 }
-                Text(t("settings.backup_card.help", ["folder": model.draft.cardBackups]))
+                Text(byImport ? t("settings.backup_layout.help", ["working": working])
+                              : t("settings.backup_card.help", ["folder": model.draft.cardBackups]))
                     .font(.system(size: 12)).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.leading, 178)
+                // A mirror of the working drive keeps the backup drive in step after a cull;
+                // it must start from the same top folders, and it deletes what it lacks.
+                if byImport {
+                    SignLine(symbol: "arrow.triangle.2.circlepath",
+                             text: t("settings.backup_layout.sync", [
+                                "working": working, "backup": backup, "folder": model.draft.cardBackups]),
+                             tone: Theme.amber)
+                        .padding(.leading, 178).padding(.top, 2)
+                }
             }
         }
         // When Muninn says "Safe to format": said where the two drives are chosen.
@@ -115,6 +139,10 @@ struct SettingsScreen: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.top, 2)
+    }
+
+    private static func gets(_ choice: String) -> String {
+        choice == "import" ? t("settings.backup_layout.import") : t("settings.backup_layout.card")
     }
 
     private static func wanted(_ choice: String) -> String {
