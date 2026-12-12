@@ -1081,6 +1081,22 @@ front with both eyes whole (Pierre, on the first previews: "here the face
 isnt fully facing us. we need to see the two eyes fully"; it had stopped at
 72 degrees); feet held on the drive's edge while the body dips.
 
+**The neck, on the second review.** Pierre: "During the turn toward the
+viewer, the head stays high and the throat pinches where it joins the chest.
+This makes the neck look longer and thinner than it does in profile." With
+photographs of a raven in profile, from the front and at three quarters, and
+Jakob Sigurðsson's drawing of Óðinn's ravens for simple silhouettes, he asked
+to let the head settle toward the shoulders as it turns, fill the narrow spot
+at the throat and smooth the nape into the back, judged at the welcome's real
+size before resizing the head or moving the eyes. So: the head settles a
+little (down and back) as it turns; a neck part runs from the sides of the
+skull into the chest and the back, as wide as the head, the way a raven's
+throat feathers do; standing in profile the same part rounds the two corners
+where the throat met the chest and the nape met the back; and the beak
+shortens a little later than the skull turns, so at three quarters it still
+shows while the far eye comes into view. At the real size the head and the
+eyes read right, so they kept their size and place.
+
 **Light on the battery.** One function of the time gives every value, on the
 Mac's monotonic clock, starting at 0 each time the welcome is shown. It is
 redrawn at most 60 times a second while the raven moves, not at all during

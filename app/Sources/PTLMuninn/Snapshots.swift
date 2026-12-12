@@ -47,6 +47,17 @@ enum Snapshots {
         // The welcome: the whole film once, ten seconds, from the rune in the card back to
         // it. Beside it, the moment the raven looks at you (3.5 seconds in), still.
         if wanted("welcome") {
+            // MUNINN_FILM_AT="2.9,3.5": only the welcome's picture at these seconds, alone and
+            // larger (MUNINN_FILM_CLOSE pixels a point, 4 if not given), as welcome-at-2.90.png.
+            if let at = ProcessInfo.processInfo.environment["MUNINN_FILM_AT"] {
+                let times = at.split(separator: ",").compactMap { Double($0) }
+                let scale = ProcessInfo.processInfo.environment["MUNINN_FILM_CLOSE"].flatMap(Double.init) ?? 4
+                for time in times {
+                    closeUp(time, scale: scale, to: out.appendingPathComponent(String(format: "welcome-at-%.2f.png", time)))
+                }
+                print("welcome-at-*.png")
+                return
+            }
             let welcome = model(.welcome)
             let frames = Int(WelcomeFilm.length) * welcomeFps
             gif(out.appendingPathComponent("welcome.gif"), frames, fps: welcomeFps) { i in
@@ -141,17 +152,22 @@ enum Snapshots {
     private static func closeUp(into folder: URL, _ frames: Int, scale: Double) {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         for i in 0..<frames {
-            let renderer = ImageRenderer(content: WelcomeScene(time: WelcomeFilm.length * Double(i) / Double(frames))
-                .frame(width: 420, height: 128)
-                .padding(EdgeInsets(top: 56, leading: 12, bottom: 8, trailing: 12))
-                .background(Theme.background))
-            renderer.scale = scale
-            guard let image = renderer.cgImage,
-                  let data = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])
-            else { continue }
-            try? data.write(to: folder.appendingPathComponent(String(format: "%04d.png", i)))
+            closeUp(WelcomeFilm.length * Double(i) / Double(frames), scale: scale,
+                    to: folder.appendingPathComponent(String(format: "%04d.png", i)))
         }
         print("welcome-close/")
+    }
+
+    private static func closeUp(_ time: Double, scale: Double, to url: URL) {
+        let renderer = ImageRenderer(content: WelcomeScene(time: time)
+            .frame(width: 420, height: 128)
+            .padding(EdgeInsets(top: 56, leading: 12, bottom: 8, trailing: 12))
+            .background(Theme.background))
+        renderer.scale = scale
+        guard let image = renderer.cgImage,
+              let data = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])
+        else { return }
+        try? data.write(to: url)
     }
 
     private static let ffmpeg = ["/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg"]

@@ -485,9 +485,14 @@ the logo, still; the last picture and the first are the same picture.
   back; the far one is drawn behind with a thin gap of the background, so it
   never melts into the head. The head turns toward you as a ball until the
   face is to the front (the beak shortens and darkens into a wedge seen from
-  the front, the far eye comes round, and both eyes are whole), one darker
-  feather marks the folded wing, and the feet stay on the drive's edge while
-  the body dips.
+  the front, a little later than the skull turns so it still shows while the
+  far eye comes round, and both eyes end whole), and settles a little into
+  the shoulders as it turns. A neck part (`neckPlain`, `neckProfile`,
+  `neckFront`) keeps the head on the body: standing, the throat runs smoothly
+  into the chest and the nape into the back; turned, it fills out from the
+  sides of the skull to the chest and the back, so the neck never thins to a
+  stalk. One darker feather marks the folded wing, and the feet stay on the
+  drive's edge while the body dips.
 - `WelcomeStage` places the card and the drive where the welcome always had
   them, the rune's middle, and the raven's place on the drive: its feet on
   the drive's top edge, either side of its middle.
@@ -576,7 +581,10 @@ the app quits, as Sparkle always does.
   writes only the welcome's; `MUNINN_FILM_FPS=60` draws it at another pace,
   `MUNINN_FILM_FRAMES=<folder>` keeps every picture, and
   `MUNINN_FILM_CLOSE=4` adds the welcome's picture alone, 4 pixels a point, in
-  `welcome-close/`, for a closer look. `docs/screens/` holds the last set. Look at them
+  `welcome-close/`, for a closer look. `MUNINN_FILM_AT=2.9,3.24,3.33` writes only
+  that picture at those seconds (`welcome-at-2.90.png`, at the size of
+  `MUNINN_FILM_CLOSE`, 4 if not given), in a moment, for stills of one pose.
+  `docs/screens/` holds the last set. Look at them
   after any change to a screen, and in each language once it is translated:
   this is how to see that a longer sentence still fits.
 - `PTLMuninn --selftest --card F --pull-card [eject|settings]` waits on the

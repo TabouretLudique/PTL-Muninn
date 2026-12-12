@@ -504,6 +504,46 @@ enum RavenRig {
     private static let eye = (x: -30.0, y: -8.0, depth: 38.0)
     /// The beak's width at its base, either side of the middle.
     private static let beakWidth = 23.0
+    /// How far the head settles into the shoulders, down and back, once turned to you.
+    private static let settle = CGVector(dx: 6, dy: 14)
+
+    /// The neck, so the head stays on the body: the throat from under the head into the
+    /// chest, then the nape from the back up to the back of the head. In order: the
+    /// throat's top, its two controls, the chest; the back, two controls, the nape's top.
+    /// The first two and the last two go with the head, the rest stay with the body.
+    ///
+    /// `neckPlain` is the head's own throat and nape, as the outline has them.
+    /// `neckProfile`, once the raven stands: the same, with the throat running smoothly
+    /// into the chest and the nape into the back, where they met at a corner.
+    /// `neckFront`, the head turned to you: the throat from the side of the skull, full,
+    /// into the chest; the nape from the other side down into the back.
+    private static let neckPlain: [CGPoint] = [
+        sideHead[6], sideHead[7], sideHead[8], sideHead[9],         // chin, throat
+        sideHead[12], sideHead[13], sideHead[14], sideHead[15],     // nape
+    ]
+    // Where the neck meets the body, on the body's outline, and which way that runs there:
+    // the chest down toward the belly, the back toward the tail.
+    private static let chestHigh = CGPoint(x: -88.5, y: -10.5), chestHighDown = CGVector(dx: 0.2, dy: 0.98)
+    private static let chestLow = CGPoint(x: -80.6, y: 12.3), chestLowDown = CGVector(dx: 0.43, dy: 0.9)
+    private static let back = CGPoint(x: 1.4, y: -73.3), backOn = CGVector(dx: 0.96, dy: 0.27)
+    private static let neckProfile: [CGPoint] = [
+        sideHead[6], sideHead[7],
+        CGPoint(x: chestHigh.x - 15 * chestHighDown.dx, y: chestHigh.y - 15 * chestHighDown.dy), chestHigh,
+        back, CGPoint(x: back.x - 18 * backOn.dx, y: back.y - 18 * backOn.dy),
+        sideHead[14], sideHead[15],
+    ]
+    private static let neckFront: [CGPoint] = {
+        func onSkull(_ degrees: Double) -> CGPoint {
+            CGPoint(x: skull.x + Double(skullRadius) * cos(degrees * .pi / 180),
+                    y: skull.y + Double(skullRadius) * sin(degrees * .pi / 180))
+        }
+        // Each side leaves the skull along it, and meets the body along it.
+        let throat = onSkull(160), nape = onSkull(-20)
+        return [throat, CGPoint(x: throat.x + 11.9, y: throat.y + 32.9),
+                CGPoint(x: chestLow.x - 35 * chestLowDown.dx, y: chestLow.y - 35 * chestLowDown.dy), chestLow,
+                back, CGPoint(x: back.x - 18 * backOn.dx, y: back.y - 18 * backOn.dy),
+                CGPoint(x: nape.x + 6.8, y: nape.y + 18.8), nape]
+    }()
     /// The gap of the background around the parts in front of the far wing.
     private static let gapWidth: CGFloat = 16
 
@@ -624,6 +664,7 @@ enum RavenRig {
         // Filled one by one: the parts do not all wind the same way.
         var front = [place.path(tail), place.path(bodyOutline), place.path(Outline(head.prefix(topHead.count)))]
         if let skull = side.skull { front.append(place.circle(skull.center, skull.radius)) }
+        if let neck = side.neck { front.append(place.path(neck)) }
 
         // The far wing, behind. Seen from the side, a thin gap of the background parts it
         // from the body and the head in front, so a wing crossing behind the head never
@@ -674,26 +715,41 @@ enum RavenRig {
         var eyes: [(center: CGPoint, width: Double)]
         var skull: (center: CGPoint, radius: CGFloat)?
         var beak: (pieces: [Outline], shade: Double)?
+        var neck: Outline?
     }
 
     /// The head seen from the side, turned `look` of the way toward you (all the way: the
     /// face to the front) and tilted: the beak shortens toward you, the near eye moves
     /// across the face and the far eye comes round from behind the beak, both whole once
-    /// the face is to the front. The neck stays with the body.
+    /// the face is to the front. It settles a little into the shoulders as it turns; the
+    /// neck's base stays with the body, and the neck part fills between them.
     private static func sideView(_ pose: RavenPose) -> SideView {
         let yaw = pose.look * .pi / 2
         let cy = cos(yaw), sy = sin(yaw)
         let ct = cos(pose.tilt), st = sin(pose.tilt)
         let c = skull, r = Double(skullRadius)
+        // The head settles into the shoulders as it turns.
+        let down = CGVector(dx: settle.dx * pose.look, dy: settle.dy * pose.look)
         // 1 on the head, 0 down the neck.
         func headness(_ y: Double) -> Double { 1 - RavenPose.ease((y - c.y - 0.2 * r) / (0.9 * r)) }
+        // The beak shortens a little later than the skull turns, as it would coming
+        // toward you, so it still shows well while the far eye comes into view.
+        let beakCos = pow(cy, 0.6)
         func turned(_ p: CGPoint, depth: Double = 0, whole: Bool = false) -> CGPoint {
             var x = p.x - c.x
             let y = p.y - c.y
             let k = whole ? 1 : headness(p.y)
-            x += (x * cy + depth * sy - x) * k
+            let ahead = RavenPose.ease((-x - 0.8 * r) / (0.8 * r))
+            x += (x * (cy + (beakCos - cy) * ahead) + depth * sy - x) * k
             let ck = whole ? ct : cos(pose.tilt * k), sk = whole ? st : sin(pose.tilt * k)
-            return CGPoint(x: c.x + x * ck - y * sk, y: c.y + x * sk + y * ck)
+            return CGPoint(x: c.x + x * ck - y * sk + down.dx * k, y: c.y + x * sk + y * ck + down.dy * k)
+        }
+        // A point of the skull seen from the front, on the skull as large as it is now:
+        // tilted with the head, settled with it.
+        let grown = RavenPose.ease(pose.look / 0.4)
+        func facing(_ p: CGPoint) -> CGPoint {
+            let x = (p.x - c.x) * grown, y = (p.y - c.y) * grown
+            return CGPoint(x: c.x + x * ct - y * st + down.dx, y: c.y + x * st + y * ct + down.dy)
         }
 
         var view = SideView(head: sideHead.map { turned($0) }, eyes: [])
@@ -701,11 +757,34 @@ enum RavenRig {
             let spot = CGPoint(x: c.x + eye.x - 3 * pose.gaze, y: c.y + eye.y)
             // How much of the eye faces you: whole in profile (the near one) and whole for
             // both with the face to the front.
-            let facing = -eye.x * sy + depth * cy
-            view.eyes.append((turned(spot, depth: depth, whole: true), min(max(facing / -eye.x, 0), 1)))
+            let toward = -eye.x * sy + depth * cy
+            view.eyes.append((turned(spot, depth: depth, whole: true), min(max(toward / -eye.x, 0), 1)))
+        }
+        // Once the raven stands (its wings folding, the side view all there), the neck runs
+        // smoothly into the body; then, as the head turns, it fills out to the front's.
+        let standing = RavenPose.ease((pose.fold - 0.3) / 0.7)
+        if standing > 0.001 || pose.look > 0.001 {
+            // The throat's top reaches the skull as fast as the skull grows. The nape's top
+            // stays on the outline of the head until the growing skull reaches further out
+            // than it, so the back of the head never shows a step. The ends on the body
+            // follow a little later.
+            let side = (0..<8).map { mix(neckPlain[$0], neckProfile[$0], standing) }
+            let middle = CGPoint(x: c.x + down.dx, y: c.y + down.dy)
+            func out(_ p: CGPoint) -> Double { hypot(p.x - middle.x, p.y - middle.y) }
+            let napeOut = RavenPose.ease((out(facing(neckFront[7])) - out(turned(side[7]))) / 8 + 0.5)
+            let onBody = RavenPose.ease(pose.look / 0.6)
+            let neck = (0..<8).map { i -> CGPoint in
+                switch i {
+                case 0, 1: return mix(turned(side[i]), facing(neckFront[i]), grown)
+                case 6, 7: return mix(turned(side[i]), facing(neckFront[i]), napeOut)
+                default: return mix(side[i], neckFront[i], onBody)
+                }
+            }
+            view.neck = Array(neck[0...3]) + straight(neck[3], neck[4]) + Array(neck[5...7])
+                + straight(neck[7], neck[0])
         }
         if pose.look > 0.001 {
-            view.skull = (c, skullRadius * CGFloat(RavenPose.ease(pose.look / 0.4)))
+            view.skull = (CGPoint(x: c.x + down.dx, y: c.y + down.dy), skullRadius * CGFloat(grown))
             // The beak along its middle (the same curves as the head's), and its base, as
             // wide as the beak, seen more as the head turns.
             let tip = sideHead[0], gape = sideHead[3], brow = sideHead[18]
