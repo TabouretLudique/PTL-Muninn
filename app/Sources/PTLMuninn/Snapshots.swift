@@ -703,6 +703,12 @@ enum Snapshots {
                 $0.daysOpen = true
                 $0.plan = older
             }),
+            // A day opened: its files by name, those not there and those already in.
+            ("12-older-photos-day-files", model(.question) {
+                $0.daysOpen = true
+                $0.dayFiles = ["2026-02-08 DSC-RX1RM3"]
+                $0.plan = older
+            }),
             ("13-already-culled", model(.question) {
                 $0.plan = plan("""
                     [{"type": "already_culled", "picks": 5}]
@@ -711,27 +717,51 @@ enum Snapshots {
         ] + rest() + home()
     }
 
-    private static let older = plan("""
-                    [{"type": "old_photos", "count": 405, "from": "2025-11-27", "to": "2026-10-25",
-                      "known_on_drive": 8885, "days": [
-                       {"day": "2025-11-27", "camera": "DSC-RX1RM3", "on_card": 7, "already": 2, "older": 5},
-                       {"day": "2026-01-11", "camera": "DSC-RX1RM3", "on_card": 3, "already": 1, "older": 2},
-                       {"day": "2026-01-24", "camera": "DSC-RX1RM3", "on_card": 8, "already": 1, "older": 7},
-                       {"day": "2026-02-08", "camera": "DSC-RX1RM3", "on_card": 51, "already": 18, "older": 33},
-                       {"day": "2026-03-29", "camera": "DSC-RX1RM3", "on_card": 8, "already": 1, "older": 7},
-                       {"day": "2026-04-12", "camera": "DSC-RX1RM3", "on_card": 9, "already": 3, "older": 6},
-                       {"day": "2026-04-13", "camera": "DSC-RX1RM3", "on_card": 1, "already": 0, "older": 1},
-                       {"day": "2026-05-02", "camera": "DSC-RX1RM3", "on_card": 17, "already": 7, "older": 10},
-                       {"day": "2026-07-04", "camera": "DSC-RX1RM3", "on_card": 1, "already": 0, "older": 1},
-                       {"day": "2026-07-18", "camera": "DSC-RX1RM3", "on_card": 26, "already": 9, "older": 17},
-                       {"day": "2026-07-19", "camera": "DSC-RX1RM3", "on_card": 49, "already": 25, "older": 24},
-                       {"day": "2026-08-23", "camera": "ILCE-7M5", "on_card": 8, "already": 7, "older": 1},
-                       {"day": "2026-09-06", "camera": "ILCE-7M5", "on_card": 28, "already": 0, "older": 28},
-                       {"day": "2026-09-20", "camera": "ILCE-7M5", "on_card": 48, "already": 6, "older": 42},
-                       {"day": "2026-10-03", "camera": "ILCE-7M5", "on_card": 45, "already": 13, "older": 32},
-                       {"day": "2026-10-17", "camera": "ILCE-7M5", "on_card": 46, "already": 12, "older": 34},
-                       {"day": "2026-10-25", "camera": "ILCE-7M5", "on_card": 195, "already": 27, "older": 155}]}]
-                    """)
+    /// The days of the older photos, with the files of each as a camera names them:
+    /// day, camera, on the card, already on the working drive, older.
+    private static let olderDays: [(String, String, Int, Int, Int)] = [
+        ("2025-11-27", "DSC-RX1RM3", 7, 2, 5),
+        ("2026-01-11", "DSC-RX1RM3", 3, 1, 2),
+        ("2026-01-24", "DSC-RX1RM3", 8, 1, 7),
+        ("2026-02-08", "DSC-RX1RM3", 51, 18, 33),
+        ("2026-03-29", "DSC-RX1RM3", 8, 1, 7),
+        ("2026-04-12", "DSC-RX1RM3", 9, 3, 6),
+        ("2026-04-13", "DSC-RX1RM3", 1, 0, 1),
+        ("2026-05-02", "DSC-RX1RM3", 17, 7, 10),
+        ("2026-07-04", "DSC-RX1RM3", 1, 0, 1),
+        ("2026-07-18", "DSC-RX1RM3", 26, 9, 17),
+        ("2026-07-19", "DSC-RX1RM3", 49, 25, 24),
+        ("2026-08-23", "ILCE-7M5", 8, 7, 1),
+        ("2026-09-06", "ILCE-7M5", 28, 0, 28),
+        ("2026-09-20", "ILCE-7M5", 48, 6, 42),
+        ("2026-10-03", "ILCE-7M5", 45, 13, 32),
+        ("2026-10-17", "ILCE-7M5", 46, 12, 34),
+        ("2026-10-25", "ILCE-7M5", 195, 27, 155)]
+
+    private static let older: JSONValue = {
+        var number = ["DSC-RX1RM3": 1204, "ILCE-7M5": 3310]
+        let days = olderDays.map { day, camera, onCard, already, older -> String in
+            let prefix = camera == "ILCE-7M5" ? "A7V0" : "DSC0"
+            var start = number[camera] ?? 1
+            // The kept ones spread over the day, the others are the older ones.
+            let kept = Set((0..<already).map { $0 * onCard / max(already, 1) })
+            var olderFiles: [String] = [], keptFiles: [String] = []
+            for i in 0..<onCard {
+                let name = "\"DCIM/100MSDCF/\(prefix)\(String(format: "%04d", start % 10000)).ARW\""
+                start += 1
+                if kept.contains(i) { keptFiles.append(name) } else { olderFiles.append(name) }
+            }
+            number[camera] = start
+            return "{\"day\": \"\(day)\", \"camera\": \"\(camera)\", \"on_card\": \(onCard), "
+                + "\"already\": \(already), \"older\": \(older), "
+                + "\"older_files\": [\(olderFiles.prefix(older).joined(separator: ", "))], "
+                + "\"already_files\": [\(keptFiles.joined(separator: ", "))]}"
+        }
+        return plan("""
+            [{"type": "old_photos", "count": 405, "from": "2025-11-27", "to": "2026-10-25",
+              "known_on_drive": 8885, "days": [\(days.joined(separator: ", "))]}]
+            """)
+    }()
 
     /// A card whose photos and videos were all imported or decided against.
     private static let nothingNew = plan("[]", summary: """

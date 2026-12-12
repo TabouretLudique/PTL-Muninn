@@ -1002,9 +1002,10 @@ struct OlderQuestion: View {
                                  tone: Theme.green)
                         SignLine(symbol: "exclamationmark.triangle",
                                  text: t("before.not_checked", ["drive": drive]), tone: Theme.amber)
+                        SignLine(symbol: "chevron.right.circle", text: t("before.files.hint"),
+                                 tone: Theme.muted)
                         // As tall as its days, or as the window allows: then it scrolls.
-                        DayTable(rows: need["days"].array, drive: drive,
-                                 height: CGFloat(need["days"].array.count) * 25.5)
+                        DayTable(rows: need["days"].array, drive: drive, open: $model.dayFiles)
                     }
                     .layoutPriority(1)
                 } else {
@@ -1084,12 +1085,13 @@ struct OlderQuestion: View {
 }
 
 /// The days of the photos in question: how many are on the card, how many of those are
-/// on the working drive, how many are not.
+/// on the working drive, how many are not. A click on a day shows those files by name,
+/// as the card calls them; every day starts closed.
 struct DayTable: View {
     var rows: [JSONValue]
     var drive: String
-    /// How much of the list shows before it scrolls.
-    var height: CGFloat = 148
+    /// The days that show their files ("day camera").
+    @Binding var open: Set<String>
 
     var body: some View {
         VStack(spacing: 0) {
@@ -1097,21 +1099,66 @@ struct DayTable: View {
                  t("before.col.there", ["drive": drive]), t("before.col.not_there"), head: true)
                 .padding(.horizontal, 12).padding(.vertical, 7)
             Rectangle().fill(Theme.border).frame(height: 1)
-            ScrollView {
-                VStack(spacing: 0) {
-                    ForEach(Array(rows.enumerated()), id: \.offset) { i, row in
-                        line(Words.day(row["day"].string), row["camera"].string,
-                             number(row["on_card"].int), number(row["already"].int),
-                             number(row["older"].int), head: false)
-                            .padding(.horizontal, 12).padding(.vertical, 5)
-                            .background(i % 2 == 1 ? Theme.panelRaised.opacity(0.35) : Color.clear)
-                    }
-                }
+            // The whole list when it fits, else as much as the window allows, scrolling.
+            ViewThatFits(in: .vertical) {
+                days
+                ScrollView { days }
             }
-            .frame(maxHeight: height)
         }
         .background(Theme.panel, in: RoundedRectangle(cornerRadius: 10))
         .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.border, lineWidth: 1))
+    }
+
+    private var days: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(rows.enumerated()), id: \.offset) { i, row in
+                let key = row["day"].string + " " + row["camera"].string
+                let shown = open.contains(key)
+                VStack(alignment: .leading, spacing: 0) {
+                    Button {
+                        if shown { open.remove(key) } else { open.insert(key) }
+                    } label: {
+                        line(Words.day(row["day"].string), row["camera"].string,
+                             number(row["on_card"].int), number(row["already"].int),
+                             number(row["older"].int), head: false, shown: shown)
+                            .padding(.horizontal, 12).padding(.vertical, 5)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint(t("before.files.hint"))
+                    if shown { files(row) }
+                }
+                .background(i % 2 == 1 ? Theme.panelRaised.opacity(0.35) : Color.clear)
+            }
+        }
+    }
+
+    /// The files of one day: the older ones, then those already on the working drive.
+    private func files(_ row: JSONValue) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            names(row["older_files"].array, label: t("before.col.not_there"),
+                  symbol: "exclamationmark.triangle", tone: Theme.amber)
+            if !row["already_files"].array.isEmpty {
+                names(row["already_files"].array, label: t("before.col.there", ["drive": drive]),
+                      symbol: "checkmark.circle", tone: Theme.green)
+            }
+        }
+        .padding(.leading, 12 + 14).padding(.trailing, 12).padding(.top, 2).padding(.bottom, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func names(_ files: [JSONValue], label: String, symbol: String, tone: Color) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Image(systemName: symbol).font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(tone).frame(width: 14).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(label).font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.muted)
+                Text(files.map { ($0.string as NSString).lastPathComponent }.joined(separator: "   "))
+                    .font(.system(size: 12, design: .monospaced)).foregroundStyle(Theme.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+            }
+        }
     }
 
     private func number(_ n: Int) -> String { n.formatted(.number.locale(L10n.shared.locale)) }
@@ -1127,8 +1174,13 @@ struct DayTable: View {
     }
 
     private func line(_ day: String, _ camera: String, _ card: String, _ there: String,
-                      _ notThere: String, head: Bool) -> some View {
+                      _ notThere: String, head: Bool, shown: Bool = false) -> some View {
         HStack(alignment: .bottom, spacing: 8) {
+            // Opens the day's file names; the heading keeps the room for it.
+            Image(systemName: shown ? "chevron.down" : "chevron.right")
+                .font(.system(size: 9, weight: .bold)).foregroundStyle(Theme.muted)
+                .frame(width: 10).opacity(head ? 0 : 1).accessibilityHidden(true)
+                .padding(.bottom, 2)
             Text(day).frame(width: dayWidth, alignment: .leading)
             Text(camera).frame(maxWidth: .infinity, alignment: .leading)
                 .lineLimit(1).truncationMode(.tail)

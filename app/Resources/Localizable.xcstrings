@@ -360,6 +360,54 @@
         }
       }
     },
+    "before.files.hint": {
+      "extractionState": "manual",
+      "comment": "The question about older photos, the list of days: a line above the table. Each day opens to list its files by name.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click a day to see the names of its files."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cliquez sur un jour pour voir le nom de ses fichiers."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haz clic en un día para ver los nombres de sus archivos."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klick auf einen Tag, um die Namen seiner Dateien zu sehen."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日付をクリックすると、その日のファイル名が表示されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点击某一天，即可查看当天的文件名。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clique em um dia para ver os nomes dos arquivos dele."
+          }
+        }
+      }
+    },
     "before.not_checked": {
       "extractionState": "manual",
       "comment": "CRITICAL. ",

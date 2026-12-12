@@ -4,6 +4,10 @@ What changed in PTL Muninn, newest first.
 
 ## Since 0.1.0
 
+- **The older photos can be seen by name.** On the question about older
+  photos, "Show the ... by day and camera" now lets you click a day: it opens
+  to list that day's files as the card names them, those not on the working
+  drive and those already there. Every day starts closed.
 - **The backup drive can get each import, in the same folders.** Settings,
   Drives, "What it gets": the card as it is (as before, and still the
   default), or each import, in the same folders and under the same names as

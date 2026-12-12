@@ -289,7 +289,7 @@ as the `places` of version 2, is ignored.
 | --- | --- | --- |
 | `where` | `choice`, `project` | `options.into` (see Importing into a project) |
 | `already_culled` | `picks` | `options.already_culled` |
-| `old_photos` | `count`, `from`, `to`, `days[{day, camera, on_card, already, older}]`, `known_on_drive` | `options.include_old` |
+| `old_photos` | `count`, `from`, `to`, `days[{day, camera, on_card, already, older, older_files, already_files}]`, `known_on_drive` | `options.include_old` |
 | `unfinished_run` | `session`, `kind`, `left` | `resume` or `abandon` first. `unfinished` says which drive that run writes to (`to`) |
 | `learn_drive` | `folders`, `names` | `learn`, or `options.skip_learning` |
 | `space` | `needed`, `free` | free some room |
@@ -302,7 +302,8 @@ imported or decided on. Only a file of the card itself moves that mark: an
 export or another card's photos on the working drive never make a photo older.
 `days` gives, for each shooting day that holds older photos, how many files of
 that day are on the card, how many are already on the working drive and how
-many are the older ones. `known_on_drive` is how many photos and clips the
+many are the older ones; `older_files` and `already_files` name those files by
+their place on the card, in the order they were taken. `known_on_drive` is how many photos and clips the
 ledger knows on the working drive, which is what the card was compared with.
 
 `summary` for a clean import: `label`, `photos_new`, `videos_new`,

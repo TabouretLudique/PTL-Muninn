@@ -491,19 +491,24 @@ def _old_days(items: list[PlanItem]) -> list[dict]:
 
     One line per day and camera: how many are on the card, how many are already on the
     working drive, how many are the older ones in question. It lets the person see at a
-    glance that these are the photos left behind on days already brought in.
+    glance that these are the photos left behind on days already brought in. Each line
+    also names those files, by their place on the card, in the order they were taken:
+    ``older_files`` and ``already_files``.
     """
     table: dict[tuple[str, str], dict] = {}
-    for i in items:
+    for i in sorted(items, key=lambda i: (i.capture, i.rel)):
         if i.kind not in (KIND_PHOTO, KIND_VIDEO) or not i.capture:
             continue
         row = table.setdefault((i.capture[:10], i.camera), {
-            "day": i.capture[:10], "camera": i.camera, "on_card": 0, "already": 0, "older": 0})
+            "day": i.capture[:10], "camera": i.camera, "on_card": 0, "already": 0, "older": 0,
+            "older_files": [], "already_files": []})
         row["on_card"] += 1
         if i.status == "imported":
             row["already"] += 1
+            row["already_files"].append(i.rel)
         elif i.status == "old":
             row["older"] += 1
+            row["older_files"].append(i.rel)
     return [table[k] for k in sorted(table) if table[k]["older"]]
 
 

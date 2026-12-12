@@ -126,7 +126,8 @@ def test_an_older_photo_never_seen_is_asked_about_never_skipped_in_silence(world
     assert plan.needs == [{
         "type": "old_photos", "count": 1, "from": "2026-12-01", "to": "2026-12-01",
         "days": [{"day": "2026-12-01", "camera": "ILCE-7M5", "on_card": 1, "already": 0,
-                  "older": 1}],
+                  "older": 1, "older_files": ["DCIM/100MSDCF/A7V00003.ARW"],
+                  "already_files": []}],
         "known_on_drive": 1}]
     with pytest.raises(NeedsAnswer):
         world.engine.run(plan)
@@ -189,7 +190,9 @@ def test_the_question_about_older_photos_shows_each_day(world):
     assert plan.needs == [{
         "type": "old_photos", "count": 2, "from": "2026-12-01", "to": "2026-12-01",
         "days": [{"day": "2026-12-01", "camera": "ILCE-7M5", "on_card": 3, "already": 1,
-                  "older": 2}],
+                  "older": 2,
+                  "older_files": ["DCIM/100MSDCF/A7V00001.ARW", "DCIM/100MSDCF/A7V00002.ARW"],
+                  "already_files": ["DCIM/100MSDCF/A7V00003.ARW"]}],
         "known_on_drive": 1}]
     assert [(i.rel.rsplit("/", 1)[-1], i.status) for i in plan.items] == [
         ("A7V00001.ARW", "old"), ("A7V00002.ARW", "old"), ("A7V00003.ARW", "imported"),

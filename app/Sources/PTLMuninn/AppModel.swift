@@ -206,6 +206,8 @@ final class AppModel: ObservableObject {
     @Published var doneProject: JSONValue = .null
     /// On the question about older photos: the list of days is open.
     @Published var daysOpen = false
+    /// The days of that list that show their files by name ("day camera"), none at first.
+    @Published var dayFiles: Set<String> = []
     /// The parts of the settings that are folded away ("names", "folders", "takes").
     /// Behind the gear they start folded; in a first setup the names and the folders
     /// are the screen, and stay open.
@@ -916,6 +918,7 @@ final class AppModel: ObservableObject {
         self.mode = mode
         options = [:]
         daysOpen = false
+        dayFiles = []
         advance(mode)
     }
 
