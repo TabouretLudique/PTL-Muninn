@@ -283,6 +283,14 @@ struct ProjectScreen: View {
         let photos = model.plan["summary"]["by_kind"]["photo"]["new"].int
         let straight = model.settings["import"]["project_photos"].string == "photo_folder"
         let photoCount = forImport && photos > 0 ? t("count.photos", ["n": photos]) : ""
+        // Its own folders, each once, with the folders inside a folder under it:
+        // "Project Files/Edit" and "Project Files/Music" make one Project Files.
+        let inside = shown["subfolders"].strings.map { String($0.dropFirst(name.count + 1)) }
+        let inbox = model.settings["folders"]["inbox"].string
+        // The photos go to the first of its folders, the photo folder, or to a Photos
+        // Inbox of its own, which the box adds.
+        let photosGo = straight ? (inside.first ?? "") : inbox
+        let lines = folderTree(inside + (!straight && !photoCount.isEmpty ? [inbox] : []))
         Page(title: t(forImport ? "project.title.import" : "project.title"),
              subtitle: t(forImport ? "project.subtitle.import" : "project.subtitle",
                          ["drive": model.driveName]),
@@ -339,22 +347,17 @@ struct ProjectScreen: View {
                             }
                         }
                     }
-                    // The folder as it will be on the drive: its name, and what is in it.
-                    // Closer lines when the settings add many folders, so that it stays whole.
-                    VStack(alignment: .leading, spacing: shown["subfolders"].array.count > 6 ? 5 : 9) {
+                    // The folder as it will be on the drive: its name, and what is in it,
+                    // as a tree. Closer lines when there are many, so that it stays whole.
+                    VStack(alignment: .leading, spacing: lines.count > 6 ? 5 : 9) {
                         Caption(symbol: "externaldrive", text: t("project.caption", ["drive": model.driveName]))
                         // The folders it lies in, then the folder, then its own folders.
                         ForEach(Array(above.enumerated()), id: \.offset) { i, part in
                             folder(part, level: i, strong: i == above.count - 1)
                         }
-                        // The first of its folders is the photo folder.
-                        ForEach(Array(shown["subfolders"].strings.enumerated()), id: \.offset) { i, path in
-                            folder(String(path.dropFirst(name.count + 1)), level: max(above.count, 1),
-                                   count: straight && i == 0 ? photoCount : "")
-                        }
-                        if !straight && !photoCount.isEmpty {
-                            folder(model.settings["folders"]["inbox"].string, level: max(above.count, 1),
-                                   count: photoCount)
+                        ForEach(lines, id: \.path) { line in
+                            folder(line.name, level: max(above.count, 1) + line.depth,
+                                   count: line.path == photosGo ? photoCount : "")
                         }
                     }
                     .padding(.horizontal, 14).padding(.vertical, 12)
@@ -400,7 +403,7 @@ struct ProjectScreen: View {
             Image(systemName: "folder").font(.system(size: strong ? 16 : 14))
                 .foregroundStyle(strong ? Theme.amber : Theme.teal).frame(width: 22)
                 .accessibilityHidden(true)
-            Text(name.replacingOccurrences(of: "/", with: " / "))
+            Text(name)
                 .font(.system(size: strong ? 15 : 13.5, weight: strong ? .bold : .medium,
                               design: .monospaced))
                 .foregroundStyle(strong ? Theme.text : Theme.muted)
@@ -417,6 +420,47 @@ struct ProjectScreen: View {
         }
         .padding(.leading, Double(level) * 26)
     }
+}
+
+/// One line of a folder tree: a folder's own name, how deep it lies, and its whole path.
+struct FolderLine: Equatable {
+    var name: String
+    var depth: Int
+    var path: String
+}
+
+/// Folder paths as a tree, the way Finder shows them: each folder once, the folders
+/// inside it just under it and further in, at any depth, in the order they first come.
+/// ["Exports", "Project Files/Edit", "Project Files/Music"] gives Exports, Project
+/// Files, then Edit and Music one step in.
+func folderTree(_ paths: [String]) -> [FolderLine] {
+    final class Node {
+        let name: String, path: String
+        var inside: [Node] = []
+        init(_ name: String, _ path: String) { self.name = name; self.path = path }
+    }
+    let top = Node("", "")
+    for path in paths {
+        var node = top
+        for part in path.split(separator: "/").map(String.init) {
+            if let known = node.inside.first(where: { $0.name == part }) {
+                node = known
+            } else {
+                let made = Node(part, node.path.isEmpty ? part : node.path + "/" + part)
+                node.inside.append(made)
+                node = made
+            }
+        }
+    }
+    var lines: [FolderLine] = []
+    func add(_ node: Node, _ depth: Int) {
+        for one in node.inside {
+            lines.append(FolderLine(name: one.name, depth: depth, path: one.path))
+            add(one, depth + 1)
+        }
+    }
+    add(top, 0)
+    return lines
 }
 
 /// "Clear the rest", asked once more before anything moves: what leaves To Cull, where

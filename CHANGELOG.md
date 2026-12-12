@@ -4,6 +4,10 @@ What changed in PTL Muninn, newest first.
 
 ## Since 0.1.0
 
+- **A new project folder is shown as a tree.** The box under "Which project
+  is this folder for?" shows each folder once, with the folders inside it one
+  step in: one Project Files with Edit, Music and the rest under it, instead
+  of "Project Files / Edit", "Project Files / Music" on lines of their own.
 - **Muninn updates itself.** The app you download looks for a newer version
   once a day and asks before installing it. "Check for Updates…" is in the
   PTL Muninn menu, and Settings, More has the switch "Check for updates

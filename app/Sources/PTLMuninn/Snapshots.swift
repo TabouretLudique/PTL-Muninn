@@ -1156,6 +1156,19 @@ enum Snapshots {
                                                    "Project Files/Music", "Project Files/SFX VFX",
                                                    "Project Files/VO"])
             }),
+            // Inside the folder of its year, with folders inside folders: each is shown
+            // once, the ones inside it one step in.
+            ("42-new-project-folders-in-folders", model(.project) {
+                $0.projectForImport = true
+                $0.projectWord = "Lisbon"
+                $0.projectMonth = "2026-12"
+                $0.projectDay = 11
+                $0.projectShown = project("2026/261211_Lisbon", day: 11,
+                                          inside: ["RAW_261211_Lisbon", "VIDEO", "EXPORTS",
+                                                   "PROJECT FILES/EDIT", "PROJECT FILES/MUSIC",
+                                                   "PROJECT FILES/SFX", "PROJECT FILES/VFX",
+                                                   "PROJECT FILES/VO"])
+            }),
             // Words of their own: a box each, the last client offered again, the site
             // left empty and so left out of the name.
             ("43-new-project-own-words", model(.project) {
