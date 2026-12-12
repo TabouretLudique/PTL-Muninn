@@ -295,7 +295,8 @@ built from the engine's codes and counts.
 | `Projects.swift` | importing into a project: "Where should this card go?" (`WhereQuestion`), the list of project folders with a search and Finder (`PickScreen`), the home rows with "Mark as done" and Undo (`ProjectRow`, `DoneToast`) |
 | `DiskImagePicture.swift` | the picture behind the window of the disk image people download (`PTLMuninn --dmg-background`) |
 | `SettingsScreen.swift` | the two drives, what the backup drive gets (the card as it is, or each import in the same folders, with the FreeFileSync line) and when it is copied, the words between braces, the file names (per kind, a switch "Rename on import" and, while it is on, the box to type how with the engine's example under it), the tree of the working drive (the words between braces inside its box, folders typed in place, the engine's example under each pattern, the choice of camera folders, the Videos Inbox, the project folder with its two folders, the folders added to every new one, the words of your own, "In a project, photos go to" (`ProjectPhotos`) and the choice of having project folders at all), what a clean import takes (with "Ask where to import") (what makes a photo a rated or marked one, older photos and videos, the XML files of clips, under a line that says a field backup takes the whole card), the language |
-| `Raven.swift` | the raven, the card and the drive drawn from the icon's outlines: the flight on the welcome screen, the progress bar of a copy, and the turn round the card or the drive while it is read |
+| `Raven.swift` | the raven, the card and the drive drawn from the icon's outlines: the short flight on the starting screen, the progress bar of a copy, and the turn round the card or the drive while it is read |
+| `WelcomeRaven.swift` | the welcome's film (`WelcomeRavenFlight`): the raven of the logo leaves the card, lands on the drive, looks at you and blinks, flies back and is the rune again. The pose of each moment (`RavenPose`), the raven in parts cut from the logo's outline (`RavenRig`), and where the card, the drive and the arc are (`WelcomeStage`) |
 | `L10n.swift` | reads the sentences, picks the plural form, keeps the chosen language |
 | `Theme.swift` | the PTL dark palette, the button styles, how dates and sizes are written |
 | `MuninnApp.swift` | the app itself and its menu ("Check for Updates…"); quitting closes the engine's stdin, which ends it cleanly |
@@ -459,6 +460,49 @@ Reduce Motion on, it does not beat its wings and does not loop. While a card
 or the working drive is read it flies round a big drawing of it
 (`RavenOrbit`); with Reduce Motion on it stays in one place.
 
+**The welcome's raven** (`WelcomeRaven.swift`, decision 50). A ten second
+film in the welcome's picture, the same 420 by 128 points as before: the rune
+glows in the card, opens its wings and flies the dotted arc, lighting it,
+lands on the drive's top edge and turns to the side, folds its wings while
+the drive warms to amber and its light goes green, turns its head to you,
+tilts it and blinks, looks back at the card, crouches and flies back, and is
+the rune in the card again at 5.9 seconds. From 6.7 seconds the picture is
+the logo, still; the last picture and the first are the same picture.
+
+- `RavenPose(t)` gives every value of one moment from the time alone: where
+  the raven is on the arc, its heading, the wing beat (the tips a moment
+  late), how far it has turned from seen from above to seen from the side
+  (`profile`), the wings folded, the tail spread, the legs, the dip on
+  landing, the head turned, tilted, the eyes shut. From 6.7 seconds it is the
+  pose of time 0 exactly.
+- `RavenRig` cuts the logo's outline (`Raven.outline`) into head, body,
+  tail and two wings along its own landmarks, so that drawn together they are
+  the rune line for line. Each part has a side view with the same number of
+  curves (the raven standing, facing the card: long heavy beak, flat crown,
+  thick neck, the tail long), and turns into it point by point round the
+  joint it hangs from. The wings stay the logo's own: swept with
+  `Raven.moved` in flight, raised as the raven turns, then folded along the
+  back; the far one is drawn behind with a thin gap of the background, so it
+  never melts into the head. The head turns 72 degrees toward you as a ball
+  (the beak shortens and darkens, the far eye comes round), one darker
+  feather marks the folded wing, and the feet stay on the drive's edge while
+  the body dips.
+- `WelcomeStage` places the card and the drive where the welcome always had
+  them, the rune's middle, and the raven's place on the drive: its feet on
+  the drive's top edge, either side of its middle.
+- `WelcomeRavenFlight` draws the moment of a monotonic clock (`FilmClock`,
+  on `CACurrentMediaTime`) that starts at 0 each time the welcome is shown.
+  `TimelineView` redraws it at most 60 times a second while the raven moves,
+  and is paused from 6.7 to 10 seconds: one wait, then the film again. It
+  stops while the app is in the background, while the window is hidden or
+  in the Dock, and when the welcome goes; it then goes on from where it was.
+  With Reduce Motion on it is one still picture: the raven in flight over
+  the arc, no glow, no timer. The picture cannot be clicked and VoiceOver
+  does not read it. A change of language draws the window again, and the
+  film starts over.
+- `still` (the pictures) draws one moment: 0.14 (the raven in flight) for
+  `01-welcome.png`, 0.35 (looking at you) for `welcome-glance.png`.
+
 `app/build.sh` puts the window, the engine, the profiles and the sentences
 into `app/build/PTL Muninn.app`. The app uses the Mac's Python (3.11 or newer)
 and ExifTool from Homebrew. `--card <folder>` makes it read a folder laid out
@@ -526,7 +570,12 @@ the app quits, as Sparkle always does.
 
 - `PTLMuninn --snapshot <folder> [--language fr]` draws every screen with
   made-up answers into PNG files, and `--film <folder>` writes the four
-  animations as GIF files. `docs/screens/` holds the last set. Look at them
+  animations as GIF files (the welcome's whole film, ten seconds, and
+  `welcome-glance.png`, the moment it looks at you). `MUNINN_FILM_ONLY=welcome`
+  writes only the welcome's; `MUNINN_FILM_FPS=60` draws it at another pace,
+  `MUNINN_FILM_FRAMES=<folder>` keeps every picture, and
+  `MUNINN_FILM_CLOSE=4` adds the welcome's picture alone, 4 pixels a point, in
+  `welcome-close/`, for a closer look. `docs/screens/` holds the last set. Look at them
   after any change to a screen, and in each language once it is translated:
   this is how to see that a longer sentence still fits.
 - `PTLMuninn --selftest --card F --pull-card [eject|settings]` waits on the

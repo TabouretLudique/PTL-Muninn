@@ -4,6 +4,12 @@ What changed in PTL Muninn, newest first.
 
 ## Since 0.1.0
 
+- **The welcome's raven comes to life.** On the welcome screen, the raven of
+  the logo leaves the card, flies to the drive and lands on it, turns its
+  head to you and blinks, then flies back into the card and is the logo
+  again. It moves only while the window is in front, and with Reduce Motion
+  on it is one still picture. The words and buttons of the welcome do not
+  change.
 - **The older photos can be seen by name.** On the question about older
   photos, "Show the ... by day and camera" now lets you click a day: it opens
   to list that day's files as the card names them, those not on the working

@@ -28,7 +28,7 @@ struct WelcomeScreen: View {
             }
             .padding(.top, 14).padding(.horizontal, 24)
 
-            RavenFlight(phase: still)
+            WelcomeRavenFlight(phase: still)
                 .frame(width: 420, height: 128)
                 .padding(.top, 30)
                 .accessibilityHidden(true)

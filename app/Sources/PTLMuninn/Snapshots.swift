@@ -18,7 +18,9 @@ enum Snapshots {
         let only = (ProcessInfo.processInfo.environment["MUNINN_SNAPSHOT_ONLY"] ?? "")
             .split(separator: ",").map(String.init)
         for (name, model) in samples() where only.isEmpty || only.contains(where: { name.hasPrefix($0) }) {
-            guard let rep = draw(RootView(model: model, still: 0.4, fixed: RootView.usual)),
+            // The welcome shows its raven in flight; every other screen its moment at 0.4.
+            let still = model.screen == .welcome ? 0.14 : 0.4
+            guard let rep = draw(RootView(model: model, still: still, fixed: RootView.usual)),
                   let data = rep.representation(using: .png, properties: [:]) else { continue }
             try? data.write(to: out.appendingPathComponent(name + ".png"))
             print(name)
@@ -26,7 +28,7 @@ enum Snapshots {
             // the settings are longer than the second step of a first setup.
             let tall = CGSize(width: RootView.usual.width, height: model.firstSetup ? 1560 : 2140)
             guard model.screen == .settings,
-                  let whole = draw(RootView(model: model, still: 0.4, fixed: tall), size: tall),
+                  let whole = draw(RootView(model: model, still: still, fixed: tall), size: tall),
                   let all = whole.representation(using: .png, properties: [:]) else { continue }
             try? all.write(to: out.appendingPathComponent(name + "-whole.png"))
         }
@@ -37,12 +39,31 @@ enum Snapshots {
     static func film(into folder: String) {
         let out = prepare(folder)
         func wings(_ i: Int) -> Double { 0.5 - 0.5 * cos(Double(i) / Double(fps) * 2 * .pi * 2.2) }
+        // MUNINN_FILM_ONLY="welcome": only the films whose names start so.
+        let only = (ProcessInfo.processInfo.environment["MUNINN_FILM_ONLY"] ?? "")
+            .split(separator: ",").map(String.init)
+        func wanted(_ name: String) -> Bool { only.isEmpty || only.contains { name.hasPrefix($0) } }
 
-        // The welcome: one flight of the raven from the card into the drive (3.8 seconds).
-        let welcome = model(.welcome)
-        gif(out.appendingPathComponent("welcome.gif"), 76) { i in
-            RootView(model: welcome, still: Double(i) / 76, fixed: RootView.usual)
+        // The welcome: the whole film once, ten seconds, from the rune in the card back to
+        // it. Beside it, the moment the raven looks at you (3.5 seconds in), still.
+        if wanted("welcome") {
+            let welcome = model(.welcome)
+            let frames = Int(WelcomeFilm.length) * welcomeFps
+            gif(out.appendingPathComponent("welcome.gif"), frames, fps: welcomeFps) { i in
+                RootView(model: welcome, still: Double(i) / Double(frames), fixed: RootView.usual)
+            }
+            if let rep = draw(RootView(model: welcome, still: 0.35, fixed: RootView.usual)),
+               let data = rep.representation(using: .png, properties: [:]) {
+                try? data.write(to: out.appendingPathComponent("welcome-glance.png"))
+                print("welcome-glance.png")
+            }
+            // MUNINN_FILM_CLOSE=<scale>: the welcome's picture alone, `scale` pixels a point,
+            // each frame a PNG in welcome-close/, for a closer look at the raven.
+            if let scale = ProcessInfo.processInfo.environment["MUNINN_FILM_CLOSE"].flatMap(Double.init) {
+                closeUp(into: out.appendingPathComponent("welcome-close"), frames, scale: scale)
+            }
         }
+        guard wanted("reading") || wanted("copying") else { return }
 
         // The card being read: two turns of the raven round it (3.4 seconds each).
         let reading = model(.reading) { $0.readTotal = 1216 }
@@ -111,8 +132,27 @@ enum Snapshots {
         return rep
     }
 
-    /// The films run at the speed of the window.
+    /// The films run at the speed of the window, 50 ms a picture. MUNINN_FILM_FPS draws
+    /// the welcome at another pace, for a closer look.
     private static let fps = 20
+    private static let welcomeFps = Int(ProcessInfo.processInfo.environment["MUNINN_FILM_FPS"] ?? "") ?? fps
+
+    /// The welcome's picture alone, larger, with room above it for the arc.
+    private static func closeUp(into folder: URL, _ frames: Int, scale: Double) {
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for i in 0..<frames {
+            let renderer = ImageRenderer(content: WelcomeScene(time: WelcomeFilm.length * Double(i) / Double(frames))
+                .frame(width: 420, height: 128)
+                .padding(EdgeInsets(top: 56, leading: 12, bottom: 8, trailing: 12))
+                .background(Theme.background))
+            renderer.scale = scale
+            guard let image = renderer.cgImage,
+                  let data = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])
+            else { continue }
+            try? data.write(to: folder.appendingPathComponent(String(format: "%04d.png", i)))
+        }
+        print("welcome-close/")
+    }
 
     private static let ffmpeg = ["/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg"]
         .first { FileManager.default.isExecutableFile(atPath: $0) }
@@ -120,7 +160,8 @@ enum Snapshots {
     /// Draws `frames` pictures and puts them together. With ffmpeg the colours are chosen once
     /// for the whole film, so flat areas keep their colour from one frame to the next;
     /// without it, ImageIO writes the GIF.
-    private static func gif(_ url: URL, _ frames: Int, _ frame: (Int) -> RootView) {
+    private static func gif(_ url: URL, _ frames: Int, fps pace: Int? = nil, _ frame: (Int) -> RootView) {
+        let fps = pace ?? Self.fps
         guard let ffmpeg else { return plainGif(url, frames, frame) }
         let dir = FileManager.default.temporaryDirectory
             .appendingPathComponent("muninn-film-" + UUID().uuidString)
@@ -130,6 +171,13 @@ enum Snapshots {
             guard let rep = draw(frame(i), wait: 0.05),
                   let data = rep.representation(using: .png, properties: [:]) else { continue }
             try? data.write(to: dir.appendingPathComponent(String(format: "%04d.png", i)))
+        }
+        // MUNINN_FILM_FRAMES=<folder>: the pictures of each film are kept there too.
+        if let keep = ProcessInfo.processInfo.environment["MUNINN_FILM_FRAMES"] {
+            let to = URL(fileURLWithPath: keep).appendingPathComponent(url.deletingPathExtension().lastPathComponent)
+            try? FileManager.default.createDirectory(at: to.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? FileManager.default.removeItem(at: to)
+            try? FileManager.default.copyItem(at: dir, to: to)
         }
         let task = Process()
         task.executableURL = URL(fileURLWithPath: ffmpeg)

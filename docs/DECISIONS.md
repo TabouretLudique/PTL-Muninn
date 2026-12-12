@@ -1045,3 +1045,48 @@ file already there is taken, a different one kept; a photo moved into the
 Lightroom folder is not followed there; an import into a project's photo
 folder; a field backup; the room; the default and a wrong value) and in
 `test_protocol.py::test_the_backup_drive_can_get_the_import_in_its_folders`.
+
+## 50. The welcome's raven: one film, drawn from the logo, part by part (2026-12-12)
+
+Pierre handed over a brief, a motion reference in Swift and two preview films
+for Muninn's raven, and approved the direction: "Start with the Welcome
+animation as our first implementation. Build it natively in SwiftUI,
+preserving our existing raven artwork and branding." Only the picture of the
+welcome changes; its words, layout and buttons stay as they were, and the
+starting screen keeps its short flight.
+
+**What it is.** A ten second film (`WelcomeRaven.swift`): the rune in the
+card opens its wings, flies the dotted arc, lands on the drive and turns to
+the side, looks at you and blinks, looks back at the card, flies back and
+is the rune again, then rests three seconds. Its timing is the reference's
+(the leave, the landing, the fold, the head turn and the return at the same
+seconds), so what Pierre approved is what plays.
+
+**Why parts of the logo, not pictures.** The raven is the logo's own outline
+cut along its landmarks (head, body, tail, two wings). Drawn together at rest
+they are the rune line for line, so the first and the last pictures are the
+logo exactly. Each part has a side view with the same number of curves and
+turns into it round its joint, so the raven never swaps one silhouette for
+another, never fades, and no part comes loose. The prototype's pixel
+coordinates, renderer and films are not used: every place is measured on the
+card and the drive the welcome already draws.
+
+**Better than the reference, where it showed.** A heavier beak, a flat crown
+and a thick neck, so the raven reads as a raven from the side; the wings
+raised back from the shoulders, so the near one stays clear of the beak and
+the eye; a thin gap of the background behind the head and body, so the far
+wing never melts into them while it crosses; the head turning as a ball,
+72 degrees, the beak shortening and the far eye coming round; feet held on
+the drive's edge while the body dips.
+
+**Light on the battery.** One function of the time gives every value, on the
+Mac's monotonic clock, starting at 0 each time the welcome is shown. It is
+redrawn at most 60 times a second while the raven moves, not at all during
+the three seconds of rest (one wait, then again), and it stops while the app
+is in the background, the window hidden or the welcome gone. With Reduce
+Motion on it is one still picture. No sound, no network, nothing random,
+nothing remembered.
+
+**Not yet.** The other screens keep their raven (`RavenBar`, `RavenOrbit`,
+`RavenFlight` on the starting screen) until Pierre has seen this one; then the
+same parts can serve them. No build is notarized while this work is reviewed.

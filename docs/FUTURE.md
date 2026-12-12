@@ -172,3 +172,20 @@ The mockup said "No mapping step": the folders come from the settings, or two
 inboxes for a folder laid out another way. A step to point the photos and the
 clips at other folders of the project was set aside: one more screen, and the
 settings already say where things go.
+
+## The raven on the other screens (2026-12-12)
+
+Decision 50 gives the welcome its film. The brief also has the raven read the
+card, carry the copies, wait at the end and fly off when the card is ejected,
+with Huginn as a second raven. These wait until Pierre has reviewed the
+welcome: then `RavenRig` and `RavenPose` can draw them, in place of
+`RavenBar`, `RavenOrbit` and the starting screen's `RavenFlight`. Two choices
+were thought through for the welcome and set aside for now:
+
+- **Moving while the app is in the background.** The film stops when Muninn
+  is not the app in front, even if its window can be seen, as the brief asks
+  for the battery. A window left open beside another app then shows the
+  raven still, wherever it was.
+- **Separate pictures for each pose.** Drawing the side view as its own
+  artwork and crossfading would look finer in a still, but the brief forbids
+  swapping or fading the bird, and the logo's own parts keep the rune exact.
