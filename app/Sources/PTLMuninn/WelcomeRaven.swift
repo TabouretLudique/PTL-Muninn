@@ -503,7 +503,7 @@ enum RavenRig {
     static let eyeRadius: CGFloat = 11
     private static let eye = (x: -30.0, y: -8.0, depth: 38.0)
     /// The beak's width at its base, either side of the middle.
-    private static let beakWidth = 18.0
+    private static let beakWidth = 23.0
     /// The gap of the background around the parts in front of the far wing.
     private static let gapWidth: CGFloat = 16
 
@@ -676,11 +676,12 @@ enum RavenRig {
         var beak: (pieces: [Outline], shade: Double)?
     }
 
-    /// The head seen from the side, turned `look` of the way toward you (72 degrees at
-    /// most) and tilted: the beak shortens toward you, the near eye moves across the face
-    /// and the far eye comes round from behind the beak. The neck stays with the body.
+    /// The head seen from the side, turned `look` of the way toward you (all the way: the
+    /// face to the front) and tilted: the beak shortens toward you, the near eye moves
+    /// across the face and the far eye comes round from behind the beak, both whole once
+    /// the face is to the front. The neck stays with the body.
     private static func sideView(_ pose: RavenPose) -> SideView {
-        let yaw = pose.look * 72 * .pi / 180
+        let yaw = pose.look * .pi / 2
         let cy = cos(yaw), sy = sin(yaw)
         let ct = cos(pose.tilt), st = sin(pose.tilt)
         let c = skull, r = Double(skullRadius)
@@ -698,8 +699,10 @@ enum RavenRig {
         var view = SideView(head: sideHead.map { turned($0) }, eyes: [])
         for depth in [eye.depth, -eye.depth] {
             let spot = CGPoint(x: c.x + eye.x - 3 * pose.gaze, y: c.y + eye.y)
+            // How much of the eye faces you: whole in profile (the near one) and whole for
+            // both with the face to the front.
             let facing = -eye.x * sy + depth * cy
-            view.eyes.append((turned(spot, depth: depth, whole: true), min(max(facing / eye.depth, 0), 1)))
+            view.eyes.append((turned(spot, depth: depth, whole: true), min(max(facing / -eye.x, 0), 1)))
         }
         if pose.look > 0.001 {
             view.skull = (c, skullRadius * CGFloat(RavenPose.ease(pose.look / 0.4)))

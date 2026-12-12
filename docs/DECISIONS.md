@@ -1076,8 +1076,10 @@ and a thick neck, so the raven reads as a raven from the side; the wings
 raised back from the shoulders, so the near one stays clear of the beak and
 the eye; a thin gap of the background behind the head and body, so the far
 wing never melts into them while it crosses; the head turning as a ball,
-72 degrees, the beak shortening and the far eye coming round; feet held on
-the drive's edge while the body dips.
+the beak shortening and the far eye coming round, until the face is to the
+front with both eyes whole (Pierre, on the first previews: "here the face
+isnt fully facing us. we need to see the two eyes fully"; it had stopped at
+72 degrees); feet held on the drive's edge while the body dips.
 
 **Light on the battery.** One function of the time gives every value, on the
 Mac's monotonic clock, starting at 0 each time the welcome is shown. It is

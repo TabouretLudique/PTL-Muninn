@@ -483,8 +483,9 @@ the logo, still; the last picture and the first are the same picture.
   joint it hangs from. The wings stay the logo's own: swept with
   `Raven.moved` in flight, raised as the raven turns, then folded along the
   back; the far one is drawn behind with a thin gap of the background, so it
-  never melts into the head. The head turns 72 degrees toward you as a ball
-  (the beak shortens and darkens, the far eye comes round), one darker
+  never melts into the head. The head turns toward you as a ball until the
+  face is to the front (the beak shortens and darkens into a wedge seen from
+  the front, the far eye comes round, and both eyes are whole), one darker
   feather marks the folded wing, and the feet stay on the drive's edge while
   the body dips.
 - `WelcomeStage` places the card and the drive where the welcome always had
