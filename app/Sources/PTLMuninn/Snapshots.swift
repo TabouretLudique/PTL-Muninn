@@ -9,6 +9,11 @@ import SwiftUI
 enum Snapshots {
     static func render(into folder: String) {
         let out = prepare(folder)
+        // The pictures show an app that can update itself, as the one people download.
+        Updates.shared.available = true
+        Updates.shared.automatic = true
+        Updates.shared.canCheck = true
+        Updates.shared.version = "0.1.0"
         // MUNINN_SNAPSHOT_ONLY="05-settings-own,43-": only the pictures whose names start so.
         let only = (ProcessInfo.processInfo.environment["MUNINN_SNAPSHOT_ONLY"] ?? "")
             .split(separator: ",").map(String.init)
@@ -325,6 +330,21 @@ enum Snapshots {
     private static func samples() -> [(String, AppModel)] {
         [
             ("00-starting", model(.starting)),
+            // Opened from the disk image: the question before anything else (decision 48).
+            ("00-move-from-disk-image", model(.move) {
+                $0.moveDisk = "/Volumes/PTL Muninn"
+                $0.moveFolder = "PTL Muninn"
+            }),
+            // Opened from Downloads, with an older version in Applications.
+            ("00-move-from-downloads", model(.move) {
+                $0.moveFolder = "Downloads"
+                $0.moveReplaces = true
+            }),
+            ("00-move-failed", model(.move) {
+                $0.moveDisk = "/Volumes/PTL Muninn"
+                $0.moveFolder = "PTL Muninn"
+                $0.moveProblem = t("move.failed.open")
+            }),
             ("01-welcome", model(.welcome)),
             // The welcome seen again from the gear: it can be left the way it was reached.
             ("01-welcome-again", model(.welcome) { $0.tour = true }),

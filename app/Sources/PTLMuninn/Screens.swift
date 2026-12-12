@@ -24,6 +24,12 @@ struct RootView: View {
                 WelcomeScreen(model: model, still: still)
             } else if model.screen == .starting {
                 StartingScreen(still: still)
+            } else if model.screen == .move {
+                // Before the engine starts: no drives and no gear to show yet.
+                MoveScreen(model: model)
+                    .padding(.horizontal, 30)
+                    .padding(.vertical, 12)
+                Credit().padding(.bottom, 5)
             } else {
                 Header(model: model)
                 content
@@ -49,7 +55,7 @@ struct RootView: View {
 
     @ViewBuilder private var content: some View {
         switch model.screen {
-        case .starting, .welcome: EmptyView()
+        case .starting, .move, .welcome: EmptyView()
         case .settings: SettingsScreen(model: model)
         case .noCard: HomeScreen(model: model)
         case .clear: ClearScreen(model: model)

@@ -4,9 +4,10 @@ PTL Muninn: software included in the app
 PTL Muninn is free software under the GNU General Public License v3.0. Its
 source code is at https://github.com/commandantp/PTL-Muninn.
 
-The downloadable PTL Muninn carries two programs made by others, so that
-nothing has to be installed. Neither is modified: some parts of Python that the
-engine never uses are only left out.
+The downloadable PTL Muninn carries three programs made by others, so that
+nothing has to be installed. None is modified: some parts of Python that the
+engine never uses, and the two services of Sparkle that only apps in the
+sandbox need, are only left out.
 
 1. Python
 ---------
@@ -52,3 +53,20 @@ ExifTool's own README, with this notice, is inside the app, at:
     PTL Muninn.app/Contents/Resources/exiftool/README
 
 ExifTool runs with the Perl that comes with macOS.
+
+3. Sparkle
+----------
+
+Sparkle 2 (https://sparkle-project.org), the updater of PTL Muninn: it finds a
+newer version, checks its signature, and installs it when you agree.
+
+    Copyright (c) 2006-2013 Andy Matuschak, and the other authors listed in
+    its license.
+
+Sparkle is under the MIT License, and includes code under the licenses listed
+after it (bsdiff, sais-lite, ed25519 and others). Its full license text is
+inside the app, at:
+
+    PTL Muninn.app/Contents/Resources/Sparkle-LICENSE.txt
+
+and at https://github.com/sparkle-project/Sparkle/blob/2.x/LICENSE.

@@ -2,7 +2,8 @@
 
 How the PTL Muninn that anyone can download is made: one app that carries its own
 Python and ExifTool, signed with Pierre's Developer ID, notarized by Apple, in a
-disk image to drag to Applications, attached to a GitHub release.
+disk image to drag to Applications, attached to a GitHub release with the feed
+the apps already installed read to update themselves (decision 47).
 
 ## Once per Mac: the certificate and the notary password
 
@@ -26,10 +27,39 @@ Both are Pierre's to make: they belong to his Apple developer account.
    ```
    It asks for the app-specific password and keeps it in the keychain.
 
+## The update key
+
+Every update is signed with an EdDSA key, so that an app already installed only
+takes an update that Pierre made. It was made once, on 2026-12-11, on Pierre's
+Mac, with Sparkle's tool (`app/build.sh` downloads Sparkle into
+`app/build/cache/sparkle`):
+
+```bash
+app/build/cache/sparkle/bin/generate_keys
+```
+
+The private half stays in the login keychain of that Mac. The public half is
+written in `app/packaging/update.env`, and from there into every copy of the
+app: it can never change for the apps already out.
+
+**Keep a copy of the private half**, outside this Mac, in a password manager.
+Without it no update can reach the apps already installed; people would have
+to download the next version by hand. To make the copy, into a file to put in
+the password manager and then delete:
+
+```bash
+app/build/cache/sparkle/bin/generate_keys -x muninn-update-key.txt
+```
+
+On another Mac, bring it back with `generate_keys -f muninn-update-key.txt`.
+`generate_keys -p` prints the public half, to check it against `update.env`.
+
 ## Each version
 
 1. Raise `__version__` in `engine/muninn/__init__.py` (the app takes its
-   version from there), commit, and push.
+   version from there), name the "Since ..." section of `CHANGELOG.md` after
+   it (`## 0.2.0 (2027-01-15)`: those are the words of the update window),
+   commit, and push.
 2. Build, sign and notarize:
    ```bash
    app/package.sh
@@ -53,9 +83,21 @@ Both are Pierre's to make: they belong to his Apple developer account.
    app/publish.sh            # a draft, seen only on GitHub until published there
    app/publish.sh --public   # public at once
    ```
-   It refuses a disk image that is not notarized, a commit that is not on
-   GitHub, a version that already has a release, and a public release of a
-   private repository. It asks before it sends anything.
+   It signs the disk image with the update key (macOS may ask whether
+   `sign_update` may use the key in the keychain: choose Always Allow), checks
+   the signature, and writes `appcast.xml`, which goes into the release next
+   to the disk image. It refuses a disk image that is not notarized, an app
+   whose update key or feed is not the one of `update.env`, a commit that is
+   not on GitHub, a version that already has a release or no section in
+   `CHANGELOG.md`, and a public release of a private repository. It asks
+   before it sends anything.
+
+   Once the release is public, the apps already installed find it within a
+   day, or at once with "Check for Updates…". A draft is never offered.
+
+Sparkle compares the build number (`CFBundleVersion`), which is the number of
+commits on main when the app was built. Never rewrite the history of main: the
+number would go down, and the apps out would not take that update.
 
 ## The link for the website
 
@@ -64,7 +106,10 @@ link always gives the newest public version:
 
     https://github.com/commandantp/PTL-Muninn/releases/latest/download/PTL-Muninn.dmg
 
-The repository must be public for people to download from it.
+The repository must be public for people to download from it, and for the
+apps to find their updates: the feed is at
+
+    https://github.com/commandantp/PTL-Muninn/releases/latest/download/appcast.xml
 
 ## Trial builds
 
@@ -76,6 +121,20 @@ The repository must be public for people to download from it.
   thing before the Developer ID certificate exists.
 - `MUNINN_SKIP_NOTARIZE=1` signs with the Developer ID and sends nothing to
   Apple.
+- `MUNINN_FEED_URL=... MUNINN_UPDATE_KEY=...` builds an app that reads
+  another feed and trusts another key: for a trial update, with a key made
+  for the trial (never the one of the releases). On 2026-12-11 a trial app
+  read a feed served on this Mac (`python3 -m http.server`), and
+  `PTLMuninn --update-trial check` then `--update-trial install` found,
+  checked and installed a newer copy of itself; the same disk image signed
+  with another key was refused. Give a trial copy a bundle identifier of its
+  own: Sparkle keeps what it learns in the defaults of that identifier.
+- `MUNINN_UPDATE_FEED=<url>`, when the app is opened, makes it read that feed
+  instead of its own; the updates it offers must still be signed with the
+  app's key.
+- `MUNINN_MOVE_TO=<folder>` makes that folder stand for Applications, and
+  `MUNINN_MOVE_ANSWER=move` or `leave` answers "Move Muninn to your
+  Applications folder?" at once (decision 48).
 - `MUNINN_TEST_INTEL=1` also runs the Intel half of the engine through Rosetta.
   macOS then warns that "PTL Muninn" includes a component that will not open in
   macOS 28: that warning is about the trial, not the app. On an Apple Silicon
@@ -89,11 +148,13 @@ PTL Muninn.app/Contents/
 ├── MacOS/muninn-cards                 opens Muninn when a memory card goes in (off until turned on)
 ├── MacOS/muninn-engine                Python 3.14, Apple Silicon and Intel
 ├── Frameworks/python-lib-dynload/     the compiled modules of Python
+├── Frameworks/Sparkle.framework/      the updater (without its sandbox services)
 ├── Resources/python/lib/python3.14/   the standard library (lib-dynload points to Frameworks)
 ├── Resources/engine/muninn/           the engine, compiled once at build time
 ├── Resources/exiftool/                ExifTool, run with the Perl of macOS
 ├── Resources/profiles/                the setups
-├── Resources/THIRD-PARTY-NOTICES.txt  the licenses of Python and ExifTool
+├── Resources/THIRD-PARTY-NOTICES.txt  the licenses of Python, ExifTool and Sparkle
+├── Resources/Sparkle-LICENSE.txt      Sparkle's license in full
 └── Library/LaunchAgents/              how macOS starts muninn-cards at login, once the switch is on
 ```
 

@@ -904,3 +904,74 @@ the settings. I think it's going to be great."
   Inbox`, whatever the setting says.
 - This is the one exception to decision 9, and the rule in `CLAUDE.md` says
   so. The main inbox, "Keep the rest" and Clear are unchanged.
+
+## 47. Muninn updates itself, with Sparkle (2026-12-11)
+
+Pierre approved it as proposed: "Yes, add both to the build this as you
+suggested." Until now a new version was a new download (FUTURE, 2026-12-09).
+
+- **Sparkle 2.10.1**, the usual updater of Mac apps outside the App Store,
+  pinned in `app/packaging/deps.env` and checked by its SHA-256 like Python and
+  ExifTool. Only its framework goes into the app (2.5 MB); its two XPC
+  services, which only an app in the sandbox needs, are left out, as Sparkle's
+  documentation allows.
+- **The feed is on GitHub**, not on Pierre's website: `appcast.xml` is sent by
+  `app/publish.sh` with each release, next to `PTL-Muninn.dmg`, and the app
+  reads `releases/latest/download/appcast.xml`. GitHub only serves the newest
+  *public* release there, so a draft is never offered, and nothing is offered
+  while the repository is private. Nothing to keep in step on the website.
+- **Every update is signed** with an EdDSA key. The public half is in
+  `app/packaging/update.env` and in every copy of the app; the private half is
+  in the login keychain of Pierre's Mac (made 2026-12-11 with Sparkle's
+  `generate_keys`), and he keeps a copy in his password manager. Sparkle
+  refuses an update that the key did not sign (tried: the same disk image
+  signed with another key is refused, and the app stays as it was), and
+  checks it before unpacking it (`SUVerifyUpdateBeforeExtraction`). The disk
+  image is also signed with the Developer ID and notarized, as before.
+- **It checks once a day by itself**, without asking first
+  (`SUEnableAutomaticChecks`), and asks before installing. The menu has "Check
+  for Updates…" and Settings, More has the switch "Check for updates
+  automatically" with "Check now". The switch is kept by Sparkle in the app's
+  own defaults, like "Open Muninn when a memory card goes in" is kept by macOS:
+  it belongs to this Mac, not to the engine's settings.
+- **Only the app people download looks for updates**: `app/package.sh` writes
+  the feed and the key into its Info.plist. An app built with `app/build.sh`
+  alone has neither, so it never contacts GitHub, and its menu has no "Check
+  for Updates…".
+- **Versions**: Sparkle compares `CFBundleVersion`, the number of commits on
+  main at the time of the build (`git rev-list --count HEAD`); people see
+  `__version__`. The history must therefore only grow: a rewritten history
+  would give a smaller number, and the apps out would not take that update.
+- **The words of the update window** are the section of `CHANGELOG.md` named
+  after the version; `app/publish.sh` stops if there is none.
+- The check sends GitHub what any download sends (the address of the Mac and
+  the request), and nothing about photos, drives or settings. The README says
+  so.
+
+## 48. Opened from the disk image, Muninn offers to move itself (2026-12-11)
+
+Approved with 47. The disk image still shows the app and an Applications
+folder to drag it onto; people who open the app from the disk image or from
+Downloads instead now get a first screen, "Move Muninn to your Applications
+folder?", before anything else.
+
+- "Move to Applications" copies the app into `/Applications` (an older PTL
+  Muninn there goes to the Trash first), opens the copy, and quits; once it
+  has quit, the disk image it came from is ejected. From a folder such as
+  Downloads, the copy left there goes to the Trash. Nothing is erased.
+- "Leave it here" is remembered for that place: the question is not asked
+  again for that copy.
+- It refuses, in amber, when a PTL Muninn in Applications is open, or when the
+  account may not add apps there; it then says to drag the app in Finder.
+- Written in the app (`Install.swift`), not with the LetsMove library: about
+  two hundred lines, in Muninn's own screen and seven languages, and one
+  dependency fewer. It finds the real place of an app that macOS runs from a
+  hidden copy (App Translocation), and the copy in Applications loses the mark
+  of a download, as when Finder copies it.
+- Only the app people download asks (`MuninnOffersMove`, written by
+  `app/package.sh`).
+- Tried on 2026-12-11 with a test disk image and a test folder in place of
+  Applications (`MUNINN_MOVE_TO`): moved, reopened from the new place with the
+  engine started, the disk image ejected; refused while the copy in
+  "Applications" was open; an older copy replaced; "Leave it here" not asked
+  again.

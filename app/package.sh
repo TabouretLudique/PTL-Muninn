@@ -19,6 +19,10 @@
 set -eu
 cd "$(dirname "$0")"
 . packaging/deps.env
+. packaging/update.env
+# A trial can give its own feed and key (the key of a trial, never the one of the releases).
+FEED_URL="${MUNINN_FEED_URL:-$UPDATE_FEED_URL}"
+UPDATE_KEY="${MUNINN_UPDATE_KEY:-$UPDATE_PUBLIC_KEY}"
 
 VERSION=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' ../engine/muninn/__init__.py)
 CACHE=build/cache
@@ -62,7 +66,9 @@ fi
 # ---- 1. The window, for Apple Silicon and Intel -------------------------------------
 say "Building the window"
 mkdir -p "$(dirname "$BASE")"
-MUNINN_UNIVERSAL=1 MUNINN_BUILD_NUMBER="$(git rev-list --count HEAD)" MUNINN_APP="$BASE" ./build.sh
+# The app people download looks for updates and offers to move itself into Applications.
+MUNINN_UNIVERSAL=1 MUNINN_BUILD_NUMBER="$(git rev-list --count HEAD)" MUNINN_APP="$BASE" \
+    MUNINN_FEED_URL="$FEED_URL" MUNINN_UPDATE_KEY="$UPDATE_KEY" MUNINN_OFFER_MOVE=1 ./build.sh
 
 # ---- 2. Python and ExifTool, downloaded once and checked ----------------------------
 fetch() {   # file address sha256
@@ -131,6 +137,7 @@ ditto "$STAGE/python" "$C/Resources/python"
 ln -s "../../../../Frameworks/python-lib-dynload" "$C/Resources/python/$LIB/lib-dynload"
 ditto "$STAGE/exiftool" "$C/Resources/exiftool"
 cp packaging/THIRD-PARTY-NOTICES.txt "$C/Resources/"
+cp build/cache/sparkle/LICENSE "$C/Resources/Sparkle-LICENSE.txt"
 
 # The engine as the app starts it (EngineLocation.environment in EngineClient.swift).
 engine() {
@@ -152,7 +159,8 @@ print("  engine", muninn.__version__, "on", platform.machine(), "with the ExifTo
 engine "$C/MacOS/muninn-engine" -c "$CHECK"
 # Every piece of code holds its Apple Silicon and its Intel version: an Apple Silicon Mac
 # never needs Rosetta, which macOS 28 no longer has.
-for f in "$C/MacOS/"* "$C/Frameworks/python-lib-dynload/"*.so; do
+for f in "$C/MacOS/"* "$C/Frameworks/python-lib-dynload/"*.so "$C/Frameworks/Sparkle.framework/Sparkle" \
+         "$C/Frameworks/Sparkle.framework/Autoupdate"; do
     archs=" $(lipo -archs "$f") "
     case "$archs" in *" arm64 "*) ;; *) archs="" ;; esac
     case "$archs" in *" x86_64 "*) ;; *) fail "$(basename "$f") is not made for both kinds of Mac:$(lipo -archs "$f")" ;; esac
@@ -182,6 +190,11 @@ sign() {
 sign "$C/Frameworks/python-lib-dynload/"*.so
 sign --identifier com.pierretlambert.muninn.engine "$C/MacOS/muninn-engine"
 sign --identifier com.pierretlambert.muninn.cards "$C/MacOS/muninn-cards"
+# Sparkle from the inside out, as its documentation says (its XPC services were left out).
+SPARKLE="$C/Frameworks/Sparkle.framework"
+sign "$SPARKLE/Versions/B/Autoupdate"
+sign "$SPARKLE/Versions/B/Updater.app"
+sign "$SPARKLE"
 sign "$APP"
 codesign --verify --deep --strict "$APP"
 echo "  signature checked"

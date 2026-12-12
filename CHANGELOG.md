@@ -4,6 +4,16 @@ What changed in PTL Muninn, newest first.
 
 ## Since 0.1.0
 
+- **Muninn updates itself.** The app you download looks for a newer version
+  once a day and asks before installing it. "Check for Updates…" is in the
+  PTL Muninn menu, and Settings, More has the switch "Check for updates
+  automatically" with "Check now". Every update is signed, and one that is not
+  is refused. Nothing about your photos or drives is sent.
+- **Opened from the disk image, Muninn offers to move itself into
+  Applications.** "Move to Applications" copies it there (an older version
+  goes to the Trash), opens it again from there, and ejects the disk image.
+  From Downloads, the copy left there goes to the Trash. "Leave it here" is
+  not asked again.
 - **In a project, photos can go straight into its photo folder.** A new menu
   in Settings, 2. Folder structure, under the folders of a project folder:
   "In a project, photos go to" a Photos Inbox inside the project (as before),

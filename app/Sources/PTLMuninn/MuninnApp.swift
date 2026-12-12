@@ -26,6 +26,9 @@ enum Main {
             MainActor.assumeIsolated { Snapshots.film(into: folder) }
             exit(0)
         }
+        if let mode = value("--update-trial") {
+            MainActor.assumeIsolated { UpdateTrial.run(mode) }
+        }
         if args.contains("--selftest") {
             Task { @MainActor in exit(await SelfTest.run(args)) }
             RunLoop.main.run()
@@ -53,7 +56,10 @@ struct MuninnApp: App {
         }
         .windowResizability(.contentSize)      // between the smallest size and any larger one
         .defaultSize(width: RootView.usual.width, height: RootView.usual.height)
-        .commands { CommandGroup(replacing: .newItem) {} }
+        .commands {
+            CommandGroup(replacing: .newItem) {}
+            CommandGroup(after: .appInfo) { CheckForUpdatesItem() }
+        }
     }
 }
 
@@ -67,6 +73,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             NSApp.applicationIconImage = icon
         }
         NSApp.activate(ignoringOtherApps: true)
+        // Updates are looked for once the app is where it stays (decision 47, 48).
+        if !Install.offers { MainActor.assumeIsolated { Updates.shared.start() } }
         if let path = ProcessInfo.processInfo.environment["MUNINN_WINDOW_SNAPSHOT"] {
             DispatchQueue.main.asyncAfter(deadline: .now() + 6) { Self.snapshot(to: path) }
         }

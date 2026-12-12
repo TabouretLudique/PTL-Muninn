@@ -198,6 +198,7 @@ struct SettingsScreen: View {
                 }
             }
             .padding(.bottom, 4)
+            UpdatesSwitch()
             HStack(spacing: 10) {
                 Text(t("language.label")).font(.system(size: 13)).foregroundStyle(Theme.muted)
                     .frame(width: 168, alignment: .leading)
@@ -211,6 +212,30 @@ struct SettingsScreen: View {
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
             }
+        }
+    }
+}
+
+/// "Check for updates automatically" (decision 47), applied at once: Sparkle keeps it in
+/// this app's defaults. Shown only in an app that can update itself.
+private struct UpdatesSwitch: View {
+    @ObservedObject private var updates = Updates.shared
+
+    var body: some View {
+        if updates.available {
+            VStack(alignment: .leading, spacing: 5) {
+                HStack(spacing: 14) {
+                    Switch(on: Binding(get: { updates.automatic }, set: { updates.setAutomatic($0) }),
+                           label: t("settings.updates"))
+                    LinkButton(title: t("settings.updates.check_now")) { updates.checkNow() }
+                        .disabled(!updates.canCheck)
+                }
+                Text(t("settings.updates.help", ["version": updates.version]))
+                    .font(.system(size: 12)).foregroundStyle(Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.leading, 40)
+            }
+            .padding(.bottom, 4)
         }
     }
 }

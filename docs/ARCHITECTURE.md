@@ -286,7 +286,9 @@ built from the engine's codes and counts.
 | `Raven.swift` | the raven, the card and the drive drawn from the icon's outlines: the flight on the welcome screen, the progress bar of a copy, and the turn round the card or the drive while it is read |
 | `L10n.swift` | reads the sentences, picks the plural form, keeps the chosen language |
 | `Theme.swift` | the PTL dark palette, the button styles, how dates and sizes are written |
-| `MuninnApp.swift` | the app itself; quitting closes the engine's stdin, which ends it cleanly |
+| `MuninnApp.swift` | the app itself and its menu ("Check for Updates…"); quitting closes the engine's stdin, which ends it cleanly |
+| `Updates.swift` | Sparkle's updater (`Updates`, started only in an app that has a feed and a key), the menu item, and the trials without a person (`--update-trial`) |
+| `Install.swift` | "Move Muninn to your Applications folder?" (`MoveScreen`) and the move itself (`Install`): the real place of the app, the copy, the Trash, the relaunch, the eject |
 | `../MuninnCards/main.swift` | the card watcher, a program of its own (`Contents/MacOS/muninn-cards`), below |
 | `SelfTest.swift`, `Snapshots.swift` | the two ways to check the window without a person (below) |
 
@@ -394,6 +396,9 @@ things, so the screens stay consistent:
 | A quick look (a file known by a sample of its content) | coup d’œil rapide | vistazo rápido | kurzer Blick | 簡易チェック | 快速识别 | olhada rápida |
 | Compared in full (with the card) | comparé en entier | comparado por completo | vollständig verglichen | 完全に照合 | 完整比对 | comparado por inteiro |
 | Clear inbox (Culling done): a move to To delete, never an erase | Écarter le reste (tri terminé) | Apartar el resto (selección hecha) | Rest beiseitelegen (aussortiert) | 残りを片付ける（選別完了） | 移走其余（选片完成） | Separar o resto (seleção feita) |
+| The Applications folder, as Finder names it | Applications | Aplicaciones | Programme | 「アプリケーション」 | “应用程序” | Aplicativos |
+| The Trash, as Finder names it | Corbeille | Papelera | Papierkorb | ゴミ箱 | 废纸篓 | Lixo |
+| Disk image | image disque | imagen de disco | Disk-Image | ディスクイメージ | 磁盘映像 | imagem de disco |
 
 French uses vous, Spanish (Spain) and German use tú and du, Portuguese uses
 você. French text gets a narrow no-break space before ? ! ; and a no-break
@@ -479,6 +484,29 @@ folder; `--dry-run` and `--app` are for trials, and a `MUNINN_DATA_DIR` it is
 given goes on to the window, so a trial never opens the window on a real
 ledger. `build.sh` and `package.sh` put it in the app and sign it
 (`com.pierretlambert.muninn.cards`).
+
+### Updates and the move to Applications
+
+The app people download carries Sparkle (`Contents/Frameworks/Sparkle.framework`)
+and, in its Info.plist, the feed and the public key it checks updates with
+(decisions 47 and 48). `app/package.sh` writes both from
+`app/packaging/update.env`, with `MuninnOffersMove`; `app/build.sh` alone
+writes none of them, so the app it builds neither looks for updates nor offers
+to move. `app/publish.sh` signs each disk image with the private key (Sparkle's
+`sign_update`) and sends `appcast.xml`, written by `app/packaging/appcast.py`
+from the version, the build number, the signature and the version's section of
+`CHANGELOG.md`, with the release.
+
+When it opens, the app first asks whether it should move itself
+(`Install.offers`: a downloaded app, outside `/Applications` and
+`~/Applications`, in a place not declined before). The question is a screen of
+its own, `.move`, shown before the engine starts. Moving copies the app beside
+its new place under a hidden name, gives the copy its final name once it is
+whole, then quits; a small shell started from the app waits for it to end,
+opens the copy, and ejects the disk image (`hdiutil detach`). Only once the
+app stays where it is does it start the updater, which then checks once a day
+in the background and asks before installing. The install itself happens when
+the app quits, as Sparkle always does.
 
 ### How the window is checked
 

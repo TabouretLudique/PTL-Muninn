@@ -141,12 +141,18 @@ Backup drive
 - It never writes into your Lightroom folder and never touches a photo catalog.
   The one exception is yours to choose: an import you send into a project can
   add its photos to that project's photo folder, new files only.
+- It never sends anything about your photos, cards, drives or settings. The
+  one thing it asks the internet, once a day in the app you download, is
+  whether a newer version is out (see Updates below); you can turn that off.
 
 ## Install
 
 A signed download is on its way: you will drag the app into Applications and it
-will work right away, with nothing else to install. Until then, you build the
-app yourself, which takes a few minutes.
+will work right away, with nothing else to install. If you open it straight
+from the disk image or from Downloads instead, Muninn offers to move itself
+into Applications, then opens again from there and ejects the disk image.
+Until the download is out, you build the app yourself, which takes a few
+minutes.
 
 **You need:**
 
@@ -177,6 +183,16 @@ app yourself, which takes a few minutes.
 
 The first time, macOS asks whether Muninn may read removable volumes. Allow it:
 that is how Muninn sees your cards.
+
+### Updates
+
+The app you download looks for a newer version once a day, on this
+repository's GitHub releases, and asks before installing it. You can check at
+once with **PTL Muninn, Check for Updates…**, or turn the daily check off in
+Settings, More. Every update is signed: Muninn refuses one that was not made
+by its author. The check sends GitHub what any download does (your Mac's
+address and the request), and nothing about your photos or drives. An app you
+build yourself never checks: build again to update it.
 
 ## How to use it
 
@@ -384,4 +400,5 @@ license, so it stays open for everyone.
 ## Credits
 
 Made by Pierre T. Lambert, with love. Dates and ratings are read with
-[ExifTool](https://exiftool.org) by Phil Harvey.
+[ExifTool](https://exiftool.org) by Phil Harvey. Updates come through
+[Sparkle](https://sparkle-project.org).

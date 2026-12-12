@@ -97,9 +97,23 @@ Set aside when the download was made (decision 37):
 
 ## Updates from inside the app (2026-12-09)
 
-Today a new version is a new download. Sparkle (the usual updater of Mac apps
-outside the App Store) would let the app offer it. It needs a feed of versions
-on a website and a key to sign each update. Not asked for yet.
+Done on 2026-12-11 (decision 47). What was set aside then:
+
+- **The feed on pierretlambert.com** instead of GitHub. It would work while the
+  repository is private, but the file would have to be sent to the website at
+  each release, and a mistake there would offer a version that is not out.
+- **Sparkle's `generate_appcast`**, which writes the feed from a folder of
+  every version. It needs all the old disk images at hand; Muninn's feed holds
+  one version, written by `app/packaging/appcast.py`.
+- **Delta updates** (only what changed). Most of the download is Python, which
+  rarely changes, so they would help; they need the previous version at hand
+  when a release is made.
+- **A signed feed** (`SURequireSignedFeed`), which also protects the words of
+  the update window. A further step once releases are routine.
+- **Installing by itself, without asking** (`SUAutomaticallyUpdate`). Muninn
+  asks, and shows what changed: a person should know which version reads
+  their cards.
+- **The LetsMove library** for decision 48: own code was smaller.
 
 ## ExifTool without the Perl of macOS (2026-12-09)
 

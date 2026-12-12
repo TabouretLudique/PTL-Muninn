@@ -126,7 +126,7 @@ struct SettingsDraft: Equatable {
 @MainActor
 final class AppModel: ObservableObject {
     enum Screen: Equatable {
-        case starting, welcome, settings
+        case starting, move, welcome, settings
         case noCard, clear, project, pick, reading, card, question, running, comparing, done, stopped
         case failure
     }
@@ -211,6 +211,14 @@ final class AppModel: ObservableObject {
     @Published var draft = SettingsDraft()
     @Published var shown: JSONValue = .null     // the engine's view of the draft: example, drives, issues
     @Published var firstSetup = false
+    /// "Move Muninn to your Applications folder?" (decision 48): the disk image the app is
+    /// opened from (its mount folder), or nil when it is in a folder such as Downloads; the
+    /// name of that folder; whether an older PTL Muninn in Applications goes to the Trash;
+    /// and what went wrong when it could not move itself.
+    @Published var moveDisk: String? = nil
+    @Published var moveFolder = ""
+    @Published var moveReplaces = false
+    @Published var moveProblem = ""
     /// The first setup is two screens: the drives (1), then the files and folders (2).
     @Published var setupStep = 1
     /// The welcome and the two setup screens, seen again from the gear with the settings
@@ -241,6 +249,42 @@ final class AppModel: ObservableObject {
 
     func start(skipWelcome: Bool = false) {
         if skipWelcome { welcomeDone = true }
+        if Install.offers {
+            moveDisk = Install.diskImage(holding: Install.here)
+            moveFolder = Install.folderName
+            moveReplaces = Install.replacesOlder
+            screen = .move
+            switch ProcessInfo.processInfo.environment["MUNINN_MOVE_ANSWER"] {
+            case "move": moveApp()
+            case "leave": leaveAppHere()
+            default: break
+            }
+            return
+        }
+        startEngine()
+    }
+
+    /// "Move to Applications": the copy opens, this one quits.
+    func moveApp() {
+        do {
+            let copy = try Install.move()
+            Install.relaunch(copy, ejecting: moveDisk, trashing: moveDisk == nil ? Install.here : nil)
+        } catch let problem as Install.Problem {
+            moveProblem = problem.sentence
+        } catch {
+            moveProblem = Install.Problem.other(error.localizedDescription).sentence
+        }
+    }
+
+    /// "Leave it here": not asked again for this place.
+    func leaveAppHere() {
+        Install.leaveHere()
+        screen = .starting
+        Updates.shared.start()
+        startEngine()
+    }
+
+    private func startEngine() {
         Task {
             do {
                 client = try EngineClient(EngineLocation.find())

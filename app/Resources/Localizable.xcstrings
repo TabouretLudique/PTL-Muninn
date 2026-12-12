@@ -8866,6 +8866,582 @@
         }
       }
     },
+    "move.failed.open": {
+      "extractionState": "manual",
+      "comment": "In amber when the move could not be done: a PTL Muninn in Applications is running.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PTL Muninn is open from Applications. Quit it, then try again."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PTL Muninn est ouvert depuis Applications. Quittez-le, puis réessayez."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PTL Muninn está abierto desde Aplicaciones. Ciérralo y vuelve a intentarlo."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PTL Muninn ist aus „Programme“ geöffnet. Beende es und versuche es dann noch einmal."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「アプリケーション」のPTL Muninnが開いています。終了してから、もう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“应用程序”中的 PTL Muninn 正在运行。请先退出它，然后重试。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O PTL Muninn está aberto a partir de Aplicativos. Encerre-o e tente de novo."
+          }
+        }
+      }
+    },
+    "move.failed.other": {
+      "extractionState": "manual",
+      "comment": "In amber for any other failure. {reason} is what macOS said, in the language of the Mac.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn could not move itself ({reason}). Drag it to the Applications folder in Finder."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn n’a pas pu se déplacer ({reason}). Faites-le glisser dans le dossier Applications depuis le Finder."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn no pudo moverse ({reason}). Arrástralo a la carpeta Aplicaciones en el Finder."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn konnte sich nicht bewegen ({reason}). Zieh es im Finder in den Ordner „Programme“."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninnを移動できませんでした（{reason}）。Finderで「アプリケーション」フォルダへドラッグしてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn 无法自行移动（{reason}）。请在“访达”中将它拖到“应用程序”文件夹。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Muninn não conseguiu se mover ({reason}). Arraste-o para a pasta Aplicativos no Finder."
+          }
+        }
+      }
+    },
+    "move.failed.write": {
+      "extractionState": "manual",
+      "comment": "In amber when the account may not write to Applications.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This account may not add apps to the Applications folder. Drag Muninn there in Finder."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce compte ne peut pas ajouter d’apps au dossier Applications. Faites glisser Muninn dans ce dossier depuis le Finder."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta cuenta no puede añadir apps a la carpeta Aplicaciones. Arrastra Muninn allí en el Finder."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Account darf keine Apps zum Ordner „Programme“ hinzufügen. Zieh Muninn im Finder dorthin."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このアカウントでは「アプリケーション」フォルダにアプリを追加できません。FinderでMuninnをそこへドラッグしてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此账户无法向“应用程序”文件夹添加 App。请在“访达”中将 Muninn 拖到那里。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta conta não pode adicionar apps à pasta Aplicativos. Arraste o Muninn para lá no Finder."
+          }
+        }
+      }
+    },
+    "move.leave": {
+      "extractionState": "manual",
+      "comment": "Button at the left: the app stays where it is, and the question is not asked again for that place.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave it here"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le laisser ici"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dejarlo aquí"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hier lassen"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ここに置いておく"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "留在这里"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deixar aqui"
+          }
+        }
+      }
+    },
+    "move.move": {
+      "extractionState": "manual",
+      "comment": "Button at the right, the main one.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move to Applications"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déplacer dans Applications"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mover a Aplicaciones"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In „Programme“ bewegen"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「アプリケーション」に移動"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移到“应用程序”"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mover para Aplicativos"
+          }
+        }
+      }
+    },
+    "move.point.reopen": {
+      "extractionState": "manual",
+      "comment": "A line with a sign: what happens after Move, from the disk image.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn closes, opens again from Applications, and ejects the disk image."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn se ferme, se rouvre depuis Applications et éjecte l’image disque."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn se cierra, vuelve a abrirse desde Aplicaciones y expulsa la imagen de disco."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn schließt sich, öffnet sich wieder aus „Programme“ und wirft das Disk-Image aus."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninnはいったん終了し、「アプリケーション」から開き直して、ディスクイメージを取り出します。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn 会关闭，再从“应用程序”重新打开，并推出磁盘映像。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Muninn fecha, abre de novo a partir de Aplicativos e ejeta a imagem de disco."
+          }
+        }
+      }
+    },
+    "move.point.reopen_folder": {
+      "extractionState": "manual",
+      "comment": "A line with a sign: what happens after Move, from a folder such as Downloads ({folder}). The Trash as Finder names it.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn closes and opens again from Applications. The copy in {folder} goes to the Trash."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn se ferme et se rouvre depuis Applications. La copie dans {folder} va dans la Corbeille."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn se cierra y vuelve a abrirse desde Aplicaciones. La copia de {folder} va a la Papelera."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn schließt sich und öffnet sich wieder aus „Programme“. Die Kopie in „{folder}“ kommt in den Papierkorb."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninnはいったん終了し、「アプリケーション」から開き直します。「{folder}」にあるコピーはゴミ箱に入ります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn 会关闭，再从“应用程序”重新打开。“{folder}”中的副本会移到废纸篓。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Muninn fecha e abre de novo a partir de Aplicativos. A cópia em {folder} vai para o Lixo."
+          }
+        }
+      }
+    },
+    "move.point.replace": {
+      "extractionState": "manual",
+      "comment": "A line with a sign, when Applications already holds a PTL Muninn.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The older PTL Muninn in Applications goes to the Trash."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’ancien PTL Muninn dans Applications va dans la Corbeille."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El PTL Muninn anterior de Aplicaciones va a la Papelera."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das ältere PTL Muninn in „Programme“ kommt in den Papierkorb."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「アプリケーション」にある古いPTL Muninnはゴミ箱に入ります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“应用程序”中较旧的 PTL Muninn 会移到废纸篓。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O PTL Muninn mais antigo em Aplicativos vai para o Lixo."
+          }
+        }
+      }
+    },
+    "move.point.why": {
+      "extractionState": "manual",
+      "comment": "A line with a sign: why the app belongs in Applications.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Applications, Muninn can update itself and open when a memory card goes in."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans Applications, Muninn peut se mettre à jour et s’ouvrir quand une carte mémoire est insérée."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En Aplicaciones, Muninn puede actualizarse y abrirse al insertar una tarjeta de memoria."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im Ordner „Programme“ kann sich Muninn selbst aktualisieren und sich öffnen, wenn eine Speicherkarte eingesteckt wird."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「アプリケーション」フォルダにあれば、Muninnは自動でアップデートでき、メモリーカードを挿入したときに開けます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放在“应用程序”中，Muninn 可以自行更新，并在插入存储卡时打开。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Em Aplicativos, o Muninn pode se atualizar e abrir quando um cartão de memória for inserido."
+          }
+        }
+      }
+    },
+    "move.subtitle.disk_image": {
+      "extractionState": "manual",
+      "comment": "Under the title, when the app runs from its disk image (the .dmg that was downloaded).",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn is open from its disk image."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn est ouvert depuis son image disque."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn está abierto desde su imagen de disco."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn ist aus seinem Disk-Image geöffnet."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninnはディスクイメージから開かれています。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn 正从其磁盘映像中运行。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Muninn está aberto a partir da imagem de disco."
+          }
+        }
+      }
+    },
+    "move.subtitle.folder": {
+      "extractionState": "manual",
+      "comment": "Under the title, when the app runs from another folder. {folder} is that folder's name, such as Downloads.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn is open from the {folder} folder."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn est ouvert depuis le dossier {folder}."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn está abierto desde la carpeta {folder}."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn ist aus dem Ordner „{folder}“ geöffnet."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninnは「{folder}」フォルダから開かれています。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn 正从“{folder}”文件夹中运行。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Muninn está aberto a partir da pasta {folder}."
+          }
+        }
+      }
+    },
+    "move.title": {
+      "extractionState": "manual",
+      "comment": "First launch from the disk image or Downloads: the title of the screen, a question. “Applications” is the folder as Finder names it in that language.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move Muninn to your Applications folder?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déplacer Muninn dans votre dossier Applications ?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Mover Muninn a tu carpeta Aplicaciones?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn in den Ordner „Programme“ bewegen?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninnを「アプリケーション」に移動しますか？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要将 Muninn 移到“应用程序”文件夹吗？"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mover o Muninn para a pasta Aplicativos?"
+          }
+        }
+      }
+    },
     "nocard.subtitle": {
       "extractionState": "manual",
       "comment": "CRITICAL. Nothing is copied without the person's choice.",
@@ -18418,6 +18994,150 @@
         }
       }
     },
+    "settings.updates": {
+      "extractionState": "manual",
+      "comment": "Settings, More: a switch. Sparkle looks for a newer version by itself.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check for updates automatically"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechercher les mises à jour automatiquement"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar actualizaciones automáticamente"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatisch nach Updates suchen"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アップデートを自動的に確認"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动检查更新"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar atualizações automaticamente"
+          }
+        }
+      }
+    },
+    "settings.updates.check_now": {
+      "extractionState": "manual",
+      "comment": "Settings, More: a link beside the switch, looks for a newer version now.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check now"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechercher maintenant"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar ahora"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jetzt suchen"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今すぐ確認"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "立即检查"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar agora"
+          }
+        }
+      }
+    },
+    "settings.updates.help": {
+      "extractionState": "manual",
+      "comment": "Settings, More: under the switch. {version} is the version of the app, such as 0.1.0.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is version {version}. Once a day, Muninn looks for a newer version on GitHub and asks before installing it. Updates are signed, and nothing about your photos or drives is sent."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ceci est la version {version}. Une fois par jour, Muninn cherche une version plus récente sur GitHub et vous demande avant de l’installer. Les mises à jour sont signées, et rien de vos photos ni de vos disques n’est envoyé."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta es la versión {version}. Una vez al día, Muninn busca una versión más reciente en GitHub y te pregunta antes de instalarla. Las actualizaciones están firmadas, y no se envía nada de tus fotos ni de tus discos."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dies ist Version {version}. Einmal am Tag sucht Muninn auf GitHub nach einer neueren Version und fragt dich, bevor sie installiert wird. Updates sind signiert, und nichts über deine Fotos oder Laufwerke wird gesendet."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在のバージョンは{version}です。Muninnは1日に1回GitHubで新しいバージョンを確認し、インストールする前にたずねます。アップデートには署名があり、写真やドライブの情報は送信されません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前版本为 {version}。Muninn 每天在 GitHub 上检查一次是否有新版本，并在安装前询问你。更新经过签名，不会发送任何关于你的照片或硬盘的信息。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta é a versão {version}. Uma vez por dia, o Muninn procura uma versão mais nova no GitHub e pergunta antes de instalá-la. As atualizações são assinadas, e nada sobre suas fotos ou discos é enviado."
+          }
+        }
+      }
+    },
     "settings.where.ask": {
       "extractionState": "manual",
       "comment": "Settings, 3: the switch.",
@@ -20315,6 +21035,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "A última importação deste cartão foi interrompida"
+          }
+        }
+      }
+    },
+    "updates.check_menu": {
+      "extractionState": "manual",
+      "comment": "Menu of the app, after “About PTL Muninn”. The macOS words for it in each language, with the ellipsis.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check for Updates…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechercher les mises à jour…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar actualizaciones…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach Updates suchen …"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アップデートを確認…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查更新…"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar Atualizações…"
           }
         }
       }
