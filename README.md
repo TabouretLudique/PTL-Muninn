@@ -129,7 +129,7 @@ Working drive
 │       └── 2026-12-04
 │           └── ILCE-7M4     one folder per camera
 ├── Card Backups
-│   └── 2026-12-04 Sony card     a field backup: the card as it is
+│   └── 2026-12-04 Camera card   a field backup: the card as it is
 └── 2026-12-00-Lisbon            a project folder, made only when you ask
     ├── Photos/RAW               for the photos you keep (Muninn adds here only if you choose)
     ├── Videos                   clips of an import sent to this project
@@ -137,7 +137,7 @@ Working drive
 
 Backup drive
 └── Card Backups
-    └── 2026-12-04 Sony card     the card as it is, checked
+    └── 2026-12-04 Camera card   the card as it is, checked
 
 Backup drive, set to "Each import, in the same folders"
 ├── Photos Inbox/To Cull         the same folders and names as on the working drive
