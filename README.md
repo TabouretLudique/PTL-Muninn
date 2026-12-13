@@ -251,7 +251,7 @@ goes in" (Settings, More) opens the app for you.
    verdict: **Safe to format** or **Don't format the card yet**, with the
    reason.
 7. Eject the card. The window goes back to your inbox, with a row for each
-   project that got new files. Click **Mark as done** once you have culled it.
+   project that got new files. Click **Hide for now** once you have culled it.
 
 **Where Muninn keeps its own files.** Its settings, its ledger (a small database
 of every file it has seen and every copy it made) and a receipt for each run
@@ -260,10 +260,9 @@ Your photos are never stored there.
 
 ## Things to know before you trust it with your photos
 
-Muninn is young (version 0.1). So far it has been built and used by one
-photographer, on Sony and Panasonic cards. Treat it like any new tool that
-handles your photos: for the first few cards, keep your usual copy as well and
-look at the result.
+Muninn is young (version 0.2). I built it and tested it with my own cards and
+with early testers. Treat it like any new tool that handles your photos: for
+the first few cards, keep your usual copy as well and look at the result.
 
 - **"Safe to format" needs the backup drive plugged in.** Muninn checks the copy
   on the backup drive at the moment you ask. With that drive at home, it says
@@ -275,7 +274,7 @@ look at the result.
   and the backup drive still has it, Muninn still says safe, and after you
   format the card that photo exists only on the backup drive.
 - **Muninn does not follow a cull inside a project.** A project stays on the
-  home screen until you mark it as done; the next import into it brings it
+  home screen until you hide it for now; the next import into it brings it
   back. How far the cull is, on the home screen, counts the main inbox only.
 - **Photos sent straight into a project's photo folder are already there.**
   If you chose that setting, import them in Lightroom with Add, not Move, or
@@ -291,11 +290,6 @@ look at the result.
 - **One card at a time.** With two cards connected, Muninn takes the first one
   it finds.
 - **No undo yet.** Each run writes a receipt that lists every file it created.
-- **Some messages are in English only.** The details of an error come from the
-  engine and are not translated yet.
-- **Other camera brands** (Canon, Nikon, Fujifilm and more) are sorted by the
-  same rules, and most RAW, photo and video formats are known, but they have not
-  been tried with a real card yet. Reports are welcome.
 - **Mac only**, for now.
 
 ## Roadmap
