@@ -300,7 +300,8 @@ built from the engine's codes and counts.
 | `Pacing.swift` | made-up words of the engine in the rhythm of a real copy (`EngineFeed`), for the films and `--pacing`, the trial that measures how evenly the moving ravens are drawn |
 | `RavenCharacter.swift` | the welcome's raven for the other screens: `RavenFigure` and `RavenSprite` draw a `RavenPose` anywhere (Muninn's amber or Huginn's honey gold, facing either way), `RavenPose.flying` and `.perched` make its poses, `RavenWings` its beats and glides; what became of the card (`DoneOutcome`), the card of the done screen with its badge (`DoneMark`, `DoneCard`), and the raven's flight from one place to a perch (`RavenLanding`) |
 | `RavenStage.swift` | the director: which raven moment plays now (`RavenStage`), where the screens' cards, drives, inbox and logo are (`.ravenPlace`, `RavenPlaces`), Huginn's memory (`DuetCheck`, `DuetLedger`), and the one layer over the window that draws every raven but the welcome's, the bar's and the reading circle's (`RavenLayer`) |
-| `RavenActs.swift` | the moments themselves, each a pure function of time: perches, takeoff, home to the rune (`HomeFlight`, `SealGlow`, `LogoGeometry`), the inbox guardian, Huginn and Muninn (`PairFlight`), the flight to the card being read (`ReadingFlight`, `OrbitPath`), the shy loop, the logo's play, the perched moments (hop, glance, sleep, waking) and the feather (`FeatherFall`) |
+| `RavenActs.swift` | the moments themselves, each a pure function of time: perches, takeoff, home to the rune (`HomeFlight`, `SealGlow`, `LogoGeometry`), Huginn and Muninn (`PairFlight`), the flight to the card being read from a perch, the air or the logo (`ReadingFlight`, `OrbitPath`), the logo's play, the perched moments (hop, glance, sleep, waking) and the feather (`FeatherFall`) |
+| `RavenPerch.swift` | where his feet may be on each picture (`Perch`: the flat of a card's top edge, the inbox tile), the moments on a perch (a hop along the edge, the nod, a look into the inbox or toward the projects, a look at a card he knows), the flight round the picture from its edge (`EdgeFlight`), the guardian's circle from where he stands (`PerchLoop`), the way out of the logo after an eject (`LogoDeparture`) and onto the card's screen from the flight round it (`OrbitLanding`) |
 | `RavenCheck.swift` | `--raven-check`, the rules of every moment checked without a window, and `--raven-trial`, the raven measured in a real window |
 | `RavenFilms.swift` | `--film` with `MUNINN_FILM_ONLY=raven`: every raven moment as a 60 fps film, from made-up screens |
 | `WelcomeRaven.swift` | the welcome's film (`WelcomeRavenFlight`): the raven of the logo leaves the card, lands on the drive, looks at you and blinks, flies back and is the rune again. The pose of each moment (`RavenPose`), the raven in parts cut from the logo's outline (`RavenRig`), and where the card, the drive and the arc are (`WelcomeStage`) |
@@ -527,11 +528,15 @@ Motion on they are still and the bar follows the engine word by word.
 
 **One director for the raven's moments** (`RavenStage`, decision 53). The
 screens mark where their card, drives, inbox tile and logo are
-(`.ravenPlace`); one layer over the window (`RavenLayer`), taking no click but
-on the raven itself, draws whatever the director says plays now: a landing,
-Huginn and Muninn, the flight home to the logo on an eject, the inbox's
-guardian, the flight to the card being read, the raven standing at rest and
-its small moments. `RootView` tells the director what happened (a new screen,
+(`.ravenPlace`, and `.ravenInbox` with what waits there, `.ravenCard` with
+whether the card is one he knows); one layer over the window (`RavenLayer`),
+taking no click but on the raven itself, draws whatever the director says
+plays now: a landing, Huginn and Muninn, the flight home to the logo on an
+eject, the rest there and the way out to the screen's perch, the inbox's
+guardian, the flight to the card being read, the raven standing at rest on
+his perch, his hops and small moments. The logo is his home and the pictures
+his perches (decision 54); what he does by himself next is one one-shot
+wake-up (`RavenStage.nextWake`), never a clock. `RootView` tells the director what happened (a new screen,
 a confirmed eject, a cleared inbox, the pointer, a click); the director never
 asks the engine anything. The window may show the new screen to the layer
 before the director hears of the change; the director keeps what the layer

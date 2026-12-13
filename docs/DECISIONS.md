@@ -1216,7 +1216,8 @@ chose not to keep do not stop him, since "Safe to format" already counts them.
 None of it says anything about copies or formatting.
 
 **After an eject the waiting card has no raven for that visit**: the raven
-went home into the logo, and two ravens would contradict it.
+went home into the logo, and two ravens would contradict it. (Changed by
+decision 54: he rests in the logo, then flies out to the screen's perch.)
 
 **The logo's raven may be clicked while a raven stands elsewhere**: the logo
 plays, the standing raven does not move, so there is still one Muninn in
@@ -1244,3 +1245,66 @@ real window.
 **Set aside:** a raven that turns its body round to look to its right (its
 body faces left; it looks right with its eyes and a cock of the head); sounds;
 a setting to turn the easter eggs off.
+
+## 54. The logo is the raven's home, the pictures are his perches (2026-12-12)
+
+Pierre approved the raven's animations and the return to the logo on eject,
+then asked for continuity: one Muninn who lives in the logo and goes out to
+stand on the pictures of the app, a card with nothing new that he recognizes,
+the inbox as a perch whenever it shows, hops along the edge, a nod when a
+project is hidden, and the guardian from where he stands. Folded into 0.2.0,
+nothing published. How it plays is in `docs/RAVEN_ANIMATIONS.md` and
+`docs/RAVEN_EASTER_EGGS.md`.
+
+**Home and perches.** After the flight home he rests in the logo 2.85 s, then
+comes out on a curve to the screen's perch: the inbox, the card that waits, or
+straight into the flight round a card already in. One one-shot wake-up, set
+when the flight home ends; a click on the logo brings him out at once and the
+wake-up is gone; a screen with no perch keeps him home until one shows (1 s);
+a hidden window cancels it. While he is out, the logo is the brand mark. With
+Reduce Motion he simply stands on the perch. No real operation waits for him.
+
+**The inbox is a perch whenever it shows**, with work waiting or not, and he is
+already there on a new visit: no entrance on navigation, refresh or launch.
+The card that waits is his perch only when the inbox has nothing at all.
+
+**Where his feet may be is measured on the picture** (`Perch`): the flat of a
+card's top edge between its rounded and cut corners, the inbox tile between
+its rounded corners and clear of its check mark. Where he stands is kept for
+the visit and reset on a new screen or picture. Hops (one click) go away from
+the pointer, farther with each click in a row, never off the edge; at the edge
+he looks down and flies round the picture to its other side (`EdgeFlight`).
+This replaces the shy loop of decision 53. No hops while Huginn stands with
+him: the pair stays as it landed.
+
+**Four cases on the home screen** (`AppModel.homeClear`, `inboxCaughtUp`):
+nothing ever imported (the card that waits), your own action ended the work
+(the guardian), coming back to a cleared inbox (he stands there), work waiting
+(he stands and looks at it now and then). The guardian is `homeClear`: no
+photo, clip or project waits, whether or not the inbox was ever sorted, so
+hiding the last project of a projects-only way of working ends the work too.
+"All caught up" in the title still needs photos sorted. Hiding a project with
+work left brings a nod and nothing else: hiding is not checking, backing up or
+culling. The guardian now starts from where he stands (`PerchLoop`) instead of
+flying in from the right.
+
+**The card with nothing new shows the card** as the new card's screen does,
+in the same three sizes, with the same safety words unchanged; nothing new on
+a card never says it is safe to format. After a card is read, a screen with no
+picture for him (a question, or a window too small for the card) sends him
+home into the logo, without the light that confirms an eject; he never just
+disappears.
+
+**Priorities**: card in or out, errors and transfers; then the eject; then the
+end of a copy and the guardian; then play; then idle moments. A higher one
+ends a lower one; nothing is queued.
+
+**At rest nothing is drawn**, in the logo too: measured with `--raven-trial`
+(0.01 to 0.06 % of one processor at rest, nothing drawn while he rests in the
+logo). His own glances do not reset the wait before sleep.
+
+**Set aside:** keeping his place on a perch across visits (a new screen puts
+him back in the middle, which is calmer and never wrong after a resize); a
+flight from one perch to another when the inbox appears or goes while the
+screen stays (he simply stands on the new picture, as on any new visit); hops
+while Huginn stands with him.

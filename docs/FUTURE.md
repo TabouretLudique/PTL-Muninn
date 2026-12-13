@@ -209,3 +209,17 @@ Set aside, for now:
 - **A raven in the window while another app is in front**: still the rule of
   decision 51, for the battery.
 
+## The raven's home and perches (2026-12-12)
+
+Decision 54 made the logo his home and the pictures his perches. Thought
+through and set aside:
+
+- **Keeping his place on a perch across visits.** A new screen puts him back
+  in the middle of his perch: calmer, and never wrong after a resize.
+- **A flight from one picture to another without a new screen**, when the
+  working drive comes or goes and the inbox appears or goes while "Put a card
+  in" stays. The whole screen changes then, and he simply stands on the new
+  picture, as on any new visit.
+- **Hops while Huginn stands with him.** The pair stays as it landed.
+- **A raven on the clear screen's question.** He waits on the inbox; while the
+  question shows he is not drawn, and he is back on the inbox after it.
