@@ -111,8 +111,8 @@ card yet" until it can prove otherwise.
 - **Has a raven for company.** The raven of the logo waits on the card, flies
   along the copy, lands on the card when the import is done, and flies home
   into the logo once the card is ejected. It never says anything the checks
-  did not, it stays still while nothing happens, and with Reduce Motion it
-  does not move at all.
+  did not, never gets in the way of a click, and with Reduce Motion it does
+  not move at all.
 
 ## Where your files go
 
