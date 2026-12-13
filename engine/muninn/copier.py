@@ -44,6 +44,24 @@ def temp_name(session_id: int, item_id: int) -> str:
     return f"{TEMP_PREFIX}{session_id}-{item_id}{TEMP_SUFFIX}"
 
 
+# The two files a step can fail on: the original, read from the card, and its copy, on the drive.
+SOURCE = "source"
+DESTINATION = "destination"
+
+
+def tagged(exc: OSError, side: str) -> OSError:
+    """Note on an error which of the two files it came from (`SOURCE` or `DESTINATION`),
+    unless it says so already. `side_of` reads it back."""
+    if side_of(exc) is None:
+        exc.muninn_side = side          # type: ignore[attr-defined]
+    return exc
+
+
+def side_of(exc: BaseException) -> str | None:
+    """Which file an error came from, when that is known."""
+    return getattr(exc, "muninn_side", None)
+
+
 def _write_all(out: BinaryIO, data: bytes) -> None:
     view = memoryview(data)
     while view:
@@ -64,30 +82,43 @@ def copy_verified(src: Path, dest: Path, *, adapter: PlatformAdapter, temp: str,
     """
     src, dest = Path(src), Path(dest)
     dest_dir = dest.parent
-    dest_dir.mkdir(parents=True, exist_ok=True)
-    if os.path.lexists(dest):
-        raise DestinationExists(f"{dest} already exists", path=str(dest))
     temp_path = dest_dir / temp
-    if os.path.lexists(temp_path):
-        os.unlink(temp_path)      # ours: the name carries this run's and this file's numbers
+    # Which file the step under way reads or writes: the original (on the card) or the copy
+    # (on the drive). An error says it, so a person can be told why a file failed.
+    side = DESTINATION
+    try:
+        dest_dir.mkdir(parents=True, exist_ok=True)
+        if os.path.lexists(dest):
+            raise DestinationExists(f"{dest} already exists", path=str(dest))
+        if os.path.lexists(temp_path):
+            os.unlink(temp_path)      # ours: the name carries this run's and this file's numbers
+        side = SOURCE
+        st_before = os.stat(src)
+    except OSError as exc:
+        raise tagged(exc, side)
 
-    st_before = os.stat(src)
     hasher = hashlib.new(algo)
     written = 0
     try:
-        with adapter.open_read(src) as fin, adapter.open_write_exclusive(temp_path) as fout:
-            while True:
-                if cancel and cancel():
-                    raise Cancelled("stopped")
-                buf = fin.read(chunk)
-                if not buf:
-                    break
-                hasher.update(buf)
-                _write_all(fout, buf)
-                written += len(buf)
-                if progress:
-                    progress("copy", len(buf))
-            adapter.sync_file(fout)
+        with adapter.open_read(src) as fin:
+            side = DESTINATION
+            with adapter.open_write_exclusive(temp_path) as fout:
+                while True:
+                    if cancel and cancel():
+                        raise Cancelled("stopped")
+                    side = SOURCE
+                    buf = fin.read(chunk)
+                    if not buf:
+                        break
+                    hasher.update(buf)
+                    side = DESTINATION
+                    _write_all(fout, buf)
+                    written += len(buf)
+                    if progress:
+                        progress("copy", len(buf))
+                side = DESTINATION
+                adapter.sync_file(fout)
+            side = SOURCE           # the original is closed last
         st_after = os.stat(src)
         if (written != st_before.st_size or st_after.st_size != st_before.st_size
                 or st_after.st_mtime_ns != st_before.st_mtime_ns):
@@ -100,6 +131,7 @@ def copy_verified(src: Path, dest: Path, *, adapter: PlatformAdapter, temp: str,
             hook("temp_written", temp_path)
 
         # The check: read the copy back from the destination drive.
+        side = DESTINATION
         dst_hash, dst_bytes = hash_file(
             temp_path, opener=adapter.open_verify, algo=algo, chunk=chunk,
             progress=(lambda n: progress("check", n)) if progress else None, cancel=cancel)
@@ -125,7 +157,7 @@ def copy_verified(src: Path, dest: Path, *, adapter: PlatformAdapter, temp: str,
         if hook:
             hook("finalized", dest)
         return CopyResult(src_hash=src_hash, dst_hash=dst_hash, size=written, algo=algo)
-    except Exception:
+    except Exception as exc:
         # A real crash (or a pulled drive) may leave the temporary file behind. Its name is
         # in the journal, so the next run removes it. Here we tidy up when we still can.
         try:
@@ -133,6 +165,8 @@ def copy_verified(src: Path, dest: Path, *, adapter: PlatformAdapter, temp: str,
                 os.unlink(temp_path)
         except OSError:
             pass
+        if isinstance(exc, OSError):
+            tagged(exc, side)
         raise
 
 

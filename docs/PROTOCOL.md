@@ -352,7 +352,7 @@ ways; a way that cannot be planned is left out. Writes nothing.
 ### Running
 
 `run` `{plan_id}` → the run:
-`{id, kind, to, layout, into, state, reason, reason_code, source_id, label, started_at, finished_at, files, done, failed, left, receipt, folders, card_copy}`
+`{id, kind, to, layout, into, state, reason, reason_code, source_id, label, started_at, finished_at, files, done, failed, left, receipt, folders, failures, card_copy}`
 
 `to` is the drive the run writes to: `working`, or `backup` for the copy of the card
 onto the backup drive. A run that is picked up again says it too. `layout` is
@@ -377,6 +377,17 @@ that was cut short or had a failure shows what is really there. `photos` and
 `videos` count photos and clips; `edits` counts the edit files (`.xmp`,
 `.acr`, `.dop`, `.pp3`); `files` also counts the other small files that travel
 with them. The inbox folders come first.
+
+`failures` names each file of the run that could not be copied, in the order of
+the run: `[{file, path, code, reason}]`. `file` is its name and `path` where it
+is on the card (or the folder laid out like one). `code` says why as a word, for
+an interface in another language: `read_failed` (the original could not be read),
+`write_failed` (the copy could not be written or read back on the drive),
+`verify_failed` (the copy read back different on every try), `source_changed`
+(the file changed while it was copied), `destination_exists`, or `""` when the
+cause is not known. `reason` is the engine's own sentence in English. The list
+holds at most 200 files; `failed` counts them all. A file copied when the run is
+picked up again leaves the list.
 
 `card_copy` says whether the card is now to be copied to the backup
 drive: `{wanted, layout, name, connected, problem_code}`, or null when the settings

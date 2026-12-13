@@ -25,7 +25,7 @@ from typing import Any, Iterable, Iterator
 
 from .model import SourceFile
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 # Roles that mean "this file is on the working drive".
 WORKING_ROLES = ("working", "seeded")
@@ -99,6 +99,7 @@ CREATE TABLE IF NOT EXISTS items (
   temp_rel TEXT NOT NULL DEFAULT '',
   state TEXT NOT NULL,
   error TEXT NOT NULL DEFAULT '',
+  error_code TEXT NOT NULL DEFAULT '',  -- why a file failed, as a word: read_failed, write_failed...
   src_hash TEXT NOT NULL DEFAULT '',
   dst_hash TEXT NOT NULL DEFAULT '',
   attempts INTEGER NOT NULL DEFAULT 0,
@@ -185,6 +186,10 @@ class Ledger:
                 cols = {r["name"] for r in self.db.execute("PRAGMA table_info(items)")}
                 if "replaced" not in cols:
                     self.db.execute("ALTER TABLE items ADD COLUMN replaced INTEGER NOT NULL DEFAULT 0")
+            if have < 4:
+                cols = {r["name"] for r in self.db.execute("PRAGMA table_info(items)")}
+                if "error_code" not in cols:
+                    self.db.execute("ALTER TABLE items ADD COLUMN error_code TEXT NOT NULL DEFAULT ''")
             self.db.execute("UPDATE meta SET value=? WHERE key='schema'", (str(SCHEMA_VERSION),))
 
     def learned(self, volume_key: str) -> list[str]:
@@ -394,6 +399,12 @@ class Ledger:
     def items(self, session_id: int) -> list[sqlite3.Row]:
         return self.db.execute("SELECT * FROM items WHERE session_id=? ORDER BY seq, id",
                                (session_id,)).fetchall()
+
+    def failed_items(self, session_id: int, limit: int) -> list[sqlite3.Row]:
+        """The files of a run that could not be copied, in the order of the run."""
+        return self.db.execute(
+            "SELECT src_rel, error, error_code FROM items WHERE session_id=? AND state='failed'"
+            " ORDER BY seq, id LIMIT ?", (session_id, limit)).fetchall()
 
     def session_files(self, session_id: int) -> list[sqlite3.Row]:
         """Each file of a run with its kind: where it went and how far it got."""

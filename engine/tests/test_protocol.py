@@ -142,6 +142,27 @@ def test_scan_plan_run_and_safe_to_format(client, tmp_path):
     assert client.call("sessions")["sessions"][0]["id"] == result["id"]
 
 
+def test_a_file_that_could_not_be_copied_is_named_with_why(client, tmp_path):
+    work, card = _ready(client, tmp_path)
+    scan = client.call("scan", root=str(card))
+    plan = client.call("plan", scan_id=scan["scan_id"], options={})
+    unreadable = card / "DCIM" / "100MSDCF" / "A7V00001.ARW"
+    unreadable.chmod(0)                                  # the card refuses this one file
+    try:
+        result = client.call("run", plan_id=plan["plan_id"])
+    finally:
+        unreadable.chmod(0o644)
+    assert result["state"] == "completed_with_errors" and result["failed"] == 1
+    [failure] = result["failures"]
+    assert failure["file"] == "A7V00001.ARW"
+    assert failure["path"] == "DCIM/100MSDCF/A7V00001.ARW"
+    assert failure["code"] == "read_failed" and failure["reason"]
+    # The others are copied, and a run with nothing wrong lists nothing.
+    assert result["done"] == 2
+    again = client.call("plan", scan_id=client.call("scan", root=str(card))["scan_id"], options={})
+    assert client.call("run", plan_id=again["plan_id"])["failures"] == []
+
+
 def test_a_plan_counts_photos_and_videos_apart_and_carries_the_skip_answer(client, tmp_path):
     work, card = _ready(client, tmp_path)
     scan = client.call("scan", root=str(card))

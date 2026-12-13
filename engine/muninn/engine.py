@@ -22,7 +22,7 @@ from typing import Callable, Iterator
 from . import cards
 from .config import (LEDGER_FILE, RECEIPTS_DIR, Settings, any_month_folder_levels, load_settings,
                      month_folder_levels, pattern_has_day, pattern_words, save_settings)
-from .copier import copy_verified, temp_name, verify_existing
+from .copier import DESTINATION, SOURCE, copy_verified, side_of, tagged, temp_name, verify_existing
 from .errors import (Busy, Cancelled, ConfigError, DestinationExists, DestinationFull,
                      DestinationGone, MuninnError, NeedsAnswer,
                      SourceChanged, SourceGone, VerifyError, VolumeMismatch, VolumeNotFound)
@@ -38,6 +38,8 @@ from .platform import PlatformAdapter, Volume, get_adapter
 
 LOCK_FILE = "engine.lock"
 VERIFY_ATTEMPTS = 2
+# The files that could not be copied a run lists by name; `failed` counts them all.
+FAILURES_SHOWN = 200
 # After this many files in a row fail to read or write, stop instead of grinding on.
 MAX_FAILURES_IN_A_ROW = 5
 
@@ -606,7 +608,16 @@ class Engine:
             "left": total - counts.get("done", 0) - counts.get("skipped", 0),
             "receipt": s["receipt"],
             "folders": self._session_folders(session_id),
+            "failures": self._session_failures(session_id),
         }
+
+    def _session_failures(self, session_id: int) -> list[dict]:
+        """Each file of a run that could not be copied: its name, where it is on the source,
+        why, as a word (`code`, see `_failure_code`) and in the engine's own English
+        (`reason`). At most `FAILURES_SHOWN` of them; `failed` counts them all."""
+        return [{"file": PurePosixPath(r["src_rel"]).name, "path": r["src_rel"],
+                 "code": r["error_code"], "reason": r["error"]}
+                for r in self.ledger.failed_items(session_id, FAILURES_SHOWN)]
 
     def _session_folders(self, session_id: int) -> list[dict]:
         """Where the files of a run are, one line per folder a person would open: the
@@ -715,7 +726,8 @@ class Engine:
                 self.ledger.update_item(int(it["id"]), error=str(exc))
                 break
             except (MuninnError, OSError) as exc:
-                self.ledger.update_item(int(it["id"]), state="failed", error=_describe(exc))
+                self.ledger.update_item(int(it["id"]), state="failed", error=_describe(exc),
+                                        error_code=_failure_code(exc))
                 failures_in_a_row += 1
                 if failures_in_a_row >= MAX_FAILURES_IN_A_ROW:
                     outcome, why = "interrupted", "failures_in_a_row"
@@ -763,7 +775,7 @@ class Engine:
                 if os.path.lexists(old_temp):
                     os.unlink(old_temp)
             except OSError as exc:
-                raise self._classify(exc, source_root, dest_root, source_id)
+                raise self._classify(tagged(exc, DESTINATION), source_root, dest_root, source_id)
         if os.path.lexists(dest):
             if it["state"] == "verified" and it["dst_hash"] and verify_existing(
                     dest, it["dst_hash"], int(it["src_size"]), adapter=self.adapter):
@@ -773,10 +785,13 @@ class Engine:
             if it["adopt"] and self.ledger.find_copy(it["dest_volume_key"], dest_rel) is None:
                 try:
                     src_hash, _ = hash_file(src, opener=self.adapter.open_read, cancel=cancel)
+                except OSError as exc:
+                    raise self._classify(tagged(exc, SOURCE), source_root, dest_root, source_id)
+                try:
                     same = verify_existing(dest, src_hash, int(it["src_size"]),
                                            adapter=self.adapter)
                 except OSError as exc:
-                    raise self._classify(exc, source_root, dest_root, source_id)
+                    raise self._classify(tagged(exc, DESTINATION), source_root, dest_root, source_id)
                 if same:
                     self._finish_item(sid, it, dest_rel, src_hash, src_hash)
                     self._hook("item_done", item=item_id, rel=it["src_rel"])
@@ -788,12 +803,12 @@ class Engine:
         try:
             st = os.stat(src)
         except OSError as exc:
-            raise self._classify(exc, source_root, dest_root, source_id)
+            raise self._classify(tagged(exc, SOURCE), source_root, dest_root, source_id)
         if st.st_size != int(it["src_size"]) or st.st_mtime_ns != int(it["src_mtime_ns"]):
             raise SourceChanged(f"{it['src_rel']} changed on the card since the plan was made")
 
         self.ledger.update_item(item_id, state="copying", temp_rel=temp_rel, dest_rel=dest_rel,
-                                attempts=int(it["attempts"]) + 1, error="")
+                                attempts=int(it["attempts"]) + 1, error="", error_code="")
         copied = {"n": 0}
 
         def on_progress(phase: str, nbytes: int) -> None:
@@ -839,7 +854,8 @@ class Engine:
     def _finish_item(self, sid: int, it, dest_rel: str, src_hash: str, dst_hash: str) -> None:
         with self.ledger.tx():
             self.ledger.update_item(int(it["id"]), state="done", src_hash=src_hash,
-                                    dst_hash=dst_hash, temp_rel="", dest_rel=dest_rel, error="")
+                                    dst_hash=dst_hash, temp_rel="", dest_rel=dest_rel, error="",
+                                    error_code="")
             self.ledger.set_full_hash(int(it["file_id"]), src_hash, ALGO)
             self.ledger.add_copy(int(it["file_id"]), it["role"], it["dest_volume_key"],
                                  it["dest_volume_name"], it["dest_root"], dest_rel,
@@ -1979,6 +1995,16 @@ def _count(n: int, one: str, many: str) -> str:
 def _note(bucket: list[str], rel: str, limit: int = 5) -> None:
     if len(bucket) < limit:
         bucket.append(rel)
+
+
+def _failure_code(exc: BaseException) -> str:
+    """Why one file could not be copied, as a word a window can say in its own language:
+    `read_failed` (the original could not be read), `write_failed` (the copy could not be
+    written or read back on the drive), `verify_failed` (the copy read back different, every
+    time), `source_changed`, `destination_exists`, or "" when it is not known."""
+    if isinstance(exc, MuninnError):
+        return exc.code
+    return {SOURCE: "read_failed", DESTINATION: "write_failed"}.get(side_of(exc) or "", "")
 
 
 def _describe(exc: BaseException) -> str:
