@@ -80,6 +80,47 @@ enum Snapshots {
                 closeUp(into: out.appendingPathComponent("welcome-close"), frames, scale: scale)
             }
         }
+        // A copy as it looks in the window, sixty pictures a second: the engine's words come
+        // every 80 ms or so, unevenly on a slow stretch, with three waits (`EngineFeed.film`),
+        // and the bar follows them as the window's does (`BarFlight`). Forward flight, the
+        // loop half way, the slow stretch, the end, then the raven's way to the done screen.
+        if wanted("smooth") {
+            let feed = EngineFeed.film
+            let flight = BarFlight()
+            let copying = model(.running) { $0.runIsOfPlan = true }
+            let done = samples().first { $0.0 == "17-done" }!.1
+            let pace = 60
+            let copied = Int((feed.length + 0.3) * Double(pace))
+            let landing = Int((1.0 + 1.15 + 1.2) * Double(pace))
+            var from = CGPoint(x: 640, y: 470)
+            var notes = "seconds,said,shown\n"
+            mp4(out.appendingPathComponent("copying-60fps.mp4"), copied + landing, fps: pace) { i in
+                guard i < copied else {
+                    if i == copied { from = RavenSpot.lastSeen ?? from }
+                    return RootView(model: done, fixed: RootView.usual,
+                                    landingAt: (Double(i - copied) / Double(pace), from))
+                }
+                let time = Double(i) / Double(pace)
+                if let word = feed.word(at: time) {
+                    copying.progress = feed.progress(word)
+                    notes += String(format: "%.4f,%.6f,", time, word.bytesDone / feed.bytesTotal)
+                }
+                let root = RootView(model: copying, still: time, fixed: RootView.usual, filmFlight: flight)
+                return root
+            } after: { i in
+                if i < copied { notes += String(format: "%.6f\n", flight.shown) }
+            }
+            // What the engine said and what the bar showed, picture by picture.
+            try? notes.write(to: out.appendingPathComponent("copying-60fps.csv"), atomically: true, encoding: .utf8)
+            // The first twelve seconds again with the bar drawn as the engine's words come, as
+            // it was before: to compare.
+            let raw = model(.running) { $0.runIsOfPlan = true }
+            mp4(out.appendingPathComponent("copying-60fps-as-before.mp4"), 12 * pace, fps: pace) { i in
+                let time = Double(i) / Double(pace)
+                if let word = feed.word(at: time) { raw.progress = feed.progress(word) }
+                return RootView(model: raw, still: time, fixed: RootView.usual)
+            }
+        }
         guard wanted("reading") || wanted("copying") || wanted("landing") || wanted("comparing") else { return }
 
         // The card being read: two turns of the raven round it (3.4 seconds each).
@@ -112,8 +153,8 @@ enum Snapshots {
             let done = Double(k) / Double(run - 1)
             let cycle = k % 48
             let phase = i >= run - 1 ? "name" : cycle < 22 ? "copy" : cycle < 36 ? "check" : "name"
-            // The loop starts as the copy passes the middle and takes 1.4 seconds.
-            let turn = min(max(Double(k - run / 2) / 28, 0), 1)
+            // The loop starts as the copy passes the middle and takes 1.8 seconds.
+            let turn = min(max(Double(k - run / 2) / (BarFlight.loopTime * Double(fps)), 0), 1)
             copying.progress = JSONValue.parse("""
                 {"phase": "\(phase)", "file": "DCIM/100MSDCF/A7V0\(8650 + (k / 48) * 151).ARW",
                  "files_done": \(Int(done * 517)), "files_total": 517,
@@ -190,10 +231,17 @@ enum Snapshots {
         view.frame = NSRect(origin: .zero, size: size)
         let window = NSWindow(contentRect: view.frame, styleMask: [.borderless],
                               backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
         window.appearance = NSAppearance(named: .darkAqua)
         window.contentView = view
         view.layoutSubtreeIfNeeded()
         RunLoop.main.run(until: Date().addingTimeInterval(wait))
+        // The window goes once drawn: left open, it would draw itself again each time the
+        // model it shows changes, for every picture of a film.
+        defer {
+            window.contentView = nil
+            window.orderOut(nil)
+        }
         guard let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return nil }
         view.cacheDisplay(in: view.bounds, to: rep)
         return rep
@@ -287,6 +335,40 @@ enum Snapshots {
                               + "[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle",
                           "-loop", "0", url.path]
         guard (try? task.run()) != nil else { return plainGif(url, frames, frame) }
+        task.waitUntilExit()
+        if task.terminationStatus == 0 { print(url.lastPathComponent) }
+    }
+
+    /// Draws `frames` pictures and puts them together as a film of `fps` pictures a second,
+    /// each as large as the window draws it. `after` is told once each picture is drawn.
+    private static func mp4(_ url: URL, _ frames: Int, fps: Int, _ frame: (Int) -> RootView,
+                            after: (Int) -> Void = { _ in }) {
+        guard let ffmpeg else { return print("no ffmpeg: \(url.lastPathComponent) not made") }
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("muninn-film-" + UUID().uuidString)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        for i in 0..<frames {
+            if let rep = draw(frame(i), wait: 0.03),
+               let data = rep.representation(using: .png, properties: [:]) {
+                try? data.write(to: dir.appendingPathComponent(String(format: "%05d.png", i)))
+            }
+            after(i)
+        }
+        if let keep = ProcessInfo.processInfo.environment["MUNINN_FILM_FRAMES"] {
+            let to = URL(fileURLWithPath: keep).appendingPathComponent(url.deletingPathExtension().lastPathComponent)
+            try? FileManager.default.createDirectory(at: to.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? FileManager.default.removeItem(at: to)
+            try? FileManager.default.copyItem(at: dir, to: to)
+        }
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: ffmpeg)
+        task.arguments = ["-v", "error", "-y", "-framerate", String(fps),
+                          "-i", dir.appendingPathComponent("%05d.png").path,
+                          "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2",
+                          "-c:v", "libx264", "-preset", "slow", "-crf", "15", "-pix_fmt", "yuv420p",
+                          "-r", String(fps), "-movflags", "+faststart", url.path]
+        guard (try? task.run()) != nil else { return }
         task.waitUntilExit()
         if task.terminationStatus == 0 { print(url.lastPathComponent) }
     }
@@ -487,7 +569,7 @@ enum Snapshots {
          "video_cameras": {"mode": "per_camera"}}
         """)
 
-    private static func model(_ screen: AppModel.Screen, _ fill: (AppModel) -> Void = { _ in }) -> AppModel {
+    static func model(_ screen: AppModel.Screen, _ fill: (AppModel) -> Void = { _ in }) -> AppModel {
         let m = AppModel()
         m.remember = false
         m.drives = drives

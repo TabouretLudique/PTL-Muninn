@@ -296,7 +296,8 @@ built from the engine's codes and counts.
 | `Projects.swift` | importing into a project: "Where should this card go?" (`WhereQuestion`), the list of project folders with a search and Finder (`PickScreen`), the home rows with "Hide for now" and Undo (`ProjectRow`, `DoneToast`; the engine's `project_done`) |
 | `DiskImagePicture.swift` | the picture behind the window of the disk image people download (`PTLMuninn --dmg-background`) |
 | `SettingsScreen.swift` | the two drives, what the backup drive gets (the card as it is, or each import in the same folders, with the FreeFileSync line) and when it is copied, the words between braces, the file names (per kind, a switch "Rename on import" and, while it is on, the box to type how with the engine's example under it), the tree of the working drive (the words between braces inside its box, folders typed in place, the engine's example under each pattern, the choice of camera folders, the Videos Inbox, the project folder with its two folders, the folders added to every new one, the words of your own, "In a project, photos go to" (`ProjectPhotos`) and the choice of having project folders at all), what a clean import takes (with "Ask where to import") (what makes a photo a rated or marked one, older photos and videos, the XML files of clips, under a line that says a field backup takes the whole card), the language |
-| `Raven.swift` | the raven, the card and the drive drawn from the icon's outlines: the short flight on the starting screen, the progress bar of a copy (`RavenBar`), and the turn round the card or the drive while it is read (`RavenOrbit`); the last two draw the welcome's raven (`RavenFigure`) |
+| `Raven.swift` | the raven, the card and the drive drawn from the icon's outlines: the short flight on the starting screen, the progress bar of a copy (`RavenBar`, drawn by `BarPicture`, following the engine through `BarFlight`), and the turn round the card or the drive while it is read (`RavenOrbit`); the last two draw the welcome's raven |
+| `Pacing.swift` | made-up words of the engine in the rhythm of a real copy (`EngineFeed`), for the films and `--pacing`, the trial that measures how evenly the moving ravens are drawn |
 | `RavenCharacter.swift` | the welcome's raven for the other screens: `RavenFigure` draws a `RavenPose` anywhere, `RavenPose.flying` and `.perched` make its poses, `RavenWings` its beats and glides; what became of the card (`DoneOutcome`), the card of the done screen with its badge (`DoneMark`, `DoneCard`), and the raven's flight from the copy's bar to that card (`RavenLanding`, drawn by `DoneRaven` over the window) |
 | `WelcomeRaven.swift` | the welcome's film (`WelcomeRavenFlight`): the raven of the logo leaves the card, lands on the drive, looks at you and blinks, flies back and is the rune again. The pose of each moment (`RavenPose`), the raven in parts cut from the logo's outline (`RavenRig`), and where the card, the drive and the arc are (`WelcomeStage`) |
 | `L10n.swift` | reads the sentences, picks the plural form, keeps the chosen language |
@@ -487,18 +488,41 @@ pressed while the engine works: that button shows a spinner, the others dim.
 
 **The raven.** On the progress bar of a copy it flies from the card to the
 drive and makes one loop as the copy passes the middle (`RavenBar`). It is the
-welcome's raven seen from above: beats a little uneven in pace, then a glide
-with the wings held out (`RavenWings`, a 3.1 second cycle), the feather tips a
-moment late, a slow roll from side to side, a small lift on each downstroke,
-and a lean into the loop. Where it is on the bar is the copy's progress and
-nothing else; nothing it does waits for the copy or moves the bar. While a
-card or the working drive is read it flies round a big drawing of it
-(`RavenOrbit`), faster on the way down, slower on the way up, leaning into
-both ends. Both redraw at most 50 times a second, only while the window can be
-seen and the app is in front; with Reduce Motion on they are still.
+welcome's raven seen from above: a few beats, each a little longer or shorter
+than the last, then a glide with the wings held out (`RavenWings`: rounds of
+6, 4 and 7 beats with glides of 0.85, 0.6 and 1 second, about 11 seconds in
+all). Beating and gliding are one movement: the beat slows into the pose of the
+glide and leaves it by a slow first stroke down, so the wings never change
+speed at once. The feather tips follow a moment late; a slow roll from side to
+side, a small lift after each downstroke, and a lean into the loop. The loop
+takes 1.8 seconds, leaves the bar and comes back to it slowly, and is a little
+lower than it was, clear of the words above.
+
+**The bar between two words of the engine** (`BarFlight`, decision 52). The
+engine says how far a copy is about every 80 ms (`PROGRESS_EVERY`). The bar
+and its raven show one value that follows what was said as a weight on a
+spring that never bounces: about a tenth of a second behind a steady copy, a
+little looser when the words come further apart, so it glides from one to the
+next. It never passes what the engine said and never guesses ahead: when the
+copy waits, it comes to rest on the last word. A file copied again takes it
+back. Each copy or comparison has its own (`AppModel.transfer`), and a window
+not looked at shows exactly the last word, with no loop for a middle passed
+unseen. The counters under the title are the engine's own numbers.
+
+**Sixty pictures a second, of the picture only.** The bar's line and raven are
+one `Canvas` (`BarPicture`), and the reading screens' raven one `RavenFigure`:
+only they are drawn again, at most 60 times a second (`Pacing.interval`), on a
+monotonic clock (`FilmClock`) that counts only while they move. The rest of the
+screen is drawn when the engine speaks, as before. The bar's raven tells the
+window where it is by writing it into a shared object (`RavenSpot`), not
+through a preference, so nothing else is drawn again for it. While a card or
+the working drive is read it flies round a big drawing of it (`RavenOrbit`),
+faster on the way down, slower on the way up, leaning into both ends. Both
+move only while the window can be seen and the app is in front; with Reduce
+Motion on they are still and the bar follows the engine word by word.
 
 **From the copy to the done screen** (about two seconds). The bar's raven
-says where it is (`RavenSpotKey`, in the window's points, kept without
+says where it is (`RavenSpot`, in the window's points, kept without
 redrawing the window). When the screen goes from a copy to the done screen,
 `RootView` starts a landing (`LandingStart`) and `DoneRaven`, over the whole
 window and taking no click, draws `RavenLanding`: the raven climbs from the end
@@ -651,9 +675,21 @@ the app quits, as Sparkle always does.
   `welcome-close/`, for a closer look. `MUNINN_FILM_AT=2.9,3.24,3.33` writes only
   that picture at those seconds (`welcome-at-2.90.png`, at the size of
   `MUNINN_FILM_CLOSE`, 4 if not given), in a moment, for stills of one pose.
+  `MUNINN_FILM_ONLY=smooth` writes `copying-60fps.mp4`: a copy at 60 pictures
+  a second fed with made-up words of the engine in its real rhythm, uneven on a
+  slow stretch, with three waits (`EngineFeed.film`), then the landing; beside
+  it `copying-60fps.csv`, what was said and what the bar showed, picture by
+  picture, and `copying-60fps-as-before.mp4`, its first twelve seconds with the
+  bar drawn word by word, to compare.
   `docs/screens/` holds the last set. Look at them
   after any change to a screen, and in each language once it is translated:
   this is how to see that a longer sentence still fits.
+- `PTLMuninn --pacing [seconds]` checks the bar against made-up words of the
+  engine (never ahead, never back, its largest move per picture), then opens
+  the smallest window on the copying screen for a few seconds each: 60
+  pictures a second, at most 50, as fast as the screen, and hidden. It prints
+  how evenly the pictures came and the share of a processor used. It reads no
+  card and writes nothing.
 - `PTLMuninn --selftest --card F --pull-card [eject|settings]` waits on the
   card screen (or on the done screen after `--do`) until the folder F is gone,
   and fails unless the window then shows the inbox. Whoever runs it renames

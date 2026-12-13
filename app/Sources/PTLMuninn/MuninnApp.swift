@@ -9,7 +9,8 @@ enum Main {
             guard let i = args.firstIndex(of: flag), i + 1 < args.count else { return nil }
             return args[i + 1]
         }
-        if args.contains("--snapshot") || args.contains("--film") || args.contains("--selftest") {
+        if args.contains("--snapshot") || args.contains("--film") || args.contains("--selftest")
+            || args.contains("--pacing") {
             // Pictures and trials leave no trace in what the app remembers.
             L10n.shared.remember = false
             if let language = value("--language") { L10n.shared.language = language }
@@ -28,6 +29,11 @@ enum Main {
         }
         if let mode = value("--update-trial") {
             MainActor.assumeIsolated { UpdateTrial.run(mode) }
+        }
+        if args.contains("--pacing") {
+            let seconds = value("--pacing").flatMap { Double($0) } ?? 8
+            Task { @MainActor in exit(await Pacing.run(seconds: seconds)) }
+            NSApplication.shared.run()
         }
         if args.contains("--selftest") {
             Task { @MainActor in exit(await SelfTest.run(args)) }

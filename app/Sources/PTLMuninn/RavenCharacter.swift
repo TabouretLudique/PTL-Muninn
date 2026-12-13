@@ -61,37 +61,111 @@ extension RavenPose {
 }
 
 /// How the wings move in flight, for every raven of the app but the welcome's, which has
-/// its own: beats a little uneven in pace, then a glide with the wings held out, then beats
-/// again. The feather tips follow a moment late.
+/// its own: a few beats, each a little longer or shorter than the last, then a glide with
+/// the wings held out, then beats again, never twice the same count in a row. The feather
+/// tips follow a moment late.
+///
+/// Beating and gliding are one movement, not two mixed together: the beat slows down as it
+/// comes to the pose of the glide and stops there, and leaves it by a first slow stroke
+/// down. Nothing is cross-faded, so the wings never change speed at once.
 enum RavenWings {
     /// How much later the feather tips move than the rest of the wing, in seconds.
     static let lag = 0.06
-    /// One beat and one glide make a cycle of this many seconds.
-    static let cycle = 3.1
+    /// How fast a beat goes once it is under way: about 2.4 beats a second.
+    static let pace = 7.4
+    /// The wings held out in a glide (0 is the pose of the logo, 1 is down and swept back).
+    static let held = 0.62
+    /// A beat goes from `high` (wings up and forward) down by `deep` and back.
+    private static let high = 0.35, deep = 0.8
+    /// Where in a beat the wings pass the pose of the glide on their way down.
+    private static let start = asin(((held - high) / deep).squareRoot())
+    /// Seconds for the beat to pick up after a glide, and to die down into the next.
+    private static let rise = 0.34, fall = 0.5
+    /// One round after the other, then again from the first: so many beats, then so many
+    /// seconds of gliding.
+    private static let rounds: [(beats: Double, glide: Double)] = [(6, 0.85), (4, 0.6), (7, 1.0)]
+
+    private static func beating(_ round: (beats: Double, glide: Double)) -> Double {
+        round.beats * .pi / pace + (rise + fall) / 2
+    }
+
+    /// One time round all of them, in seconds.
+    static let cycle = rounds.reduce(0) { $0 + beating($1) + $1.glide }
+
+    /// One moment of a flight.
+    struct Moment {
+        /// Where in a beat the wings are, in radians: a whole beat is π.
+        var stroke = start
+        /// How fast the beat goes, from 0 (held) to 1 (under way).
+        var rate = 0.0
+        /// How deep this beat goes, about `deep`.
+        var depth = deep
+        /// How far through a glide, 0 to 1; 0 while the wings beat.
+        var glide = 0.0
+    }
+
+    /// The integral of a smooth step from 0 to 1: how far a beat got while it picked up.
+    private static func gathered(_ x: Double) -> Double {
+        let c = min(max(x, 0), 1)
+        return c * c * c - c * c * c * c / 2
+    }
+
+    static func moment(_ t: Double) -> Moment {
+        var at = t.truncatingRemainder(dividingBy: cycle)
+        if at < 0 { at += cycle }
+        for (index, round) in rounds.enumerated() {
+            let beats = beating(round)
+            if at < beats {
+                let whole = round.beats * .pi
+                var stroke: Double, rate: Double
+                if at < rise {
+                    stroke = pace * rise * gathered(at / rise)
+                    rate = RavenPose.ease(at / rise)
+                } else if at > beats - fall {
+                    stroke = whole - pace * fall * gathered((beats - at) / fall)
+                    rate = RavenPose.ease((beats - at) / fall)
+                } else {
+                    stroke = pace * (rise / 2 + at - rise)
+                    rate = 1
+                }
+                // No two beats the same: some take a little longer, some go a little deeper.
+                // Both come back to nothing where the beating starts and ends.
+                let through = stroke / whole
+                let uneven = [0.3, -0.24, 0.27][index % 3] * sin(Double(2 + index % 2) * .pi * through)
+                return Moment(stroke: start + stroke + uneven,
+                              rate: rate,
+                              depth: deep * (1 + 0.07 * sin(5 * .pi * through + 2 * Double(index))))
+            }
+            at -= beats
+            if at < round.glide { return Moment(glide: at / round.glide) }
+            at -= round.glide
+        }
+        return Moment()
+    }
 
     /// The wings `t` seconds into a flight: 0 is the pose of the logo, wings up; 1 is down
     /// and swept back (as `Raven.moved` turns them).
     static func sweep(_ t: Double) -> Double {
-        // About 2.4 beats a second, each a little longer or shorter than the last.
-        let beat = 0.35 + 0.8 * pow(sin(t * 7.4 + 0.35 * sin(2.3 * t)), 2)
-        let k = glide(t)
-        return beat + (0.62 + 0.04 * sin(5 * t) - beat) * k
+        let m = moment(t)
+        let down = pow(sin(m.stroke), 2) - pow(sin(start), 2)
+        // Held out, the wings open a little wider, then come back.
+        return held + m.depth * down - 0.04 * pow(sin(.pi * m.glide), 2)
     }
 
-    /// 1 while the wings are held out in a glide, 0 while they beat.
-    static func glide(_ t: Double) -> Double {
-        let c = (t / cycle).truncatingRemainder(dividingBy: 1)
-        let at = c < 0 ? c + 1 : c
-        return RavenPose.ease((at - 0.62) / 0.08) - RavenPose.ease((at - 0.9) / 0.08)
+    /// A short flight that only beats, with no glide: the way to the done screen's card.
+    static func steady(_ t: Double) -> Double {
+        high + deep * pow(sin(t * pace + 0.35 * sin(2.3 * t)), 2)
     }
 
     /// A slow roll from side to side in straight flight: one wing, then the other, looks a
     /// little longer.
     static func roll(_ t: Double) -> Double { 0.05 * sin(1.3 * t) + 0.02 * sin(3.1 * t + 1) }
 
-    /// How far each downstroke lifts the body, from -1 to 1. Nothing while gliding.
+    /// How far the body is lifted, about -1 to 1: up a moment after each stroke down, and
+    /// sinking a little through a glide, until the next stroke takes it up again.
     static func lift(_ t: Double) -> Double {
-        sin(2 * (t * 7.4 + 0.35 * sin(2.3 * t)) - 0.6) * (1 - glide(t))
+        let m = moment(t)
+        return sin(2 * m.stroke - 0.6) * m.rate - 0.45 * pow(sin(.pi * m.glide), 2)
     }
 }
 
@@ -243,17 +317,9 @@ struct PerchKey: PreferenceKey {
     }
 }
 
-/// Where the raven of a copy's bar is, in the window's points (`RootView.space`): the done
-/// screen's raven takes off from there.
-struct RavenSpotKey: PreferenceKey {
-    static let defaultValue: CGPoint? = nil
-    static func reduce(value: inout CGPoint?, nextValue: () -> CGPoint?) {
-        value = nextValue() ?? value
-    }
-}
-
-/// The last place of the bar's raven, kept without drawing the window again each time
-/// it moves.
+/// The last place of the bar's raven, in the window's points (`RootView.space`): the done
+/// screen's raven takes off from there. The bar writes it at each picture (it finds this
+/// through the environment, `ravenSpot`), and nothing is drawn again when it changes.
 final class RavenSpot {
     var point: CGPoint?
     /// The last place seen in any window: the films take off from there.
@@ -346,8 +412,8 @@ struct RavenLanding {
         let flying = 1 - e(0.7 * a, 0.22 * a)
         pose.bank = min(max(2.2 * wrapped, -0.18), 0.18) * flying
         // The wings beat, glide, then come forward to brake as it slows.
-        pose.sweep = RavenWings.sweep(t + 0.4) * flying
-        pose.sweepTips = RavenWings.sweep(t + 0.4 - RavenWings.lag) * flying
+        pose.sweep = RavenWings.steady(t + 0.4) * flying
+        pose.sweepTips = RavenWings.steady(t + 0.4 - RavenWings.lag) * flying
         // Seen from the side as it comes down, the tail spread, the feet out.
         pose.profile = e(0.72 * a, 0.26 * a)
         pose.fan = e(0.66 * a, 0.2 * a) - e(a + 0.02, 0.3)

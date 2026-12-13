@@ -4,6 +4,11 @@ What changed in PTL Muninn, newest first.
 
 ## Since 0.1.0
 
+- **The copy's bar glides.** The bar and its raven now move at sixty pictures
+  a second and follow the copy smoothly between two words of the engine,
+  never ahead of what is copied; when the copy waits, they wait. The raven's
+  wings go from beating to gliding without a jerk, and its loop half way is a
+  little softer and clear of the words above it.
 - **The raven lands on the card when a copy ends.** It leaves the copy's bar,
   flies to the card above the done screen's title, lands on its top edge,
   folds its wings and looks at you. The card's badge says what became of it:

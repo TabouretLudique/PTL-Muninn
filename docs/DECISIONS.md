@@ -1158,3 +1158,31 @@ falls back to the engine's sentence; it never makes up a reason.
 with the same engine command (`project_done`): the row comes back with the
 next import into that project, and no file moves.
 
+## 52. The copy's bar follows the engine smoothly, at sixty pictures a second (2026-12-12)
+
+Pierre found the raven's flight on the copying screen a little choppy. The
+engine says how far a copy is about every 80 ms (`PROGRESS_EVERY`), and the bar
+jumped to each new value, so it went forward in steps; the raven was drawn at
+most 50 times a second.
+
+**The bar shows one value that follows the engine and never passes it**
+(`BarFlight`). It moves as a weight on a spring that never bounces: no easing
+curve started again at each word (which would speed up and slow down each
+time), and no guess at the next word. When the copy waits, the bar rests on
+the last word. Set aside: drawing the bar ahead at the copy's measured speed.
+It is smoother through a wait, but it would show bytes not yet copied, and
+the bar is the truth.
+
+**Sixty pictures a second, of the bar and the raven only**, on the monotonic
+clock the welcome uses, paused when the window cannot be seen or the app is
+behind another. The bar's raven no longer tells the window where it is through
+a preference, which drew the whole window again at each picture.
+
+**The engine is unchanged**: it speaks no more often than before.
+
+Measured (`PTLMuninn --pacing`, the smallest window, a made-up copy at the
+engine's rhythm): 60.1 pictures a second, none late by half a picture, at
+about 14 % of one processor core, the same as at 50; nothing drawn while the
+window is hidden. Over three made-up copies the bar was never ahead of the
+engine and never went back, and its largest move between two pictures was
+0.44 points where the engine's own steps reach 2.1.

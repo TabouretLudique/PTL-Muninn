@@ -7546,7 +7546,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ce projet réapparaîtra lors du prochain import dans ce dossier. Tes fichiers restent exactement où ils sont."
+            "value": "Ce projet réapparaîtra lors du prochain import dans ce dossier. Les fichiers restent exactement où ils sont."
           }
         },
         "es": {

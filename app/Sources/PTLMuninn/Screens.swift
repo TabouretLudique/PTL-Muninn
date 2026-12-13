@@ -16,6 +16,8 @@ struct RootView: View {
     var fixed: CGSize? = nil
     /// For films: the raven's landing on the done screen, `time` seconds in, from `from`.
     var landingAt: (time: Double, from: CGPoint)? = nil
+    /// For films: the bar of a copy, followed on the film's clock as the window follows it.
+    var filmFlight: BarFlight? = nil
     static let usual = CGSize(width: 720, height: 820)
     static let least = CGSize(width: 560, height: 640)
     /// In a very wide window the screens stay a column in the middle.
@@ -52,12 +54,8 @@ struct RootView: View {
         }
         .id(words.language)         // a new language draws every sentence again
         .coordinateSpace(name: Self.space)
-        .onPreferenceChange(RavenSpotKey.self) { point in
-            if let point {
-                spot.point = point
-                RavenSpot.lastSeen = point
-            }
-        }
+        .environment(\.ravenSpot, spot)
+        .environment(\.barFlight, filmFlight)
         // The raven of the done screen, over everything, on the card the screen drew.
         .overlayPreferenceValue(PerchKey.self) { anchor in
             GeometryReader { proxy in
@@ -1309,6 +1307,7 @@ struct RunningScreen: View {
                 }
                 RavenBar(fraction: total > 0 ? p["bytes_done"].double / total : 0, time: still,
                          loop: stillLoop)
+                    .id(model.transfer)         // a copy that follows another starts its own bar
                     .padding(.top, 12)
                 HStack(alignment: .firstTextBaseline) {
                     Text(p["file"].string).font(.system(size: 12.5, design: .monospaced))
@@ -1654,6 +1653,7 @@ struct ComparingScreen: View {
                     .padding(.top, 14)
                 RavenBar(fraction: total > 0 ? Double(done) / Double(total) : 0, time: still,
                          loop: stillLoop)
+                    .id(model.transfer)
                     .padding(.top, 12)
                 Text(p["file"].string).font(.system(size: 12.5, design: .monospaced))
                     .foregroundStyle(Theme.muted).lineLimit(1).truncationMode(.middle)

@@ -154,6 +154,8 @@ final class AppModel: ObservableObject {
     @Published var readDone = 0
     @Published var readTotal = 0
     @Published var progress: JSONValue = .null
+    /// One more for each copy or comparison started: the bar of one is not the bar of the next.
+    @Published var transfer = 0
     @Published var result: JSONValue = .null
     /// The run on screen was started from the plan in `plan`, not picked up again.
     @Published var runIsOfPlan = false
@@ -1138,6 +1140,7 @@ final class AppModel: ObservableObject {
         let back = screen
         let id = scan["scan_id"].string
         progress = .null
+        transfer += 1
         note = ""
         homeNote = ""
         homeNoteFolder = ""
@@ -1237,6 +1240,7 @@ final class AppModel: ObservableObject {
     private func carryOut(_ method: String, _ params: [String: Any]) async {
         guard let client else { return }
         progress = .null
+        transfer += 1
         failuresOpen = false
         homeNote = ""
         homeNoteFolder = ""
