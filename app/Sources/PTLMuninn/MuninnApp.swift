@@ -9,6 +9,14 @@ enum Main {
             guard let i = args.firstIndex(of: flag), i + 1 < args.count else { return nil }
             return args[i + 1]
         }
+        if args.contains("--raven-check") {
+            exit(MainActor.assumeIsolated { RavenCheck.run() })
+        }
+        if args.contains("--raven-trial") {
+            let seconds = value("--raven-trial").flatMap { Double($0) } ?? 6
+            Task { @MainActor in exit(await RavenTrial.run(seconds: seconds)) }
+            NSApplication.shared.run()
+        }
         if args.contains("--snapshot") || args.contains("--film") || args.contains("--selftest")
             || args.contains("--pacing") {
             // Pictures and trials leave no trace in what the app remembers.

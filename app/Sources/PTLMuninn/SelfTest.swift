@@ -30,6 +30,9 @@ import Foundation
 /// `--pull-card project` has "New project folder" open meanwhile: it must stay open, and
 /// "Back" must then lead to the inbox, not to a card that is gone.
 ///
+/// `--eject` presses "Eject card" on the done screen, for a card that is the disk image
+/// named with `--trial-volume` only.
+///
 /// `--compare` clicks "Compare" on the card screen, for the files the working drive
 /// already held: it reads the card and the working drive and writes on neither, and it
 /// needs MUNINN_DATA_DIR, so that a trial never changes a real ledger. With
@@ -241,7 +244,9 @@ enum SelfTest {
                     say("destination: \(model.plan["dest_root"].string) (\(model.targetName))")
                     continue
                 }
+                say("Huginn could come: \(DuetCheck.eligible(runs: [model.before, r], safe: model.safe))")
                 if args.contains("--pull-card") { return await pulled(model, value("--pull-card") ?? "") }
+                if args.contains("--eject") { return await ejected(model, trial: value("--trial-volume")) }
                 model.quit()
                 return r["failed"].int + model.before["failed"].int == 0 ? 0 : 1
             case .failure:
@@ -251,6 +256,24 @@ enum SelfTest {
             }
         }
         return fail(model, "timed out")
+    }
+
+    /// "Eject card" on the done screen, as a click does it: only for the disk image named
+    /// with --trial-volume, never a real card. macOS must eject it, the window must count
+    /// the eject (the raven goes home only then) and show the inbox.
+    private static func ejected(_ model: AppModel, trial: String?) async -> Int32 {
+        let root = model.scan["source"]["root"].string
+        guard let trial, root == "/Volumes/\(trial)" || root.hasPrefix("/Volumes/\(trial)/") else {
+            return fail(model, "--eject is for the disk image named with --trial-volume only. Card: \(root)")
+        }
+        let before = model.ejected
+        model.ejectCard()
+        try? await Task.sleep(nanoseconds: 500_000_000)
+        let counted = model.ejected == before + 1
+        say("eject: screen \(model.screen), counted: \(counted), "
+            + "card still mounted: \(FileManager.default.fileExists(atPath: root))")
+        model.quit()
+        return counted && model.screen == .noCard ? 0 : 1
     }
 
     /// The card on screen is pulled out: the window has to go back to the inbox by itself,
@@ -379,6 +402,8 @@ enum SelfTest {
             say("inbox \(f["key"].string): \(f["photos"].int) photos")
         }
         say("eject note: \(model.note.isEmpty ? "none" : model.note)")
+        // An eject macOS could not do is not counted: the raven does not go home for it.
+        say("ejects counted: \(model.ejected)")
         model.quit()
         return 0
     }

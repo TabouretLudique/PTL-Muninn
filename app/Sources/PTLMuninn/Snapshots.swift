@@ -121,6 +121,9 @@ enum Snapshots {
                 return RootView(model: raw, still: time, fixed: RootView.usual)
             }
         }
+        // The raven's moments, each as the window shows it, sixty pictures a second
+        // (`RavenFilms`): MUNINN_FILM_ONLY="raven" for all of them, "raven04" for one.
+        ravenFilms(into: out, wanted: wanted)
         guard wanted("reading") || wanted("copying") || wanted("landing") || wanted("comparing") else { return }
 
         // The card being read: two turns of the raven round it (3.4 seconds each).
@@ -217,7 +220,7 @@ enum Snapshots {
 
     // ---- drawing -----------------------------------------------------------------------
 
-    private static func prepare(_ folder: String) -> URL {
+    static func prepare(_ folder: String) -> URL {
         _ = NSApplication.shared
         NSApp.appearance = NSAppearance(named: .darkAqua)
         let out = URL(fileURLWithPath: folder)
@@ -225,7 +228,7 @@ enum Snapshots {
         return out
     }
 
-    private static func draw(_ root: RootView, wait: TimeInterval = 0.2,
+    static func draw(_ root: RootView, wait: TimeInterval = 0.2,
                              size: CGSize = RootView.usual) -> NSBitmapImageRep? {
         let view = NSHostingView(rootView: root)
         view.frame = NSRect(origin: .zero, size: size)
@@ -249,7 +252,7 @@ enum Snapshots {
 
     /// The films run at the speed of the window, 50 ms a picture. MUNINN_FILM_FPS draws
     /// the welcome at another pace, for a closer look.
-    private static let fps = 20
+    static let fps = 20
     private static let welcomeFps = Int(ProcessInfo.processInfo.environment["MUNINN_FILM_FPS"] ?? "") ?? fps
 
     /// A small scene drawn larger (3 pixels a point), as a GIF at the films' pace: for a
@@ -341,7 +344,7 @@ enum Snapshots {
 
     /// Draws `frames` pictures and puts them together as a film of `fps` pictures a second,
     /// each as large as the window draws it. `after` is told once each picture is drawn.
-    private static func mp4(_ url: URL, _ frames: Int, fps: Int, _ frame: (Int) -> RootView,
+    static func mp4(_ url: URL, _ frames: Int, fps: Int, size: CGSize = RootView.usual, _ frame: (Int) -> RootView,
                             after: (Int) -> Void = { _ in }) {
         guard let ffmpeg else { return print("no ffmpeg: \(url.lastPathComponent) not made") }
         let dir = FileManager.default.temporaryDirectory
@@ -349,7 +352,7 @@ enum Snapshots {
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
         for i in 0..<frames {
-            if let rep = draw(frame(i), wait: 0.03),
+            if let rep = draw(frame(i), wait: 0.03, size: size),
                let data = rep.representation(using: .png, properties: [:]) {
                 try? data.write(to: dir.appendingPathComponent(String(format: "%05d.png", i)))
             }
@@ -583,7 +586,7 @@ enum Snapshots {
         return m
     }
 
-    private static func samples() -> [(String, AppModel)] {
+    static func samples() -> [(String, AppModel)] {
         [
             ("00-starting", model(.starting)),
             // Opened from the disk image: the question before anything else (decision 48).
@@ -1052,7 +1055,7 @@ enum Snapshots {
                                "old_left_out": 0, "seen_not_kept": 0}}}
         """)
 
-    private static func rest() -> [(String, AppModel)] {
+    static func rest() -> [(String, AppModel)] {
         [
             ("16-copying", model(.running) {
                 $0.runIsOfPlan = true
@@ -1355,7 +1358,7 @@ enum Snapshots {
 
     /// What the engine answers to `overview`: the three folders of the inbox and where
     /// the kept photos are.
-    private static func overview(cull: Int, picks: Int = 0, bin: Int = 0, kept: Int = 0,
+    static func overview(cull: Int, picks: Int = 0, bin: Int = 0, kept: Int = 0,
                                  imports: Int = 1, videos: Int = 0,
                                  projects: [JSONValue] = []) -> JSONValue {
         let month = "2025-12-00-Polynesia"
@@ -1453,7 +1456,7 @@ enum Snapshots {
             """)
     }
 
-    private static func home() -> [(String, AppModel)] {
+    static func home() -> [(String, AppModel)] {
         [
             // Right after an import, the card out: everything waits in To Cull.
             ("31-inbox-to-cull", model(.noCard) {
