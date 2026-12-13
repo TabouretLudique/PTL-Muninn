@@ -298,7 +298,11 @@ built from the engine's codes and counts.
 | `SettingsScreen.swift` | the two drives, what the backup drive gets (the card as it is, or each import in the same folders, with the FreeFileSync line) and when it is copied, the words between braces, the file names (per kind, a switch "Rename on import" and, while it is on, the box to type how with the engine's example under it), the tree of the working drive (the words between braces inside its box, folders typed in place, the engine's example under each pattern, the choice of camera folders, the Videos Inbox, the project folder with its two folders, the folders added to every new one, the words of your own, "In a project, photos go to" (`ProjectPhotos`) and the choice of having project folders at all), what a clean import takes (with "Ask where to import") (what makes a photo a rated or marked one, older photos and videos, the XML files of clips, under a line that says a field backup takes the whole card), the language |
 | `Raven.swift` | the raven, the card and the drive drawn from the icon's outlines: the short flight on the starting screen, the progress bar of a copy (`RavenBar`, drawn by `BarPicture`, following the engine through `BarFlight`), and the turn round the card or the drive while it is read (`RavenOrbit`); the last two draw the welcome's raven |
 | `Pacing.swift` | made-up words of the engine in the rhythm of a real copy (`EngineFeed`), for the films and `--pacing`, the trial that measures how evenly the moving ravens are drawn |
-| `RavenCharacter.swift` | the welcome's raven for the other screens: `RavenFigure` draws a `RavenPose` anywhere, `RavenPose.flying` and `.perched` make its poses, `RavenWings` its beats and glides; what became of the card (`DoneOutcome`), the card of the done screen with its badge (`DoneMark`, `DoneCard`), and the raven's flight from the copy's bar to that card (`RavenLanding`, drawn by `DoneRaven` over the window) |
+| `RavenCharacter.swift` | the welcome's raven for the other screens: `RavenFigure` and `RavenSprite` draw a `RavenPose` anywhere (Muninn's amber or Huginn's honey gold, facing either way), `RavenPose.flying` and `.perched` make its poses, `RavenWings` its beats and glides; what became of the card (`DoneOutcome`), the card of the done screen with its badge (`DoneMark`, `DoneCard`), and the raven's flight from one place to a perch (`RavenLanding`) |
+| `RavenStage.swift` | the director: which raven moment plays now (`RavenStage`), where the screens' cards, drives, inbox and logo are (`.ravenPlace`, `RavenPlaces`), Huginn's memory (`DuetCheck`, `DuetLedger`), and the one layer over the window that draws every raven but the welcome's, the bar's and the reading circle's (`RavenLayer`) |
+| `RavenActs.swift` | the moments themselves, each a pure function of time: perches, takeoff, home to the rune (`HomeFlight`, `SealGlow`, `LogoGeometry`), the inbox guardian, Huginn and Muninn (`PairFlight`), the flight to the card being read (`ReadingFlight`, `OrbitPath`), the shy loop, the logo's play, the perched moments (hop, glance, sleep, waking) and the feather (`FeatherFall`) |
+| `RavenCheck.swift` | `--raven-check`, the rules of every moment checked without a window, and `--raven-trial`, the raven measured in a real window |
+| `RavenFilms.swift` | `--film` with `MUNINN_FILM_ONLY=raven`: every raven moment as a 60 fps film, from made-up screens |
 | `WelcomeRaven.swift` | the welcome's film (`WelcomeRavenFlight`): the raven of the logo leaves the card, lands on the drive, looks at you and blinks, flies back and is the rune again. The pose of each moment (`RavenPose`), the raven in parts cut from the logo's outline (`RavenRig`), and where the card, the drive and the arc are (`WelcomeStage`) |
 | `L10n.swift` | reads the sentences, picks the plural form, keeps the chosen language |
 | `Theme.swift` | the PTL dark palette, the button styles, how dates and sizes are written |
@@ -521,11 +525,21 @@ faster on the way down, slower on the way up, leaning into both ends. Both
 move only while the window can be seen and the app is in front; with Reduce
 Motion on they are still and the bar follows the engine word by word.
 
+**One director for the raven's moments** (`RavenStage`, decision 53). The
+screens mark where their card, drives, inbox tile and logo are
+(`.ravenPlace`); one layer over the window (`RavenLayer`), taking no click but
+on the raven itself, draws whatever the director says plays now: a landing,
+Huginn and Muninn, the flight home to the logo on an eject, the inbox's
+guardian, the flight to the card being read, the raven standing at rest and
+its small moments. `RootView` tells the director what happened (a new screen,
+a confirmed eject, a cleared inbox, the pointer, a click); the director never
+asks the engine anything. Its moments and rules are in
+`docs/RAVEN_ANIMATIONS.md` and `docs/RAVEN_EASTER_EGGS.md`.
+
 **From the copy to the done screen** (about two seconds). The bar's raven
 says where it is (`RavenSpot`, in the window's points, kept without
 redrawing the window). When the screen goes from a copy to the done screen,
-`RootView` starts a landing (`LandingStart`) and `DoneRaven`, over the whole
-window and taking no click, draws `RavenLanding`: the raven climbs from the end
+the director starts a landing, drawn by `RavenLayer`: the raven climbs from the end
 of the bar, turns, comes down on the card from above and to the right (once
 round a circle first when the card is safe), spreads its wings and tail to
 brake, puts its feet out, lands on the card's top edge, sinks on its legs,

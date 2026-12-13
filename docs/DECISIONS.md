@@ -1186,3 +1186,51 @@ about 14 % of one processor core, the same as at 50; nothing drawn while the
 window is hidden. Over three made-up copies the bar was never ahead of the
 engine and never went back, and its largest move between two pictures was
 0.44 points where the engine's own steps reach 2.1.
+
+## 53. One director for the raven, and the raven's personality (2026-12-12)
+
+Pierre asked for the raven to become a character across the app: going home
+into the logo when the card is ejected, guarding an inbox left with nothing to
+sort, a rare second raven (Huginn) when a card is fully protected, a golden
+feather now and then, and small moments of personality (curious, shy,
+sleeping, impatient, the logo's raven clicked). How each plays is in
+`docs/RAVEN_ANIMATIONS.md` and `docs/RAVEN_EASTER_EGGS.md`.
+
+**One director, one layer.** `RavenStage` decides which moment plays;
+`RavenLayer`, over the window, draws it where the screens say their pictures
+are. Each moment is a pure function of time, so a check or a film can draw any
+picture of it, and the screens' own drawing did not change: every screen
+without a raven is pixel for pixel what it was.
+
+**A flight wins over play, and nothing waits.** A flight or a celebration
+cancels play; a new screen ends what played; nothing is queued for later. One
+Muninn at a time, except while Huginn flies with him.
+
+**Only what macOS confirmed.** The raven goes home only after macOS says the
+card was ejected (the eject itself is asked for at once, as before); a card
+pulled out or a failed eject plays nothing. The guardian comes only after your
+own action left nothing to sort, never on launch or on coming back. Huginn
+comes only when the engine reports two checked copies on two different
+drives, "Safe to format", and no failure or file still waiting; photos you
+chose not to keep do not stop him, since "Safe to format" already counts them.
+None of it says anything about copies or formatting.
+
+**After an eject the waiting card has no raven for that visit**: the raven
+went home into the logo, and two ravens would contradict it.
+
+**The logo's raven may be clicked while a raven stands elsewhere**: the logo
+plays, the standing raven does not move, so there is still one Muninn in
+motion.
+
+**Huginn's memory stays on the Mac.** Three values in the app's own
+preferences: whether he came once, when he last came, whether he came for the
+last eligible copy. If he could not be shown, he is not counted.
+
+**At rest, nothing is drawn.** Moving moments draw at most sixty pictures a
+second on the monotonic clock and only while something moves; the waits
+(sleep, a glance) are one-shot wake-ups; the curious raven draws only while its
+head turns. Reduce Motion shows still pictures only.
+
+**Set aside:** a raven that turns its body round to look to its right (its
+body faces left; it looks right with its eyes and a cock of the head); sounds;
+a setting to turn the easter eggs off.

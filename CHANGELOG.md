@@ -4,6 +4,18 @@ What changed in PTL Muninn, newest first.
 
 ## Since 0.1.0
 
+- **The raven goes home when the card is ejected.** Once macOS has ejected
+  the card, the raven takes off, flies back to the header and becomes the
+  logo again, and a golden light goes once round its card. Nothing plays if
+  the eject failed or the card was pulled out.
+- **The raven guards an inbox you have just cleared.** When "Clear the rest"
+  or "Hide for now" leaves nothing to sort, it flies in and lands on the
+  inbox, and stays there.
+- **The raven waits with you.** It stands on the gray card while Muninn waits
+  for a card and flies from there to the card being read, stands on a new
+  card's picture, and, like any raven, has a few habits of its own.
+- With Reduce Motion on, every raven simply stands where it would land.
+
 - **The copy's bar glides.** The bar and its raven now move at sixty pictures
   a second and follow the copy smoothly between two words of the engine,
   never ahead of what is copied; when the copy waits, they wait. The raven's
