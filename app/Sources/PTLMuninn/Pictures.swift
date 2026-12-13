@@ -339,6 +339,8 @@ struct PlaceTile: View {
     var compact = false
     /// Said by the screen when it knows more than `full` and `here`.
     var sign: Sign? = nil
+    /// The drive's part in a safe copy, `working` or `backup`: where a raven may stand.
+    var role = ""
 
     private var state: Sign { sign ?? (full ? .full : here ? .none : .away) }
     private var warns: Bool { state == .toReceive || state == .toResume }
@@ -383,6 +385,7 @@ struct PlaceTile: View {
             DriveGlyph(color: tone, lit: state == .full, dashed: state == .away)
                 .overlay { if state == .away { Slash(color: tone, gap: Theme.panel) } }
                 .frame(width: width, height: height)
+                .ravenPlace(role == "backup" ? .backup : role == "working" ? .working : nil)
                 .padding(.top, badge * 0.35).padding(.trailing, badge * 0.45)
             if state != .away {
                 ZStack {
@@ -429,7 +432,8 @@ struct PlaceColumn: View {
             PlaceTile(name: Words.driveName(place["name"].string),
                       note: !here ? t("place.away") : t(backup ? "settings.backup" : "settings.working"),
                       full: full, here: here, compact: true,
-                      sign: full ? .full : !here ? .away : backup ? .toReceive : PlaceTile.Sign.none)
+                      sign: full ? .full : !here ? .away : backup ? .toReceive : PlaceTile.Sign.none,
+                      role: place["role"].string)
             Rectangle().fill(Theme.border).frame(height: 1)
             if have > 0 {
                 row("checkmark.circle.fill", full ? Theme.green : Theme.teal, t("place.held"),

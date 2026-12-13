@@ -586,44 +586,59 @@ struct RavenOrbit<Glyph: View>: View {
     var height: CGFloat
     @ViewBuilder var glyph: Glyph
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ravenStage) private var stage
     @State private var clock = FilmClock()
     @State private var active = Pacing.inFront
     @State private var visible = true
-    static var period: Double { 3.4 }
+    static var period: Double { OrbitPath.period }
 
-    private var playing: Bool { phase == nil && !reduceMotion && active && visible }
+    private var still: Bool { reduceMotion || stage?.reduceMotion == true }
+    private var playing: Bool { phase == nil && !still && active && visible }
     private var size: CGSize { CGSize(width: width + 150, height: height + 84) }
-    private var center: CGPoint { CGPoint(x: size.width / 2, y: size.height / 2) }
-    private var rx: Double { width / 2 + 52 }
-    private var ry: Double { height / 2 + 22 }
+    private var ellipse: OrbitPath.Ellipse {
+        OrbitPath.ellipse(frame: CGRect(origin: .zero, size: size), glyph: CGSize(width: width, height: height))
+    }
 
     var body: some View {
+        let e = ellipse
         ZStack {
             // What does not move is drawn once.
             Ellipse().stroke(Theme.border, style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [1, 7]))
-                .frame(width: rx * 2, height: ry * 2)
-                .position(center)
-            glyph.frame(width: width, height: height).position(center)
-            if let phase {
-                RavenFigure(pose: pose(phase, time: phase * Self.period))
-            } else if reduceMotion {
-                RavenFigure(pose: pose(0.88, time: nil))
+                .frame(width: e.rx * 2, height: e.ry * 2)
+                .position(e.center)
+            glyph.frame(width: width, height: height).position(e.center)
+            if still {
+                RavenFigure(pose: OrbitPath.pose(0.88, time: nil, e))
+            } else if let phase {
+                // A raven flying here from where it stood is drawn by the stage until it
+                // arrives: then it is this one.
+                if !(stage.map { $0.hidesOrbitRaven(at: $0.now()) } ?? false) {
+                    RavenFigure(pose: OrbitPath.pose(phase, time: phase * Self.period, e))
+                }
             } else if playing {
                 TimelineView(.animation(minimumInterval: Pacing.interval)) { timeline in
                     let time = clock.time()
                     let _ = Pacing.mark(timeline.date)
-                    RavenFigure(pose: pose((time / Self.period).truncatingRemainder(dividingBy: 1), time: time))
+                    if !(stage?.hidesOrbitRaven(at: CACurrentMediaTime()) ?? false) {
+                        RavenFigure(pose: OrbitPath.pose((time / Self.period).truncatingRemainder(dividingBy: 1),
+                                                         time: time, e))
+                    }
                 }
             } else {
                 // Not looked at: it stays where it was.
                 let time = clock.time()
-                RavenFigure(pose: pose((time / Self.period).truncatingRemainder(dividingBy: 1), time: time))
+                RavenFigure(pose: OrbitPath.pose((time / Self.period).truncatingRemainder(dividingBy: 1), time: time, e))
             }
         }
         .frame(width: size.width, height: size.height)
-        .onAppear { if playing { clock.resume() } }
+        .ravenOrbit(glyph: CGSize(width: width, height: height))
+        .onAppear {
+            if playing { clock.resume() }
+            stage?.orbitClock = clock
+        }
         .onChange(of: playing) { _, now in
             if now { clock.resume() } else { clock.pause() }
+            stage?.orbitClock = clock
         }
         .background(WindowVisibility { visible = $0 })
         .onReceive(NotificationCenter.default.publisher(
@@ -631,32 +646,5 @@ struct RavenOrbit<Glyph: View>: View {
         .onReceive(NotificationCenter.default.publisher(
             for: NSApplication.didResignActiveNotification)) { _ in active = Pacing.trial }
         .accessibilityHidden(true)
-    }
-
-    /// Where the raven is `p` of the way round: faster on the way down (the right side),
-    /// slower on the way up (the left), as a bird that trades height for speed.
-    private func place(_ p: Double) -> CGPoint {
-        let a = p * 2 * .pi
-        let angle = a + 0.16 * sin(a) - .pi / 2         // starts over the top, goes clockwise
-        return CGPoint(x: center.x + rx * cos(angle), y: center.y + ry * sin(angle))
-    }
-
-    private func pose(_ p: Double, time: Double?) -> RavenPose {
-        let spot = place(p)
-        let ahead = place(p + 0.004)
-        let back = place(p - 0.004)
-        let heading = atan2(ahead.x - back.x, -(ahead.y - back.y))
-        // How sharply the way bends here: most at both ends of the ellipse.
-        let bend = pow(cos(p * 2 * .pi), 2)
-        let unit: CGFloat = 50.0 / 560
-        guard let time else {
-            var still = RavenPose.flying(spot, unit: unit, heading: heading, time: 0)
-            still.sweep = 0.9
-            still.sweepTips = 0.9
-            return still
-        }
-        let lifted = CGPoint(x: spot.x, y: spot.y - 1.0 * RavenWings.lift(time))
-        return .flying(lifted, unit: unit, heading: heading, time: time,
-                       bank: 0.15 * bend + 0.4 * RavenWings.roll(time) * (1 - bend))
     }
 }

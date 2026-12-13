@@ -25,12 +25,32 @@ struct RootView: View {
     /// The window's points, for the raven that goes from one screen to the next.
     static let space = "root"
 
-    /// Where the copy's raven last was, and the landing on the done screen under way.
+    /// Where the copy's raven last was, and the raven's director: which moment plays.
+    /// Held, not watched: only the raven's layer is drawn again when it changes.
     @State private var spot = RavenSpot()
-    @State private var landing: LandingStart?
+    @State private var stage: RavenStage
     @State private var active = NSApplication.shared.isActive
     @State private var visible = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// For films: Reduce Motion as if it were on.
+    var stillMotion = false
+
+    init(model: AppModel, still: Double? = nil, stillLoop: Double? = nil, fixed: CGSize? = nil,
+         landingAt: (time: Double, from: CGPoint)? = nil, filmFlight: BarFlight? = nil,
+         stage: RavenStage? = nil, stillMotion: Bool = false) {
+        self.model = model
+        self.still = still
+        self.stillLoop = stillLoop
+        self.fixed = fixed
+        self.landingAt = landingAt
+        self.filmFlight = filmFlight
+        self.stillMotion = stillMotion
+        let director = stage ?? RavenStage()
+        if let landingAt, stage == nil {
+            director.filmLanding(from: landingAt.from, at: landingAt.time)
+        }
+        _stage = State(initialValue: director)
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -56,38 +76,59 @@ struct RootView: View {
         .coordinateSpace(name: Self.space)
         .environment(\.ravenSpot, spot)
         .environment(\.barFlight, filmFlight)
-        // The raven of the done screen, over everything, on the card the screen drew.
-        .overlayPreferenceValue(PerchKey.self) { anchor in
+        .environment(\.ravenStage, stage)
+        // The ravens, over everything: on the pictures the screens drew, and between them.
+        .overlayPreferenceValue(RavenPlacesKey.self) { anchors in
             GeometryReader { proxy in
-                if model.screen == .done, let anchor {
-                    DoneRaven(outcome: model.doneOutcome, card: proxy[anchor], size: proxy.size,
-                              landing: landing, film: landingAt)
-                }
+                RavenLayer(stage: stage, places: RavenPlaces(anchors, proxy), screen: model.screen,
+                           outcome: model.doneOutcome)
             }
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
         }
-        // From a copy to the done screen, the raven flies over: only when it can be seen
-        // moving. Anything else, and it simply stands on the card.
+        // The mouse over the window, and only over it: a raven that stands may look at it.
+        .onContinuousHover(coordinateSpace: .named(Self.space)) { phase in
+            switch phase {
+            case .active(let point): stage.cursorMoved(point)
+            case .ended: stage.cursorMoved(nil)
+            }
+        }
+        // A new screen: the moment the change brings, if it can be seen moving. A flight
+        // to the done screen, Huginn, the raven going home on an eject, the raven flying to
+        // the card being read. Anything else ends what played.
         .onChange(of: model.screen) { before, now in
-            if before == .running, now == .done, still == nil, !reduceMotion, active, visible,
-               let from = spot.point {
-                landing = LandingStart(from: from, since: CACurrentMediaTime())
-            } else if now != .done {
-                landing = nil
-            }
+            let ejected = model.ejected != stage.ejectsSeen
+            stage.ejectsSeen = model.ejected
+            let fromCopy = before == .running && now == .done
+            stage.screenChanged(from: before, to: now, .init(
+                ejected: ejected && now == .noCard,
+                spot: still == nil ? spot.point : nil,
+                duetEligible: fromCopy && DuetCheck.eligible(runs: [model.before, model.result], safe: model.safe),
+                outcome: model.doneOutcome))
         }
+        // "Clear the rest" or "Hide for now" answered: nothing left to sort brings the guardian.
+        // Told once the change of screen that came with it was told, whatever their order.
+        .onChange(of: model.inboxCleared) { _, _ in
+            DispatchQueue.main.async { stage.inboxCleared(caughtUp: model.inboxCaughtUp) }
+        }
+        .onAppear {
+            stage.ejectsSeen = model.ejected
+            stage.setReduceMotion(reduceMotion || stillMotion)
+            stage.setShown(still == nil && active && visible)
+        }
+        .onChange(of: reduceMotion) { _, on in stage.setReduceMotion(on || stillMotion) }
         .background(WindowVisibility { seen in
             visible = seen
-            if !seen { landing = nil }
+            stage.setShown(still == nil && active && visible)
         })
         .onReceive(NotificationCenter.default.publisher(
             for: NSApplication.didResignActiveNotification)) { _ in
             active = false
-            landing = nil
+            stage.setShown(false)
         }
         .onReceive(NotificationCenter.default.publisher(
-            for: NSApplication.didBecomeActiveNotification)) { _ in active = true }
+            for: NSApplication.didBecomeActiveNotification)) { _ in
+            active = true
+            stage.setShown(still == nil && visible)
+        }
         .frame(maxWidth: Self.widest)
         .frame(minWidth: fixed?.width ?? Self.least.width, idealWidth: fixed?.width ?? Self.usual.width,
                maxWidth: fixed?.width ?? .infinity,
@@ -163,6 +204,8 @@ struct Header: View {
             if let logo = Assets.logo {
                 Image(nsImage: logo).resizable().interpolation(.high)
                     .aspectRatio(contentMode: .fit).frame(height: 34)
+                    .ravenPlace(.logo)
+                    .overlay(alignment: .topLeading) { LogoTap() }
             } else {
                 Text("PTL Muninn").font(.system(size: 16, weight: .semibold))
             }
@@ -199,6 +242,25 @@ struct Header: View {
             }
         }
         .padding(.horizontal, 30).padding(.top, 12).padding(.bottom, 8)
+        .ravenPlace(.header)
+    }
+}
+
+/// A click on the raven of the logo, and only on its tile: the rune comes alive a moment.
+/// No sign of it anywhere, and nothing changes but the picture.
+struct LogoTap: View {
+    @Environment(\.ravenStage) private var stage
+
+    var body: some View {
+        GeometryReader { proxy in
+            let tile = LogoGeometry.tile(in: CGRect(origin: .zero, size: proxy.size))
+            Color.clear
+                .contentShape(Rectangle())
+                .frame(width: tile.width, height: tile.height)
+                .offset(x: tile.minX, y: tile.minY)
+                .onTapGesture { stage?.logoTapped() }
+        }
+        .accessibilityHidden(true)
     }
 }
 
@@ -612,6 +674,7 @@ struct NoCardScreen: View {
             VStack(spacing: 18) {
                 CardGlyph(color: Theme.borderStrong)
                     .frame(width: 84, height: 113)
+                    .ravenPlace(.waiting)
                     .frame(maxWidth: .infinity).padding(.vertical, 18)
                 // Connected or not is said by the drives at the top right. Only what they
                 // cannot say is written here: a drive that is not the one that was chosen.
@@ -765,6 +828,7 @@ struct CardScreen: View {
         return Page(title: nothingNew ? t("card.title.nothing") : t("card.title.new"), subtitle: subtitle,
              mark: card.map { height in
                  AnyView(CardGlyph(color: Theme.amber).frame(width: height * 580 / 780, height: height)
+                    .ravenPlace(height >= 40 ? .card : nil)
                     .accessibilityHidden(true))
              },
              lead: nothingNew ? AnyView(CheckMark()) : nil) {

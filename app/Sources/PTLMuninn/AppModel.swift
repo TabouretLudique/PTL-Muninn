@@ -156,6 +156,12 @@ final class AppModel: ObservableObject {
     @Published var progress: JSONValue = .null
     /// One more for each copy or comparison started: the bar of one is not the bar of the next.
     @Published var transfer = 0
+    /// One more each time macOS ejected the card at your click, and only then: the raven
+    /// goes back into the logo. A card pulled out, or an eject that failed, does not count.
+    @Published private(set) var ejected = 0
+    /// One more each time "Clear the rest" or "Hide for now" was done: the raven may come
+    /// to guard an inbox with nothing left to sort.
+    @Published private(set) var inboxCleared = 0
     @Published var result: JSONValue = .null
     /// The run on screen was started from the plan in `plan`, not picked up again.
     @Published var runIsOfPlan = false
@@ -671,6 +677,9 @@ final class AppModel: ObservableObject {
         watchForCard()
     }
 
+    /// The inbox, with no card in, says all caught up.
+    var inboxCaughtUp: Bool { screen == .noCard && overview.inboxCaughtUp }
+
     /// The window came back to the front, after a cull in another app: look again now.
     func lookAgain() {
         guard screen == .noCard, !working, !looking, let client else { return }
@@ -697,6 +706,7 @@ final class AppModel: ObservableObject {
             self.homeNote = t("home.cleared", [
                 "n": out["moved"].int,
                 "folder": URL(fileURLWithPath: out["to"].string).lastPathComponent])
+            self.inboxCleared += 1
         }
     }
 
@@ -1015,6 +1025,7 @@ final class AppModel: ObservableObject {
             _ = try await client.call("project_done", ["folder": row["folder"].string, "done": true])
             await self.loadOverview(client)
             self.doneProject = row
+            self.inboxCleared += 1
         }
     }
 
@@ -1333,6 +1344,7 @@ final class AppModel: ObservableObject {
             try NSWorkspace.shared.unmountAndEjectDevice(at: URL(fileURLWithPath: root))
             before = .null
             homeNote = ""
+            ejected += 1
             screen = .noCard
             watchForCard()
             lookAgain()

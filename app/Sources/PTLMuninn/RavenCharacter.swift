@@ -12,16 +12,50 @@ import SwiftUI
 struct RavenFigure: View {
     var pose: RavenPose
     var bleed: CGFloat = 0
+    var tint: RavenRig.Tint = .muninn
+    var mirrored = false
 
     var body: some View {
         Canvas { context, _ in
             var context = context
             context.translateBy(x: bleed, y: bleed)
-            RavenRig.draw(pose, in: &context)
+            RavenSprite(pose: pose, tint: tint, mirrored: mirrored).draw(in: context)
         }
         .padding(-bleed)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+}
+
+/// One raven to draw: its pose, its colours, which way it faces, how much it shows.
+/// Mirrored, it faces right when it stands; in flight a mirrored raven is drawn as the same
+/// pose would be (`facing` turns its heading and its lean the other way first).
+struct RavenSprite {
+    var pose: RavenPose
+    var tint: RavenRig.Tint = .muninn
+    var mirrored = false
+    var opacity = 1.0
+
+    /// `pose` as the window sees it, drawn facing right when `mirrored`.
+    static func facing(_ pose: RavenPose, mirrored: Bool, tint: RavenRig.Tint = .muninn,
+                       opacity: Double = 1) -> RavenSprite {
+        var drawn = pose
+        if mirrored {
+            drawn.heading = -pose.heading
+            drawn.bank = -pose.bank
+        }
+        return RavenSprite(pose: drawn, tint: tint, mirrored: mirrored, opacity: opacity)
+    }
+
+    func draw(in context: GraphicsContext) {
+        guard opacity > 0.001 else { return }
+        var context = context
+        if opacity < 1 { context.opacity = opacity }
+        if mirrored {
+            context.translateBy(x: 2 * pose.center.x, y: 0)
+            context.scaleBy(x: -1, y: 1)
+        }
+        RavenRig.draw(pose, in: &context, tint: tint)
     }
 }
 
@@ -219,6 +253,12 @@ enum DoneOutcome: Equatable {
         case .failed: return 0
         }
     }
+
+    /// How a raven lands on this card.
+    func mood(card: CGRect) -> RavenLanding.Mood {
+        RavenLanding.Mood(dip: dip, tilt: tilt, circle: celebrates ? min(38, card.height * 0.9) : 0,
+                          nod: self == .failed ? 0 : 1)
+    }
 }
 
 extension AppModel {
@@ -237,7 +277,7 @@ extension AppModel {
 
 /// The card of the done screen: the amber card of the logo with what became of it as a
 /// badge in its corner, and room above it for the raven that stands on it (drawn over
-/// the whole window by `DoneRaven`, which finds the card by `PerchKey`). `beside`: next
+/// the whole window by `RavenLayer`, which finds the card by `ravenPlace`). `beside`: next
 /// to the title, on a screen with much to say; the raven then stands over the title's line
 /// and no room is kept for it.
 struct DoneMark: View {
@@ -253,7 +293,7 @@ struct DoneMark: View {
         VStack(spacing: 0) {
             if !beside { Color.clear.frame(width: 1, height: height * Self.above) }
             DoneCard(outcome: outcome, height: height)
-                .anchorPreference(key: PerchKey.self, value: .bounds) { $0 }
+                .ravenPlace(.done)
         }
         .padding(.trailing, beside ? DoneCard.round(height) * 0.3 : 0)
         .accessibilityHidden(true)      // the title and the safe copies say it in words
@@ -309,14 +349,6 @@ struct LandingScene: View {
     }
 }
 
-/// The card of the done screen, for the raven that lands on it.
-struct PerchKey: PreferenceKey {
-    static let defaultValue: Anchor<CGRect>? = nil
-    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
-        value = value ?? nextValue()
-    }
-}
-
 /// The last place of the bar's raven, in the window's points (`RootView.space`): the done
 /// screen's raven takes off from there. The bar writes it at each picture (it finds this
 /// through the environment, `ravenSpot`), and nothing is drawn again when it changes.
@@ -324,13 +356,6 @@ final class RavenSpot {
     var point: CGPoint?
     /// The last place seen in any window: the films take off from there.
     static var lastSeen: CGPoint?
-}
-
-/// A landing under way: where from, and when it started on the Mac's monotonic clock.
-struct LandingStart: Equatable {
-    let id = UUID()
-    var from: CGPoint
-    var since: CFTimeInterval
 }
 
 // ---- from the copy to the done screen ---------------------------------------------------------
@@ -341,52 +366,91 @@ struct LandingStart: Equatable {
 /// puts its feet out and lands on the card's top edge, sinks on its legs, folds its wings,
 /// turns its head to you, tilts it and blinks once, then stands still.
 struct RavenLanding {
-    /// Where the raven was on the bar, flying to the right.
+    /// How it lands: how deep the body sinks on its legs, how far the head tilts once it
+    /// looks at you, the radius of the circle flown first (0: none), and the small nod as it
+    /// settles (0: none, after a failure).
+    struct Mood {
+        var dip: Double
+        var tilt: Double
+        var circle: CGFloat = 0
+        var nod: Double = 1
+    }
+
+    /// Where the raven was, flying.
     var from: CGPoint
-    /// The card it lands on.
-    var card: CGRect
-    var outcome: DoneOutcome
+    /// The middle of its feet once it stands, and its size then (points to a unit).
+    var feet: CGPoint
+    var unit: CGFloat
+    var mood: Mood
+    /// Its size at `from`: the bar's raven, unless said otherwise.
+    var startUnit: CGFloat = RavenLanding.barUnit
+    /// The way: it leaves `from` toward `from + launch`, and comes down on its feet from
+    /// `feet + approach`.
+    var launch = CGVector(dx: 24, dy: -110)
+    var approach = CGVector(dx: 150, dy: -64)
+    /// When its feet touch, in seconds.
+    var arrive: Double
+    /// Where in their beat the wings are as it starts (`RavenWings.steady`).
+    var wingTime = 0.4
+
+    /// The raven from the copy's bar to the card of the done screen.
+    init(from: CGPoint, card: CGRect, outcome: DoneOutcome) {
+        self.init(from: from, feet: Self.feet(on: card), unit: Self.unit(on: card),
+                  mood: outcome.mood(card: card), arrive: outcome.celebrates ? 1.3 : 1.0)
+    }
+
+    init(from: CGPoint, feet: CGPoint, unit: CGFloat, mood: Mood, arrive: Double,
+         startUnit: CGFloat = RavenLanding.barUnit, launch: CGVector = CGVector(dx: 24, dy: -110),
+         approach: CGVector = CGVector(dx: 150, dy: -64), wingTime: Double = 0.4) {
+        self.from = from
+        self.feet = feet
+        self.unit = unit
+        self.mood = mood
+        self.arrive = arrive
+        self.startUnit = startUnit
+        self.launch = launch
+        self.approach = approach
+        self.wingTime = wingTime
+    }
 
     /// The size of the bar's raven: `RavenShape` 52 points wide.
     static let barUnit: CGFloat = 52.0 / 560
 
-    /// Points to a unit of the drawing once it stands on the card.
-    var unit: CGFloat { card.height * 0.85 / 560 }
+    /// Points to a unit of the drawing once it stands on `card`.
+    static func unit(on card: CGRect) -> CGFloat { card.height * 0.85 / 560 }
 
-    /// The middle of its feet: on the card's top edge, on the outer side of its line, a
-    /// little left of the middle (the corner is cut on the right).
-    var feet: CGPoint {
+    /// The middle of its feet on `card`: on the card's top edge, on the outer side of its
+    /// line, a little left of the middle (the corner is cut on the right).
+    static func feet(on card: CGRect) -> CGPoint {
         let scale = card.height / 780
         return CGPoint(x: card.minX + (455 - 222) * scale, y: card.minY - 11 * scale + 0.4)
     }
 
-    /// When the feet touch the card, and when it stands still.
-    var arrive: Double { outcome.celebrates ? 1.3 : 1.0 }
+    /// When it stands still.
     var length: Double { arrive + 1.15 }
 
-    /// The raven at rest on the card.
+    /// The raven at rest.
     var rest: RavenPose { .perched(feet: feet, unit: unit) }
 
     private var perch: CGPoint { rest.center }
 
-    /// The way, `u` from 0 (the bar) to 1 (standing on the card): a curve that climbs from
-    /// the end of the bar, turns, and comes down on the card from above and to the right.
-    /// The circle, when there is one, is flown in its middle.
+    /// The way, `u` from 0 (where it was) to 1 (standing): a curve that climbs, turns, and
+    /// comes down on its feet from above and to the side. The circle, when there is one, is
+    /// flown in its middle.
     func point(_ u: Double) -> CGPoint {
         let p0 = from
-        let p1 = CGPoint(x: from.x + 24, y: from.y - 110)
-        let p2 = CGPoint(x: perch.x + 150, y: perch.y - 64)
+        let p1 = CGPoint(x: from.x + launch.dx, y: from.y + launch.dy)
+        let p2 = CGPoint(x: perch.x + approach.dx, y: perch.y + approach.dy)
         let p3 = perch
         let v = 1 - u
         var p = CGPoint(x: v * v * v * p0.x + 3 * v * v * u * p1.x + 3 * v * u * u * p2.x + u * u * u * p3.x,
                         y: v * v * v * p0.y + 3 * v * v * u * p1.y + 3 * v * u * u * p2.y + u * u * u * p3.y)
-        if outcome.celebrates {
+        if mood.circle > 0 {
             // Once round a circle that stands on the way, up and over, nose first.
             let s = RavenPose.ease((u - 0.36) / 0.36)
             let a = s * 2 * .pi
-            let radius = min(38, card.height * 0.9)
-            p.x -= radius * sin(a)
-            p.y -= radius * (1 - cos(a))
+            p.x -= mood.circle * sin(a)
+            p.y -= mood.circle * (1 - cos(a))
         }
         return p
     }
@@ -412,8 +476,8 @@ struct RavenLanding {
         let flying = 1 - e(0.7 * a, 0.22 * a)
         pose.bank = min(max(2.2 * wrapped, -0.18), 0.18) * flying
         // The wings beat, glide, then come forward to brake as it slows.
-        pose.sweep = RavenWings.steady(t + 0.4) * flying
-        pose.sweepTips = RavenWings.steady(t + 0.4 - RavenWings.lag) * flying
+        pose.sweep = RavenWings.steady(t + wingTime) * flying
+        pose.sweepTips = RavenWings.steady(t + wingTime - RavenWings.lag) * flying
         // Seen from the side as it comes down, the tail spread, the feet out.
         pose.profile = e(0.72 * a, 0.26 * a)
         pose.fan = e(0.66 * a, 0.2 * a) - e(a + 0.02, 0.3)
@@ -421,15 +485,15 @@ struct RavenLanding {
         pose.perched = t >= a ? 1 : 0
         pose.fold = e(a - 0.06, 0.38)
         // On the card: the body sinks on its legs and rises, the feet stay put.
-        pose.dip = outcome.dip * sin(.pi * e(a - 0.01, 0.27))
+        pose.dip = mood.dip * sin(.pi * e(a - 0.01, 0.27))
         // Then the head turns to you, tilts, and the eyes blink once.
         pose.look = e(a + 0.4, 0.27)
-        pose.tilt = outcome.tilt * (e(a + 0.7, 0.18) - e(a + 0.98, 0.16))
-            - 0.08 * sin(.pi * e(a + 0.17, 0.3)) * (outcome == .failed ? 0 : 1)
+        pose.tilt = mood.tilt * (e(a + 0.7, 0.18) - e(a + 0.98, 0.16))
+            - 0.08 * sin(.pi * e(a + 0.17, 0.3)) * mood.nod
         pose.blink = 1 - 0.92 * sin(.pi * e(a + 0.88, 0.15))
 
         // A little larger half way: nearer to you.
-        let unitNow = Self.barUnit + (unit - Self.barUnit) * u
+        let unitNow = startUnit + (unit - startUnit) * u
         pose.size = unitNow * (1 + 0.1 * sin(.pi * u))
         let spot = point(u)
         pose.center = CGPoint(x: spot.x, y: spot.y + pose.dip * unit)
@@ -437,41 +501,3 @@ struct RavenLanding {
     }
 }
 
-/// The raven of the done screen, over the whole window: landing on the card when the
-/// screen comes after a copy, standing on it otherwise. It is drawn again only while it
-/// moves; at rest it is one still picture.
-struct DoneRaven: View {
-    var outcome: DoneOutcome
-    var card: CGRect
-    var size: CGSize
-    /// The landing under way, or nil: the raven stands on the card.
-    var landing: LandingStart?
-    /// For films: the moment of the landing to draw, from `from`.
-    var film: (time: Double, from: CGPoint)? = nil
-    @State private var over: UUID?
-
-    var body: some View {
-        let from = film?.from ?? landing?.from ?? CGPoint(x: size.width - 90, y: size.height * 0.55)
-        let flight = RavenLanding(from: from, card: card, outcome: outcome)
-        Group {
-            if let film {
-                RavenFigure(pose: flight.pose(film.time))
-            } else if let landing, over != landing.id {
-                TimelineView(.animation(minimumInterval: 1.0 / 60)) { _ in
-                    RavenFigure(pose: flight.pose(CACurrentMediaTime() - landing.since))
-                }
-                .task(id: landing.id) {
-                    // Drawn again only until it stands: then the picture is still.
-                    let left = flight.length - (CACurrentMediaTime() - landing.since)
-                    try? await Task.sleep(nanoseconds: UInt64(max(left, 0) * 1_000_000_000))
-                    if !Task.isCancelled { over = landing.id }
-                }
-            } else {
-                RavenFigure(pose: flight.rest)
-            }
-        }
-        .frame(width: size.width, height: size.height)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-}

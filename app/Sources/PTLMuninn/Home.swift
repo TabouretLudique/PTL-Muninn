@@ -18,6 +18,21 @@ private func folderName(_ folder: JSONValue) -> String {
 }
 
 extension JSONValue {
+    /// The overview says photos were kept or put aside: an empty inbox is work done.
+    var inboxSorted: Bool {
+        let bin = inboxFolder("to_delete")
+        return self["sorted"]["kept"].int + self["sorted"]["cleared"].int
+            + bin["photos"].int + bin["videos"].int + bin["others"].int > 0
+    }
+
+    /// Nothing waits in the inbox, in its clips or in a project, and photos were sorted
+    /// there: what the inbox's title calls all caught up.
+    var inboxCaughtUp: Bool {
+        guard self["working"]["connected"].bool else { return false }
+        return inboxFolder("to_cull")["photos"].int == 0 && inboxFolder("to_import")["photos"].int == 0
+            && self["videos_inbox"]["videos"].int == 0 && self["projects"].array.isEmpty && inboxSorted
+    }
+
     /// One folder of the inbox, as the overview lists it: `to_cull`, `to_import`, `to_delete`.
     func inboxFolder(_ key: String) -> JSONValue {
         self["inbox"]["folders"].array.first { $0["key"].string == key } ?? .null
@@ -102,9 +117,7 @@ struct HomeScreen: View {
         let shown = rows.filter { !empty($0.folder) }, hidden = rows.filter { empty($0.folder) }
         // Nothing left to sort, here or in a project, after photos were kept or put aside:
         // the work is done, not missing.
-        let caughtUp = titles.isEmpty
-            && o["sorted"]["kept"].int + o["sorted"]["cleared"].int
-                + bin["photos"].int + bin["videos"].int + bin["others"].int > 0
+        let caughtUp = titles.isEmpty && o.inboxSorted
         return Page(title: caughtUp ? t("home.title.caught_up")
                         : titles.isEmpty ? t("home.title.empty") : titles.joined(separator: "\n"),
                     subtitle: caughtUp ? t("home.subtitle.caught_up", ["drive": drive])
@@ -114,7 +127,8 @@ struct HomeScreen: View {
                         : t("home.subtitle", ["inbox": photosOnly ? photosInbox : videosInbox,
                                               "drive": drive]) + dates,
                     mark: AnyView(IconTile(symbol: waits ? "tray.full" : "tray", size: 64,
-                                           badge: waits ? nil : "checkmark"))) {
+                                           badge: waits ? nil : "checkmark")
+                        .ravenPlace(caughtUp ? .inbox : nil))) {
             Fits {
                 VStack(alignment: .leading, spacing: 12) {
                     if !projects.isEmpty {
