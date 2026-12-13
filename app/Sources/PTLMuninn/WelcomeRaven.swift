@@ -301,11 +301,15 @@ struct RavenPose {
     var warm = 0.0
     var ripple = 0.0
     var dim = 0.0
+    /// Asleep: the head, turned to you, sunk into the shoulders and tucked behind the near
+    /// wing (0 awake, 1 tucked). The feathers fluffed out, a little rounder (0 to 1).
+    var tuck = 0.0
+    var fluff = 0.0
 
     /// The rune of the logo, still in the card.
     var isLogo: Bool {
         travel == 0 && heading == 0 && sweep == 0 && sweepTips == 0 && profile == 0 && fan == 0
-            && legs == 0 && dip == 0
+            && legs == 0 && dip == 0 && tuck == 0 && fluff == 0
     }
 }
 
@@ -662,17 +666,34 @@ enum RavenRig {
     }()
     static let accentColor = Color(hex: 0xC5823E)
 
-    /// The amber of the logo, `k` of the way to the darker accent.
-    private static func darker(_ k: Double) -> Color {
-        func mix(_ a: UInt32, _ b: UInt32) -> Double { (Double(a) + (Double(b) - Double(a)) * k) / 255 }
-        return Color(.sRGB, red: mix(0xF1, 0xC5), green: mix(0xB2, 0x82), blue: mix(0x6A, 0x3E), opacity: 1)
+    /// The colours of a raven: Muninn has the amber of the logo; Huginn, who shows up when two
+    /// checked copies are made, a lighter honey gold.
+    struct Tint: Equatable {
+        /// The body, and the darker accent of the folded wing and the beak, as 0xRRGGBB.
+        var body: UInt32
+        var accent: UInt32
+
+        static let muninn = Tint(body: 0xF1B26A, accent: 0xC5823E)
+        static let huginn = Tint(body: 0xF8D594, accent: 0xD5A257)
+
+        var bodyColor: Color { Color(hex: body) }
+        var accentColor: Color { Color(hex: accent) }
+
+        /// The body's colour, `k` of the way to the darker accent.
+        func darker(_ k: Double) -> Color {
+            func channel(_ shift: UInt32) -> Double {
+                let a = Double((body >> shift) & 0xFF), b = Double((accent >> shift) & 0xFF)
+                return (a + (b - a) * k) / 255
+            }
+            return Color(.sRGB, red: channel(16), green: channel(8), blue: channel(0), opacity: 1)
+        }
     }
 
     // ---- one pose ----
 
     /// Draws the raven of `pose` in the picture's points.
-    static func draw(_ pose: RavenPose, in context: inout GraphicsContext) {
-        let amber = GraphicsContext.Shading.color(Theme.amber)
+    static func draw(_ pose: RavenPose, in context: inout GraphicsContext, tint: Tint = .muninn) {
+        let amber = GraphicsContext.Shading.color(tint == .muninn ? Theme.amber : tint.bodyColor)
         let place = Placement(pose)
         if pose.isLogo {
             context.fill(logo(place), with: amber)
@@ -685,7 +706,13 @@ enum RavenRig {
                          sideBody + sideJoints.all, around: bodyMiddle.side,
                          turn: bodyTurn, w, at: mix(bodyMiddle.top, bodyMiddle.side, w))
         let joints = Joints(Array(body.suffix(6)))
-        let bodyOutline = Outline(body.prefix(topBody.count))
+        var bodyOutline = Outline(body.prefix(topBody.count))
+        // Fluffed out: the body a little rounder round its middle.
+        if pose.fluff > 0.001 {
+            let middle = mix(bodyMiddle.top, bodyMiddle.side, w), k = 1 + 0.07 * pose.fluff
+            bodyOutline = bodyOutline.map { CGPoint(x: middle.x + ($0.x - middle.x) * k,
+                                                    y: middle.y + ($0.y - middle.y) * k) }
+        }
 
         // The legs, behind the body: they hang from the hips, and once on the drive the
         // feet stay on its edge while the body sinks and rises.
@@ -741,11 +768,16 @@ enum RavenRig {
         // The tail, the body and the head in front of it.
         for part in front { context.fill(part, with: amber) }
 
+        // Tucked in, the beak goes under the near wing.
+        let tucked = pose.tuck > 0.5
+        if tucked, let beak { context.fill(beak.path, with: .color(tint.darker(beak.shade))) }
+
         let near = wing(topNearWing, nearWing, pose, at: joints.nearShoulder)
         context.fill(place.path(near), with: amber)
         if pose.fold > 0.001 {
             let feather = wing(accent, nearWing, pose, at: joints.nearShoulder)
-            context.fill(place.path(feather), with: .color(accentColor.opacity(pose.fold)))
+            context.fill(place.path(feather),
+                         with: .color((tint == .muninn ? accentColor : tint.accentColor).opacity(pose.fold)))
         }
 
         // The eyes come with the side of the head; the far one shows once the head turns.
@@ -760,7 +792,7 @@ enum RavenRig {
         }
         // The beak, once the head turns toward you: one shape in front of the face, a
         // little darker, so it can be seen there.
-        if let beak { context.fill(beak.path, with: .color(darker(beak.shade))) }
+        if !tucked, let beak { context.fill(beak.path, with: .color(tint.darker(beak.shade))) }
     }
 
     // ---- the side of the head ----
@@ -849,8 +881,11 @@ enum RavenRig {
                 default: return mix(side[i], neckFront[i], onBody)
                 }
             }
-            view.neck = Array(neck[0...3]) + straight(neck[3], neck[4]) + Array(neck[5...7])
-                + straight(neck[7], neck[0])
+            // Tucked in, the neck's top goes down with the head; its base stays on the body.
+            let reach = [1, 1, 0.5, 0, 0, 0.5, 1, 1]
+            let held = pose.tuck > 0.001 ? (0..<8).map { tucked(neck[$0], pose, pose.tuck * reach[$0]) } : neck
+            view.neck = Array(held[0...3]) + straight(held[3], held[4]) + Array(held[5...7])
+                + straight(held[7], held[0])
         }
         if pose.look > 0.001 {
             view.skull = (CGPoint(x: c.x + down.dx, y: c.y + down.dy), skullRadius * CGFloat(grown))
@@ -871,7 +906,28 @@ enum RavenRig {
             let outline = [corners[0]] + zip(corners, corners.dropFirst()).flatMap { straight($0, $1) }
             view.beak = (outline, beakShade * RavenPose.ease((pose.look - 0.1) / 0.5))
         }
+        if pose.tuck > 0.001 {
+            let k = pose.tuck
+            view.head = view.head.map { tucked($0, pose, k) }
+            view.eyes = view.eyes.map { (tucked($0.center, pose, k), $0.width) }
+            if let skull = view.skull {
+                view.skull = (tucked(skull.center, pose, k), skull.radius * CGFloat(1 - tuckShrink * k))
+            }
+            if let beak = view.beak { view.beak = (beak.outline.map { tucked($0, pose, k) }, beak.shade) }
+        }
         return view
+    }
+
+    /// Asleep, the head turned to you sinks into the shoulders, toward the back, and tilts
+    /// so the beak goes under the near wing. `k` of the way, round the middle of the skull.
+    private static let tuckShift = CGVector(dx: 66, dy: 58), tuckTurn = -0.5, tuckShrink = 0.06
+    private static func tucked(_ p: CGPoint, _ pose: RavenPose, _ k: Double) -> CGPoint {
+        guard k > 0 else { return p }
+        let c = CGPoint(x: skull.x + settle.dx * pose.look, y: skull.y + settle.dy * pose.look)
+        let a = tuckTurn * k, size = 1 - tuckShrink * k
+        let x = (p.x - c.x) * size, y = (p.y - c.y) * size
+        return CGPoint(x: c.x + x * cos(a) - y * sin(a) + tuckShift.dx * k,
+                       y: c.y + x * sin(a) + y * cos(a) + tuckShift.dy * k)
     }
 
     /// The outline round `points`, the smallest that holds them all, in order round it.
