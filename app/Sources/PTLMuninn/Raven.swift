@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 /// The raven and the card of the logo, drawn from the logo's own outlines so they can move.
@@ -281,20 +282,28 @@ struct RavenFlight: View {
 
 /// The progress of a copy: the raven flies from the card to the drive, and the line it
 /// leaves behind is what is done. Half way, it makes one loop: a path is not always a
-/// straight line. `beat` and `loop` fix the wings and the loop, for still pictures.
-/// Without `ends` the card and the drive are left out: the raven flies along a bar that
-/// measures a reading, where nothing goes from one to the other yet.
+/// straight line. The bar is the truth: the raven is where the copy is, and nothing it
+/// does moves the bar or waits for it. Only its wings, its roll and a small lift on each
+/// downstroke are its own (`RavenWings`): beats, then a glide, the feather tips a moment
+/// late. `time` fixes that moment and `loop` how far through its loop it is, for still
+/// pictures and films. Without `ends` the card and the drive are left out.
+///
+/// It moves only while the window can be seen and the app is in front, and never with
+/// Reduce Motion on.
 struct RavenBar: View {
     var fraction: Double
-    var beat: Double? = nil
+    var time: Double? = nil
     /// How far through its loop the raven is, 0 to 1, when a still picture shows it.
     var loop: Double? = nil
     var ends = true
     @State private var loopStart: Date?
+    @State private var active = NSApplication.shared.isActive
+    @State private var visible = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let loopTime = 1.4
     private static let radius = 18.0
+    private static let unit: CGFloat = 52.0 / 560
 
     var body: some View {
         let done = min(max(fraction, 0), 1)
@@ -306,6 +315,8 @@ struct RavenBar: View {
             GeometryReader { geo in
                 let x = geo.size.width * done
                 let y = geo.size.height - 22            // the bar sits low: the loop goes over it
+                let spot = CGPoint(x: min(max(x + 12, 12), geo.size.width), y: y)
+                let frame = geo.frame(in: .named(RootView.space))
                 ZStack(alignment: .topLeading) {
                     Capsule().fill(Theme.panelRaised)
                         .frame(width: geo.size.width, height: 6)
@@ -313,8 +324,11 @@ struct RavenBar: View {
                     Capsule().fill(Theme.amber)
                         .frame(width: max(6, x), height: 6)
                         .position(x: max(6, x) / 2, y: y)
-                    bird(x: min(max(x + 12, 12), geo.size.width), y: y)
+                    bird(at: spot)
+                        .frame(width: geo.size.width, height: geo.size.height)
                 }
+                .preference(key: RavenSpotKey.self,
+                            value: CGPoint(x: frame.minX + spot.x, y: frame.minY + spot.y))
             }
             .frame(height: 70)
             if ends {
@@ -326,85 +340,128 @@ struct RavenBar: View {
             // Once, when the copy passes the middle.
             if before < 0.5, now >= 0.5, now < 1, loopStart == nil { loopStart = Date() }
         }
+        .background(WindowVisibility { visible = $0 })
+        .onReceive(NotificationCenter.default.publisher(
+            for: NSApplication.didBecomeActiveNotification)) { _ in active = true }
+        .onReceive(NotificationCenter.default.publisher(
+            for: NSApplication.didResignActiveNotification)) { _ in active = false }
         .accessibilityElement()
         .accessibilityValue(Text("\(Int(done * 100)) %"))
     }
 
-    @ViewBuilder private func bird(x: Double, y: Double) -> some View {
-        // Wings from straight out to swept back: the raven is seen flying forward.
-        if let beat {
-            raven(flap: 0.4 + 0.85 * beat, turn: loop ?? 0, x: x, y: y)
+    @ViewBuilder private func bird(at spot: CGPoint) -> some View {
+        if let time {
+            raven(time: time, turn: loop ?? 0, at: spot)
         } else if reduceMotion {
-            raven(flap: 1, turn: 0, x: x, y: y)
+            raven(time: nil, turn: 0, at: spot)
         } else {
-            TimelineView(.animation) { timeline in
-                let time = timeline.date.timeIntervalSinceReferenceDate
-                let beat = 0.5 - 0.5 * cos(time * 2 * .pi * 2.2)
+            // Drawn again 50 times a second at most, and not at all while the window is
+            // hidden or the app is behind another.
+            TimelineView(.animation(minimumInterval: 1.0 / 50, paused: !(active && visible))) { timeline in
                 let turn = loopStart.map {
                     min(max(timeline.date.timeIntervalSince($0) / Self.loopTime, 0), 1)
                 } ?? 0
-                raven(flap: 0.4 + 0.85 * beat, turn: turn, x: x, y: y)
+                raven(time: timeline.date.timeIntervalSinceReferenceDate, turn: turn, at: spot)
             }
         }
     }
 
     /// The raven on the bar, or `turn` of the way round a circle that stands on it:
-    /// up and over, nose first, and back on the bar where it left it.
-    private func raven(flap: Double, turn: Double, x: Double, y: Double) -> some View {
+    /// up and over, nose first, and back on the bar where it left it. With no `time` it is
+    /// still, its wings straight out.
+    private func raven(time: Double?, turn: Double, at spot: CGPoint) -> some View {
         let eased = turn - sin(2 * .pi * turn) / (2 * .pi) * 0.45     // a little slower in and out
         let angle = eased * 2 * .pi
-        return RavenShape(flap: flap).fill(Theme.amber)
-            .frame(width: 52, height: 52)
-            .rotationEffect(.radians(.pi / 2 - angle))
-            .position(x: x + Self.radius * sin(angle), y: y - Self.radius * (1 - cos(angle)))
+        let center = CGPoint(x: spot.x + Self.radius * sin(angle), y: spot.y - Self.radius * (1 - cos(angle)))
+        var pose: RavenPose
+        if let time {
+            // Leaning back into the loop; a slow roll from side to side otherwise.
+            let bank = turn > 0 && turn < 1 ? -0.16 * sin(.pi * turn) : RavenWings.roll(time)
+            pose = .flying(CGPoint(x: center.x, y: center.y - 1.2 * RavenWings.lift(time) * (1 - sin(.pi * turn))),
+                           unit: Self.unit, heading: .pi / 2 - angle, time: time, bank: bank)
+        } else {
+            pose = .flying(center, unit: Self.unit, heading: .pi / 2 - angle, time: 0)
+            pose.sweep = 1
+            pose.sweepTips = 1
+        }
+        return RavenFigure(pose: pose, bleed: 48)
     }
 }
 
 /// What is being read, drawn large, and the raven flying round it: nothing goes
-/// anywhere yet, Muninn is looking. `phase` between 0 and 1 draws one moment, for still
-/// pictures.
+/// anywhere yet, Muninn is looking. It flies a little faster on the way down and slower
+/// on the way up, leans into the turns at both ends, beats and glides. `phase` between 0
+/// and 1 draws one moment, for still pictures. It moves only while the window can be seen
+/// and the app is in front, and never with Reduce Motion on.
 struct RavenOrbit<Glyph: View>: View {
     var phase: Double? = nil
     var width: CGFloat
     var height: CGFloat
     @ViewBuilder var glyph: Glyph
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    private let period = 3.4
+    @State private var active = NSApplication.shared.isActive
+    @State private var visible = true
+    static var period: Double { 3.4 }
 
     var body: some View {
         Group {
             if let phase {
-                scene(phase, beat: 0.5 - 0.5 * cos(phase * 2 * .pi * 7))
+                scene(phase, time: phase * Self.period)
             } else if reduceMotion {
-                scene(0.88, beat: 0.5)
+                scene(0.88, time: nil)
             } else {
-                TimelineView(.animation) { timeline in
+                TimelineView(.animation(minimumInterval: 1.0 / 50, paused: !(active && visible))) { timeline in
                     let time = timeline.date.timeIntervalSinceReferenceDate
-                    scene((time / period).truncatingRemainder(dividingBy: 1),
-                          beat: 0.5 - 0.5 * cos(time * 2 * .pi * 2.2))
+                    scene((time / Self.period).truncatingRemainder(dividingBy: 1), time: time)
                 }
             }
         }
         .frame(width: width + 150, height: height + 84)
+        .background(WindowVisibility { visible = $0 })
+        .onReceive(NotificationCenter.default.publisher(
+            for: NSApplication.didBecomeActiveNotification)) { _ in active = true }
+        .onReceive(NotificationCenter.default.publisher(
+            for: NSApplication.didResignActiveNotification)) { _ in active = false }
         .accessibilityHidden(true)
     }
 
-    private func scene(_ p: Double, beat: Double) -> some View {
+    /// Where the raven is `p` of the way round: faster on the way down (the right side),
+    /// slower on the way up (the left), as a bird that trades height for speed.
+    private func place(_ p: Double, center: CGPoint, rx: Double, ry: Double) -> CGPoint {
+        let a = p * 2 * .pi
+        let angle = a + 0.16 * sin(a) - .pi / 2         // starts over the top, goes clockwise
+        return CGPoint(x: center.x + rx * cos(angle), y: center.y + ry * sin(angle))
+    }
+
+    private func scene(_ p: Double, time: Double?) -> some View {
         GeometryReader { geo in
             let center = CGPoint(x: geo.size.width / 2, y: geo.size.height / 2)
             let rx = width / 2 + 52, ry = height / 2 + 22
-            let angle = p * 2 * .pi - .pi / 2          // starts over the top, goes clockwise
-            let spot = CGPoint(x: center.x + rx * cos(angle), y: center.y + ry * sin(angle))
-            let heading = atan2(-rx * sin(angle), -ry * cos(angle))
+            let spot = place(p, center: center, rx: rx, ry: ry)
+            let ahead = place(p + 0.004, center: center, rx: rx, ry: ry)
+            let back = place(p - 0.004, center: center, rx: rx, ry: ry)
+            let heading = atan2(ahead.x - back.x, -(ahead.y - back.y))
+            // How sharply the way bends here: most at both ends of the ellipse.
+            let a = p * 2 * .pi
+            let bend = pow(cos(a), 2)
+            let unit: CGFloat = 50.0 / 560
+            let pose: RavenPose = {
+                guard let time else {
+                    var still = RavenPose.flying(spot, unit: unit, heading: heading, time: 0)
+                    still.sweep = 0.9
+                    still.sweepTips = 0.9
+                    return still
+                }
+                let lifted = CGPoint(x: spot.x, y: spot.y - 1.0 * RavenWings.lift(time))
+                return .flying(lifted, unit: unit, heading: heading, time: time,
+                               bank: 0.15 * bend + 0.4 * RavenWings.roll(time) * (1 - bend))
+            }()
             ZStack {
                 Ellipse().stroke(Theme.border, style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [1, 7]))
                     .frame(width: rx * 2, height: ry * 2)
                     .position(center)
                 glyph.frame(width: width, height: height).position(center)
-                RavenShape(flap: 0.4 + 0.85 * beat).fill(Theme.amber)
-                    .frame(width: 50, height: 50)
-                    .rotationEffect(.radians(heading))
-                    .position(spot)
+                RavenFigure(pose: pose)
             }
         }
     }

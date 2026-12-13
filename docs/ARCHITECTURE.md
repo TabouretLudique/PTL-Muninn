@@ -232,10 +232,11 @@ answers given so far) and a field backup on the working drive, the copy of
 the card on the backup drive (`card_copy`), or of what the import brings in
 (`import_copy`, decision 49). It builds the same plans a run would use and
 writes nothing; `plan_needs_bytes` adds up what a plan copies and `room_fits`
-keeps 256 MB free. The window asks it when a card is read and draws one line
-per drive under the two boxes (`RoomLine` in `Screens.swift`), amber for a
-way that does not fit. Nothing is refused because of it: a run still stops at
-its own question about room when it is planned.
+keeps 256 MB free. The window asks it when a card is read and draws a line
+under the two boxes for each way that does not fit (`RoomLine` in
+`Screens.swift`), and the drive's free space in the header turns amber.
+Nothing is refused because of it: a run still stops at its own question about
+room when it is planned.
 
 ## With no card: the inbox
 
@@ -292,10 +293,11 @@ built from the engine's codes and counts.
 | `Home.swift` | the screens with no card in: the inbox with its three folders and where the kept photos went (`HomeScreen`), the question before "Clear the rest" (`ClearScreen`), and "New project folder" (`ProjectScreen`: a word, a month from the engine's list, a day when the engine says the names hold one, and the folder as the engine names it while it is typed, drawn with the folders it lies in). `CardFoot` puts the same button, "Eject card" and the line about the folder that was made under a card at rest: the card screen and the screen after a run. The model remembers the screen the button was on and comes back to it |
 | `Pictures.swift` | the picture pieces the screens share: the box of one kind of file with its big number and its lines, an answer drawn as a picture with its numbers, the small drawings (card, photo, folder, stars), a line with a sign, the steps of a copy as round signs, a folder to open with its count, a drive with its check or its plus, the same drive as a column that says what it holds of the card and what it lacks (`PlaceColumn`, two of them side by side in "Safe copies"; the working drive's column also has the row of the files it already held, with the button that compares them), a tile with a sign over a question (`IconTile`), an answer as a row with where the photos go (`RowAnswer`), a tinted box with a sign for what must be seen (`Notice`), and the two layout helpers `Lifted` and `Fits` |
 | `Welcome.swift` | the welcome screen (shown once, and again from the settings) |
-| `Projects.swift` | importing into a project: "Where should this card go?" (`WhereQuestion`), the list of project folders with a search and Finder (`PickScreen`), the home rows with "Mark as done" and Undo (`ProjectRow`, `DoneToast`) |
+| `Projects.swift` | importing into a project: "Where should this card go?" (`WhereQuestion`), the list of project folders with a search and Finder (`PickScreen`), the home rows with "Hide for now" and Undo (`ProjectRow`, `DoneToast`; the engine's `project_done`) |
 | `DiskImagePicture.swift` | the picture behind the window of the disk image people download (`PTLMuninn --dmg-background`) |
 | `SettingsScreen.swift` | the two drives, what the backup drive gets (the card as it is, or each import in the same folders, with the FreeFileSync line) and when it is copied, the words between braces, the file names (per kind, a switch "Rename on import" and, while it is on, the box to type how with the engine's example under it), the tree of the working drive (the words between braces inside its box, folders typed in place, the engine's example under each pattern, the choice of camera folders, the Videos Inbox, the project folder with its two folders, the folders added to every new one, the words of your own, "In a project, photos go to" (`ProjectPhotos`) and the choice of having project folders at all), what a clean import takes (with "Ask where to import") (what makes a photo a rated or marked one, older photos and videos, the XML files of clips, under a line that says a field backup takes the whole card), the language |
-| `Raven.swift` | the raven, the card and the drive drawn from the icon's outlines: the short flight on the starting screen, the progress bar of a copy, and the turn round the card or the drive while it is read |
+| `Raven.swift` | the raven, the card and the drive drawn from the icon's outlines: the short flight on the starting screen, the progress bar of a copy (`RavenBar`), and the turn round the card or the drive while it is read (`RavenOrbit`); the last two draw the welcome's raven (`RavenFigure`) |
+| `RavenCharacter.swift` | the welcome's raven for the other screens: `RavenFigure` draws a `RavenPose` anywhere, `RavenPose.flying` and `.perched` make its poses, `RavenWings` its beats and glides; what became of the card (`DoneOutcome`), the card of the done screen with its badge (`DoneMark`, `DoneCard`), and the raven's flight from the copy's bar to that card (`RavenLanding`, drawn by `DoneRaven` over the window) |
 | `WelcomeRaven.swift` | the welcome's film (`WelcomeRavenFlight`): the raven of the logo leaves the card, lands on the drive, looks at you and blinks, flies back and is the rune again. The pose of each moment (`RavenPose`), the raven in parts cut from the logo's outline (`RavenRig`), and where the card, the drive and the arc are (`WelcomeStage`) |
 | `L10n.swift` | reads the sentences, picks the plural form, keeps the chosen language |
 | `Theme.swift` | the PTL dark palette, the button styles, how dates and sizes are written |
@@ -336,8 +338,22 @@ settings (`AppModel.tour`). It saves nothing unless Save is pressed, keeps
 what was being edited on the settings screen, and never changes whether the
 welcome was already seen.
 
-**The card flow.** The card screen shows a box for photos and a box for videos
-(`summary.by_kind`), then the two ways to bring the card in. After Clean
+**The free space of each drive** is said under its pill in the header ("1.24 TB
+free"), on the card screen and the done screen only: from the drive's `free`
+in `drives`, or the same drive in `room`, and only for a drive that is
+connected and whose number is known (`AppModel.freeSpace`). `drives` is asked
+again after each run and when those two screens open, so no number is kept for
+a drive that went away and nothing polls. It is amber when that drive lacks
+room for a way the screen offers (`AppModel.lacksRoom`, from `room`); the
+sentence that says so stays in the screen.
+
+**The card flow.** The card screen shows the amber card over its title (as
+large as the window allows, left out in a small window), a box for photos and
+a box for videos (`summary.by_kind`), then the ways to bring the card in:
+Clean import first, then Field backup, then "New project folder". A box says
+nothing under its number when it has nothing to add, and the older photos say
+"You can review these photos during Clean import." when the engine's plan
+asks about them (`needs` holds `old_photos`). After Clean
 import the engine's questions come one screen each, in the engine's order:
 the older photos (a warning title with their count, the question, two picture
 answers with the files each one brings in, `files_coming` and
@@ -358,9 +374,24 @@ joins `root` and `path`, nothing else). `safe_to_format.places` gives one
 drawing per drive: a check when it holds a checked copy of every file to keep,
 "161 of 633" when it holds some, "No copy yet", or "Not connected". The verdict is a box with a shield,
 green for "Safe to format" and amber for "Don't format the card yet"; a file
-that could not be copied gets an amber box of its own above the folders. When the screen has much to say (three
+that could not be copied gets an amber box of its own above the folders
+(`FailedFiles`). Its "Show files" opens a list that scrolls past three files:
+each file's name, where it is on the card, and why, from the run's `failures`
+(the engine's code in the window's language, or the engine's own sentence when
+the code is not one the window knows; the full message as a tooltip). Failures
+are counted over the import and the copy of the card that followed it. When the screen has much to say (three
 folders, or a file that failed), the drives are drawn small with their words
 beside them; the card screen with nothing new does the same.
+
+Above the title stands the card of the logo with a badge (`DoneMark`), and
+the raven on it. What the badge says comes from the engine
+(`AppModel.doneOutcome`): a green shield only when `safe_to_format` says safe;
+an amber triangle when a file failed anywhere in the sequence; an hourglass
+while files known by a quick look wait to be compared; otherwise an amber
+shield, a copy still to make. With much to say, or a failure, the card is
+drawn small beside the title and the raven stands over the title's line, so
+nothing scrolls because of it. `ViewThatFits` picks the largest card that
+fits (`Lifted` says how tall its screen would be when asked).
 
 **The copy of the card.** When the settings name a backup drive, the done
 screen follows the run's `card_copy`: with "always" and the drive connected
@@ -455,10 +486,38 @@ screen still fits in every language.
 pressed while the engine works: that button shows a spinner, the others dim.
 
 **The raven.** On the progress bar of a copy it flies from the card to the
-drive and makes one loop as the copy passes the middle (`RavenBar`). With
-Reduce Motion on, it does not beat its wings and does not loop. While a card
-or the working drive is read it flies round a big drawing of it
-(`RavenOrbit`); with Reduce Motion on it stays in one place.
+drive and makes one loop as the copy passes the middle (`RavenBar`). It is the
+welcome's raven seen from above: beats a little uneven in pace, then a glide
+with the wings held out (`RavenWings`, a 3.1 second cycle), the feather tips a
+moment late, a slow roll from side to side, a small lift on each downstroke,
+and a lean into the loop. Where it is on the bar is the copy's progress and
+nothing else; nothing it does waits for the copy or moves the bar. While a
+card or the working drive is read it flies round a big drawing of it
+(`RavenOrbit`), faster on the way down, slower on the way up, leaning into
+both ends. Both redraw at most 50 times a second, only while the window can be
+seen and the app is in front; with Reduce Motion on they are still.
+
+**From the copy to the done screen** (about two seconds). The bar's raven
+says where it is (`RavenSpotKey`, in the window's points, kept without
+redrawing the window). When the screen goes from a copy to the done screen,
+`RootView` starts a landing (`LandingStart`) and `DoneRaven`, over the whole
+window and taking no click, draws `RavenLanding`: the raven climbs from the end
+of the bar, turns, comes down on the card from above and to the right (once
+round a circle first when the card is safe), spreads its wings and tail to
+brake, puts its feet out, lands on the card's top edge, sinks on its legs,
+folds its wings, turns its head to you, tilts it and blinks, then stands still
+as one picture. Calm when a copy is still to make, restrained while files
+wait to be compared, no play when files failed. The done screen is there and
+can be used from the first moment. With Reduce Motion on, the window hidden or
+the app behind another, the raven simply stands on the card; a new screen ends
+a landing at once, and a landing never plays again on an unrelated change.
+
+**The inbox** shows only the folders that hold something (a photo, a clip, a
+sidecar or any other file); the empty ones wait behind "Show empty folders"
+(`QuietDisclosure`), which is only there when one is empty. A To delete that
+holds files is always shown. With nothing left to sort, here or in a project,
+after photos were kept or put aside, the title is "All caught up"; with
+nothing at all, "Inbox empty".
 
 **The welcome's raven** (`WelcomeRaven.swift`, decision 50). A ten second
 film in the welcome's picture, the same 420 by 128 points as before: the rune
@@ -513,6 +572,9 @@ the logo, still; the last picture and the first are the same picture.
   film starts over.
 - `still` (the pictures) draws one moment: 0.14 (the raven in flight) for
   `01-welcome.png`, 0.35 (looking at you) for `welcome-glance.png`.
+- The welcome's own timing is `RavenPose.init(_:on:)`; `RavenPose()` is the
+  rune at rest, from which `RavenCharacter.swift` makes the other screens'
+  poses. The welcome's pictures stayed identical when the raven was shared.
 
 `app/build.sh` puts the window, the engine, the profiles and the sentences
 into `app/build/PTL Muninn.app`. The app uses the Mac's Python (3.11 or newer)

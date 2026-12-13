@@ -83,7 +83,7 @@ enum WelcomeFilm {
 
 /// Seconds of the film shown so far. It counts on the Mac's monotonic clock, and only
 /// while the film plays.
-private struct FilmClock {
+struct FilmClock {
     var shown = 0.0
     var since: CFTimeInterval?
 
@@ -95,7 +95,7 @@ private struct FilmClock {
 
 /// Tells whether the window that holds the picture can be seen: not hidden behind other
 /// windows, not in the Dock.
-private struct WindowVisibility: NSViewRepresentable {
+struct WindowVisibility: NSViewRepresentable {
     var changed: (Bool) -> Void
 
     func makeNSView(context: Context) -> Probe { Probe() }
@@ -307,8 +307,13 @@ struct RavenPose {
         travel == 0 && heading == 0 && sweep == 0 && sweepTips == 0 && profile == 0 && fan == 0
             && legs == 0 && dip == 0
     }
+}
 
+/// The welcome's own timing. Kept apart from the pose itself, so any other picture can
+/// make a pose of its own (`RavenPose()` is the rune, still).
+extension RavenPose {
     init(_ time: Double, on stage: WelcomeStage) {
+        self.init()
         // Once the motion is over, the pose is the first one exactly, not a value a hair
         // away from it: the last picture and the first are the same picture.
         let t = time >= WelcomeFilm.motionEnds ? 0 : max(time, 0)

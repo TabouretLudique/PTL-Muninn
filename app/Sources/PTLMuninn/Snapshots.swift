@@ -17,10 +17,15 @@ enum Snapshots {
         // MUNINN_SNAPSHOT_ONLY="05-settings-own,43-": only the pictures whose names start so.
         let only = (ProcessInfo.processInfo.environment["MUNINN_SNAPSHOT_ONLY"] ?? "")
             .split(separator: ",").map(String.init)
+        // MUNINN_SNAPSHOT_SIZE="560x640": every picture in a window of that size (the smallest
+        // the app allows), instead of the usual one.
+        let size = (ProcessInfo.processInfo.environment["MUNINN_SNAPSHOT_SIZE"] ?? "")
+            .split(separator: "x").compactMap { Double($0) }
+        let window = size.count == 2 ? CGSize(width: size[0], height: size[1]) : RootView.usual
         for (name, model) in samples() where only.isEmpty || only.contains(where: { name.hasPrefix($0) }) {
             // The welcome shows its raven in flight; every other screen its moment at 0.4.
             let still = model.screen == .welcome ? 0.14 : 0.4
-            guard let rep = draw(RootView(model: model, still: still, fixed: RootView.usual)),
+            guard let rep = draw(RootView(model: model, still: still, fixed: window), size: window),
                   let data = rep.representation(using: .png, properties: [:]) else { continue }
             try? data.write(to: out.appendingPathComponent(name + ".png"))
             print(name)
@@ -38,7 +43,8 @@ enum Snapshots {
     /// working drive being read, and a copy from the card.
     static func film(into folder: String) {
         let out = prepare(folder)
-        func wings(_ i: Int) -> Double { 0.5 - 0.5 * cos(Double(i) / Double(fps) * 2 * .pi * 2.2) }
+        /// Seconds into a film, for the wings of a raven in flight.
+        func seconds(_ i: Int) -> Double { Double(i) / Double(fps) }
         // MUNINN_FILM_ONLY="welcome": only the films whose names start so.
         let only = (ProcessInfo.processInfo.environment["MUNINN_FILM_ONLY"] ?? "")
             .split(separator: ",").map(String.init)
@@ -74,13 +80,13 @@ enum Snapshots {
                 closeUp(into: out.appendingPathComponent("welcome-close"), frames, scale: scale)
             }
         }
-        guard wanted("reading") || wanted("copying") else { return }
+        guard wanted("reading") || wanted("copying") || wanted("landing") || wanted("comparing") else { return }
 
         // The card being read: two turns of the raven round it (3.4 seconds each).
         let reading = model(.reading) { $0.readTotal = 1216 }
         gif(out.appendingPathComponent("reading.gif"), 136) { i in
             reading.readDone = 60 + i * 8
-            return RootView(model: reading, still: Double(i % 68) / 68, fixed: RootView.usual)
+            return RootView(model: reading, still: Double(i) / 68, fixed: RootView.usual)
         }
 
         // The working drive being read: the month folders one after the other.
@@ -92,7 +98,7 @@ enum Snapshots {
             let done = 2 + Double(i) / 136 * Double(months.count)     // of 12 folders
             learning.readDone = Int(done / 12 * 1000)
             learning.learningFolder = months[min(Int(done) - 2, months.count - 1)]
-            return RootView(model: learning, still: Double(i % 68) / 68, fixed: RootView.usual)
+            return RootView(model: learning, still: Double(i) / 68, fixed: RootView.usual)
         }
 
         // A copy from the card, from start to end, then a short rest on the full bar. Each
@@ -113,7 +119,57 @@ enum Snapshots {
                  "files_done": \(Int(done * 517)), "files_total": 517,
                  "bytes_done": \(Int(done * total)), "bytes_total": \(Int(total))}
                 """)
-            return RootView(model: copying, still: wings(i), stillLoop: turn, fixed: RootView.usual)
+            return RootView(model: copying, still: seconds(i), stillLoop: turn, fixed: RootView.usual)
+        }
+
+        // Files the working drive had are compared with the card: the raven crosses the bar.
+        if wanted("comparing") {
+            let comparing = samples().first { $0.0 == "22-card-comparing" }!.1
+            gif(out.appendingPathComponent("comparing.gif"), 80) { i in
+                comparing.progress = JSONValue.parse("""
+                    {"phase": "verify", "done": \(52 + i), "total": 146,
+                     "file": "DCIM/100MSDCF/A7V0\(4211 + i).ARW"}
+                    """)
+                return RootView(model: comparing, still: seconds(i), fixed: RootView.usual)
+            }
+        }
+
+        // The end of a copy, then the raven flying from the bar to the done screen's card and
+        // landing on it: with the copy of the card still to make (calm), once it is safe (a
+        // circle first), and while files wait to be compared (restrained).
+        if wanted("landing") || wanted("copying") {
+            let ending = model(.running) { $0.runIsOfPlan = true }
+            func end(_ i: Int) -> RootView {
+                let done = min(0.9 + Double(i) / 18 * 0.1, 1)
+                ending.progress = JSONValue.parse("""
+                    {"phase": "copy", "file": "DCIM/100MSDCF/A7V0912\(i % 10).ARW",
+                     "files_done": \(Int(done * 517)), "files_total": 517,
+                     "bytes_done": \(Int(done * total)), "bytes_total": \(Int(total))}
+                    """)
+                return RootView(model: ending, still: 40 + seconds(i), fixed: RootView.usual)
+            }
+            // Where the bar's raven is at the end: the landing starts there.
+            _ = draw(end(20))
+            let from = RavenSpot.lastSeen ?? CGPoint(x: 640, y: 470)
+            let outcomes: [(String, String)] = [("copying-to-done", "17-done"),
+                                                ("landing-safe", "18-done-safe"),
+                                                ("landing-to-compare", "17-done-to-compare")]
+            for (film, sample) in outcomes where wanted(film) || wanted("landing") || film == "copying-to-done" {
+                let done = samples().first { $0.0 == sample }!.1
+                let flight = Double(done.doneOutcome.celebrates ? 1.3 : 1.0) + 1.15
+                let after = Int((flight + 0.9) * Double(fps))
+                gif(out.appendingPathComponent(film + ".gif"), 20 + after) { i in
+                    if i < 20 { return end(i) }
+                    return RootView(model: done, fixed: RootView.usual, landingAt: (seconds(i - 20), from))
+                }
+            }
+            // The landing and the head turn, close: the card and the raven alone, larger.
+            for (film, outcome) in [("landing-close", DoneOutcome.backupPending),
+                                    ("landing-close-safe", DoneOutcome.verified)] {
+                closeFilm(out.appendingPathComponent(film + ".gif"), frames: 64) { i in
+                    LandingScene(time: 0.55 + seconds(i) * 0.75, outcome: outcome)
+                }
+            }
         }
 
     }
@@ -147,6 +203,34 @@ enum Snapshots {
     /// the welcome at another pace, for a closer look.
     private static let fps = 20
     private static let welcomeFps = Int(ProcessInfo.processInfo.environment["MUNINN_FILM_FPS"] ?? "") ?? fps
+
+    /// A small scene drawn larger (3 pixels a point), as a GIF at the films' pace: for a
+    /// closer look at the raven. Drawn at three quarters of its speed.
+    private static func closeFilm<V: View>(_ url: URL, frames: Int, _ frame: (Int) -> V) {
+        guard let ffmpeg else { return }
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("muninn-close-" + UUID().uuidString)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        for i in 0..<frames {
+            let renderer = ImageRenderer(content: frame(i))
+            renderer.scale = 3
+            guard let image = renderer.cgImage,
+                  let data = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])
+            else { continue }
+            try? data.write(to: dir.appendingPathComponent(String(format: "%04d.png", i)))
+        }
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: ffmpeg)
+        task.arguments = ["-v", "error", "-y", "-framerate", String(fps),
+                          "-i", dir.appendingPathComponent("%04d.png").path,
+                          "-vf", "split[a][b];[a]palettegen=stats_mode=diff[p];"
+                              + "[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle",
+                          "-loop", "0", url.path]
+        guard (try? task.run()) != nil else { return }
+        task.waitUntilExit()
+        if task.terminationStatus == 0 { print(url.lastPathComponent) }
+    }
 
     /// The welcome's picture alone, larger, with room above it for the arc.
     private static func closeUp(into folder: URL, _ frames: Int, scale: Double) {
@@ -233,19 +317,25 @@ enum Snapshots {
 
     // ---- made-up answers ---------------------------------------------------------------
 
+    // What is free on each drive, as the engine says it when the drives are read: an away
+    // drive says nothing (0).
     private static let drives = JSONValue.parse("""
-        [{"role": "working", "name": "GEKO 1-1", "connected": true},
-         {"role": "backup", "name": "DRAGON 2-1", "connected": false,
+        [{"role": "working", "name": "GEKO 1-1", "connected": true, "free": 1240000000000},
+         {"role": "backup", "name": "DRAGON 2-1", "connected": false, "free": 0,
           "problem": "DRAGON 2-1 is not connected", "problem_code": "volume_not_found"}]
         """).array
 
-    private static let bothDrives = JSONValue.parse("""
-        [{"role": "working", "name": "GEKO 1-1", "connected": true},
-         {"role": "backup", "name": "DRAGON 2-1", "connected": true}]
-        """).array
+    private static let bothDrives = both(backupFree: 812_000_000_000)
+
+    private static func both(backupFree: Double) -> [JSONValue] {
+        JSONValue.parse("""
+            [{"role": "working", "name": "GEKO 1-1", "connected": true, "free": 1240000000000},
+             {"role": "backup", "name": "DRAGON 2-1", "connected": true, "free": \(Int(backupFree))}]
+            """).array
+    }
 
     private static let workingOnly = JSONValue.parse("""
-        [{"role": "working", "name": "GEKO 1-1", "connected": true}]
+        [{"role": "working", "name": "GEKO 1-1", "connected": true, "free": 1240000000000}]
         """).array
 
     private static let volumes = JSONValue.parse("""
@@ -727,13 +817,19 @@ enum Snapshots {
             // The backup drive is too small for the copy of the card: said before the
             // import, not found out after it.
             ("10-card-backup-drive-full", model(.card) {
-                $0.drives = bothDrives
+                $0.drives = both(backupFree: 20_400_000_000)
                 $0.room = room(backupFree: 20_400_000_000, backupFits: false)
             }),
             // Both drives here, with room for this card.
             ("10-card-both-drives", model(.card) {
                 $0.drives = bothDrives
                 $0.room = room(backupFree: 812_000_000_000)
+            }),
+            // Older photos the clean import will show day by day (the settings ask).
+            ("10-card-older-photos", model(.card) {
+                $0.drives = bothDrives
+                $0.room = room(backupFree: 812_000_000_000)
+                $0.plan = older
             }),
             // A project folder was just made from the card screen, before the import.
             ("10-card-project-made", model(.card) {
@@ -826,6 +922,41 @@ enum Snapshots {
               "known_on_drive": 8885, "days": [\(days.joined(separator: ", "))]}]
             """)
     }()
+
+    /// A file that could not be copied, as the engine names it: the `i`th of a few, with the
+    /// engine's word for why and its own sentence.
+    private static func failure(_ i: Int, _ code: String) -> String {
+        let name = String(format: "A7V%05d.ARW", 2 + i * 37)
+        let reason = code == "read_failed" ? "[Errno 5] Input/output error: '/Volumes/Untitled/DCIM/100MSDCF/\(name)'"
+            : "[Errno 28] No space left on device"
+        return #"{"file": "\#(name)", "path": "DCIM/100MSDCF/\#(name)", "code": "\#(code)", "reason": "\#(reason)"}"#
+    }
+
+    /// An import where `n` files could not be copied: they are named, with why.
+    private static func failedImport(_ n: Int = 1, _ fill: (AppModel) -> Void = { _ in }) -> AppModel {
+        let codes = ["read_failed", "read_failed", "verify_failed", "read_failed", "source_changed",
+                     "read_failed", "write_failed"]
+        let listed = (0..<n).map { failure($0, codes[$0 % codes.count]) }.joined(separator: ", ")
+        return model(.done) {
+            $0.drives = bothDrives
+            $0.result = JSONValue.parse("""
+                {"id": 3, "kind": "clean_import", "to": "working", "state": "completed_with_errors",
+                 "files": 517, "done": \(517 - n), "failed": \(n), "left": \(n), "card_copy": \(cardCopy()),
+                 "folders": [{"root": "/Volumes/GEKO 1-1", "path": "Photos Inbox/To Cull",
+                              "photos": \(481 - n), "videos": 0, "files": \(510 - n)},
+                             {"root": "/Volumes/GEKO 1-1", "path": "Photos Inbox/To Import",
+                              "photos": 5, "videos": 0, "files": 6},
+                             {"root": "/Volumes/GEKO 1-1",
+                              "path": "Videos Inbox/To Organize",
+                              "photos": 0, "videos": 1, "files": 1}],
+                 "failures": [\(listed)]}
+                """)
+            $0.safe = safe(0, """
+                [{"code": "never_imported", "count": \(n)}, {"code": "no_second_copy", "count": \(633 - n)}]
+                """, notKept: 405, places: places(of: 633, backup: (true, 0), working: 633 - n))
+            fill($0)
+        }
+    }
 
     /// A card whose photos and videos were all imported or decided against.
     private static let nothingNew = plan("[]", summary: """
@@ -925,22 +1056,27 @@ enum Snapshots {
                 $0.copyTo("backup")
                 $0.safe = safe(2, "[]", notKept: 405, places: places(of: 633, backup: (true, 633)))
             }),
-            ("18-done-one-failed", model(.done) {
+            ("18-done-one-failed", failedImport()),
+            // The same, the list of the files opened: each with where it is on the card and why.
+            ("18-done-one-failed-open", failedImport { $0.failuresOpen = true }),
+            // Seven files failed: the list scrolls, the buttons stay in view.
+            ("18-done-some-failed-open", failedImport(7) { $0.failuresOpen = true }),
+            // The import went well, then two files of the copy of the card failed: no green.
+            ("18-done-copy-failed", model(.done) {
                 $0.drives = bothDrives
+                $0.before = imported(copy: cardCopy("always"))
                 $0.result = JSONValue.parse("""
-                    {"id": 3, "kind": "clean_import", "to": "working", "state": "completed_with_errors",
-                     "files": 517, "done": 516, "failed": 1, "left": 1, "card_copy": \(cardCopy()),
-                     "folders": [{"root": "/Volumes/GEKO 1-1", "path": "Photos Inbox/To Cull",
-                                  "photos": 480, "videos": 0, "files": 509},
-                                 {"root": "/Volumes/GEKO 1-1", "path": "Photos Inbox/To Import",
-                                  "photos": 5, "videos": 0, "files": 6},
-                                 {"root": "/Volumes/GEKO 1-1",
-                                  "path": "Videos Inbox/To Organize",
-                                  "photos": 0, "videos": 1, "files": 1}]}
+                    {"id": 4, "kind": "field_backup", "to": "backup", "state": "completed_with_errors",
+                     "files": 1216, "done": 1214, "failed": 2, "left": 2, "card_copy": null,
+                     "folders": [{"root": "/Volumes/DRAGON 2-1", "path": "Card Backups/2026-12-04 Sony card",
+                                  "photos": 1035, "videos": 1, "files": 1214}],
+                     "failures": [\(failure(1, "write_failed")), \(failure(2, "write_failed"))]}
                     """)
-                $0.safe = safe(0, """
-                    [{"code": "never_imported", "count": 1}, {"code": "no_second_copy", "count": 632}]
-                    """, notKept: 405, places: places(of: 633, backup: (true, 0), working: 632))
+                $0.mode = "field_backup"
+                $0.copyTo("backup")
+                $0.safe = safe(1, """
+                    [{"code": "no_second_copy", "count": 2}]
+                    """, notKept: 405, places: places(of: 633, backup: (true, 631)))
             }),
             ("19-done-field-backup", model(.done) {
                 $0.drives = bothDrives
@@ -1245,16 +1381,30 @@ enum Snapshots {
             ("31-inbox-photos-only", model(.noCard) {
                 $0.overview = overview(cull: 486)
             }),
+            // The empty folders opened: To Import and To delete, said empty.
+            ("31-inbox-empty-folders-open", model(.noCard) {
+                $0.overview = overview(cull: 486)
+                $0.emptyFoldersOpen = true
+            }),
             // After the cull: the picks left the inbox for their final folder.
             ("32-inbox-culled", model(.noCard) {
                 $0.overview = overview(cull: 480, kept: 6, videos: 120)
             }),
+            // Culled: the picks wait in To Import, the rest was put in To delete.
+            ("32-inbox-picks-and-to-delete", model(.noCard) {
+                $0.overview = overview(cull: 0, picks: 12, bin: 468, kept: 6)
+            }),
             ("33-clear-the-rest", model(.clear) {
                 $0.overview = overview(cull: 480, kept: 6)
             }),
-            ("34-inbox-empty", model(.noCard) {
+            // Everything sorted: the picks kept, the rest moved to To delete, nothing erased.
+            ("34-inbox-all-caught-up", model(.noCard) {
                 $0.overview = overview(cull: 0, bin: 480, kept: 6)
                 $0.homeNote = t("home.cleared", ["n": 480, "folder": "To delete"])
+            }),
+            // Nothing in the inbox and nothing sorted yet.
+            ("34-inbox-empty", model(.noCard) {
+                $0.overview = overview(cull: 0)
             }),
             // "New project folder": the word, the month, and the folder as it will be.
             ("35-new-project-folder", model(.project) {
@@ -1339,7 +1489,16 @@ enum Snapshots {
             ("48-home-projects", model(.noCard) {
                 $0.overview = overview(cull: 120, videos: 36, projects: Array(homeProjects))
             }),
-            // After "Mark as done": the row went, with Undo.
+            // Long project names: the row keeps "Hide for now" on its line.
+            ("48-home-projects-long-names", model(.noCard) {
+                let long = JSONValue.parse("""
+                    [{"folder": "2026-12-11-Lisbon-Commercial-Shoot-For-The-Tourism-Board-Day-Two",
+                      "name": "2026-12-11-Lisbon-Commercial-Shoot-For-The-Tourism-Board-Day-Two",
+                      "photos": 1486, "videos": 31, "last": "\(ISO8601DateFormatter().string(from: Date()))"}]
+                    """).array
+                $0.overview = overview(cull: 120, videos: 36, projects: long + [homeProjects[1]])
+            }),
+            // After "Hide for now": the row went, with Undo.
             ("48-home-project-done", model(.noCard) {
                 $0.overview = overview(cull: 120, videos: 36, projects: [homeProjects[0]])
                 $0.doneProject = homeProjects[1]

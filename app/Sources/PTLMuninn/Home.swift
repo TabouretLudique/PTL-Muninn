@@ -56,6 +56,23 @@ struct HomeScreen: View {
         }
     }
 
+    /// A folder of the inbox that holds nothing at all: no photo, no clip, no sidecar, no
+    /// other file. Its row waits behind "Show empty folders".
+    private func empty(_ folder: JSONValue) -> Bool {
+        folder["photos"].int + folder["videos"].int + folder["others"].int == 0
+    }
+
+    /// The four folders of the inbox, in their order, each with its sign: To Cull, To
+    /// Import, To delete, then the clips' To Organize when there is one.
+    private func folders(strongCull: Bool, strongClips: Bool) -> [(folder: JSONValue, symbol: String, strong: Bool)] {
+        var out: [(folder: JSONValue, symbol: String, strong: Bool)] = [
+            (o.inboxFolder("to_cull"), "photo.stack", strongCull),
+            (o.inboxFolder("to_import"), "star", false),
+            (o.inboxFolder("to_delete"), "trash", false)]
+        if !o["videos_inbox"].isNull { out.append((o["videos_inbox"], "film.stack", strongClips)) }
+        return out
+    }
+
     private var inbox: some View {
         let cull = o.inboxFolder("to_cull"), pick = o.inboxFolder("to_import")
         let bin = o.inboxFolder("to_delete")
@@ -81,8 +98,17 @@ struct HomeScreen: View {
         let dates = cull["from"].string.isEmpty || !photosOnly || toCull == 0 ? ""
             : " · " + Words.days(cull["from"].string, cull["to"].string)
         let homes = o["sorted"]["folders"].array
-        return Page(title: titles.isEmpty ? t("home.title.empty") : titles.joined(separator: "\n"),
-                    subtitle: !waits ? t("home.subtitle.empty", ["inbox": photosInbox, "drive": drive])
+        let rows = folders(strongCull: toCull > 0, strongClips: toOrganize > 0 && toCull == 0)
+        let shown = rows.filter { !empty($0.folder) }, hidden = rows.filter { empty($0.folder) }
+        // Nothing left to sort, here or in a project, after photos were kept or put aside:
+        // the work is done, not missing.
+        let caughtUp = titles.isEmpty
+            && o["sorted"]["kept"].int + o["sorted"]["cleared"].int
+                + bin["photos"].int + bin["videos"].int + bin["others"].int > 0
+        return Page(title: caughtUp ? t("home.title.caught_up")
+                        : titles.isEmpty ? t("home.title.empty") : titles.joined(separator: "\n"),
+                    subtitle: caughtUp ? t("home.subtitle.caught_up", ["drive": drive])
+                        : !waits ? t("home.subtitle.empty", ["inbox": photosInbox, "drive": drive])
                         : toOrganize > 0 && toCull + toImport > 0
                             ? t("home.subtitle.both", ["inbox": photosInbox, "videos": videosInbox, "drive": drive])
                         : t("home.subtitle", ["inbox": photosOnly ? photosInbox : videosInbox,
@@ -94,21 +120,27 @@ struct HomeScreen: View {
                     if !projects.isEmpty {
                         Caption(symbol: "tray", text: t("home.main_inbox")).padding(.bottom, -3)
                     }
-                    VStack(spacing: 7) {
-                        row(cull, symbol: "photo.stack", strong: toCull > 0)
-                        row(pick, symbol: "star")
-                        row(bin, symbol: "trash")
-                    }
-                    // The clips that wait to be organized, in their own inbox.
-                    if !clips.isNull {
-                        FolderRow(symbol: "film.stack", path: clips["path"].string,
-                                  count: toOrganize + clips["photos"].int + clips["others"].int == 0
-                                      ? t("home.folder.empty")
-                                      : counted(photos: clips["photos"].int, videos: toOrganize,
-                                                files: clips["others"].int),
-                                  strong: toOrganize > 0 && toCull == 0) {
-                            model.openOnWorking(clips["path"].string)
+                    // The folders that hold something, then the empty ones behind a disclosure.
+                    if !shown.isEmpty {
+                        VStack(spacing: 7) {
+                            ForEach(Array(shown.enumerated()), id: \.offset) { _, one in
+                                row(one.folder, symbol: one.symbol, strong: one.strong)
+                            }
                         }
+                    }
+                    if !hidden.isEmpty {
+                        DisclosureGroup(isExpanded: $model.emptyFoldersOpen) {
+                            VStack(spacing: 7) {
+                                ForEach(Array(hidden.enumerated()), id: \.offset) { _, one in
+                                    row(one.folder, symbol: one.symbol)
+                                }
+                            }
+                        } label: {
+                            Text(model.emptyFoldersOpen ? t("home.empty_folders.hide")
+                                 : t("home.empty_folders.show"))
+                        }
+                        .disclosureGroupStyle(QuietDisclosure())
+                        .padding(.top, shown.isEmpty ? 0 : -4)
                     }
                     // What already left the inbox, and where it is now.
                     if !homes.isEmpty {
@@ -127,7 +159,7 @@ struct HomeScreen: View {
                             }
                         }
                     }
-                    // Each project an import brought files into, until it is marked as done.
+                    // Each project an import brought files into, until it is hidden for now.
                     if !projects.isEmpty {
                         VStack(alignment: .leading, spacing: 7) {
                             Caption(symbol: "folder", text: t("home.projects"))
@@ -173,6 +205,32 @@ struct HomeScreen: View {
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
         .disabled(model.working)
+    }
+}
+
+/// A small disclosure, as the rest of the screen draws its lines: a chevron and its words,
+/// which a press, or the space bar once it has the focus, opens and closes. What it holds
+/// comes under it, not indented.
+struct QuietDisclosure: DisclosureGroupStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Button {
+                withAnimation(.easeOut(duration: 0.18)) { configuration.isExpanded.toggle() }
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold))
+                        .rotationEffect(.degrees(configuration.isExpanded ? 90 : 0))
+                        .accessibilityHidden(true)
+                    configuration.label
+                }
+                .font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Theme.teal)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            if configuration.isExpanded {
+                configuration.content
+            }
+        }
     }
 }
 

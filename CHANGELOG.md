@@ -4,6 +4,31 @@ What changed in PTL Muninn, newest first.
 
 ## Since 0.1.0
 
+- **The raven lands on the card when a copy ends.** It leaves the copy's bar,
+  flies to the card above the done screen's title, lands on its top edge,
+  folds its wings and looks at you. The card's badge says what became of it:
+  green only when the card is safe to format, amber while a copy is still to
+  make, an hourglass while files wait to be compared, a triangle when files
+  could not be copied. The screen can be used at once; with Reduce Motion on
+  the raven simply stands there.
+- **The raven flies like a bird.** On the copying, reading and comparing
+  screens it beats, glides, leans into its turns and its feather tips follow a
+  moment late. Where it is on the bar is still exactly the copy's progress.
+- **Each drive's free space is under its name**, on the card screen and the
+  done screen, in amber when it lacks room for what is offered.
+- **The files that could not be copied are named.** "Show files" lists each
+  one with where it is on the card and why, as Muninn recorded it.
+- **"Copy the card" is the done screen's main button** when that copy is still
+  to make.
+- **The card screen** shows the card above its title, offers Clean import
+  first, and says when the older photos can be reviewed during the import.
+  Lines that only said "none" are gone.
+- **The inbox hides its empty folders** behind "Show empty folders", says
+  "All caught up" when nothing is left to sort, and calls the kept photos
+  "Photos in their final folders".
+- **"Mark as done" is now "Hide for now"** on the projects of the inbox: the
+  project comes back with its next import, and its files stay where they are.
+
 - **The welcome's raven comes to life.** On the welcome screen, the raven of
   the logo leaves the card, flies to the drive and lands on it, turns its
   head to you and blinks, then flies back into the card and is the logo

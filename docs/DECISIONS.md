@@ -1124,3 +1124,37 @@ nothing remembered.
 **Not yet.** The other screens keep their raven (`RavenBar`, `RavenOrbit`,
 `RavenFlight` on the starting screen) until Pierre has seen this one; then the
 same parts can serve them. No build is notarized while this work is reviewed.
+
+## 51. The raven on the other screens, and a done screen that says what became of the card (2026-12-12)
+
+Pierre approved the welcome's raven and asked for the next phase: the same
+character on the reading, copying and comparing screens and a landing on the
+done screen, with a pass on the card, done and inbox screens.
+
+**One raven.** The welcome's rig (`RavenRig`, `RavenPose`) now draws every
+raven of the app but the starting screen's short flight. The welcome's timing
+moved into an initializer of its own, so any screen can make a pose; its 200
+pictures were compared before and after and are identical.
+
+**The badge says what the engine says.** The green shield on the done screen's
+card appears only when `safe_to_format` says the card is safe. A file that
+failed in the import or in the copy of the card that followed it gives an amber
+triangle and no celebration; files that wait to be compared give an hourglass;
+otherwise an amber shield, a copy still to make. A run that ended is never
+taken to mean the card can be formatted.
+
+**The decoration never touches the copy.** The bar's raven is where the
+copy's progress is; wings, roll, lift and loop are its own and cannot move the
+bar or wait for it. The landing is drawn over the window, takes no click, and
+the done screen can be used from its first moment.
+
+**The names of the files that failed come from the engine.** The ledger now
+keeps a short code with each failed file (schema 4), and a run's result lists
+up to 200 of them with their path on the card, the code and the engine's own
+sentence (`failures`, `docs/PROTOCOL.md`). The window translates the code and
+falls back to the engine's sentence; it never makes up a reason.
+
+**"Hide for now"** replaces "Mark as done" on the home screen's project rows,
+with the same engine command (`project_done`): the row comes back with the
+next import into that project, and no file moves.
+

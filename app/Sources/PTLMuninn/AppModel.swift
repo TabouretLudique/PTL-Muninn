@@ -202,10 +202,14 @@ final class AppModel: ObservableObject {
     @Published var projectsRoot = ""
     @Published var projectSearch = ""
     @Published var picked: JSONValue = .null
-    /// On the home screen, the project just marked as done, until Undo or another click.
+    /// On the home screen, the project just hidden for now, until Undo or another click.
     @Published var doneProject: JSONValue = .null
     /// On the question about older photos: the list of days is open.
     @Published var daysOpen = false
+    /// On the done screen: the files that could not be copied are listed by name.
+    @Published var failuresOpen = false
+    /// On the home screen: the inbox folders that hold nothing are shown too.
+    @Published var emptyFoldersOpen = false
     /// The days of that list that show their files by name ("day camera"), none at first.
     @Published var dayFiles: Set<String> = []
     /// The parts of the settings that are folded away ("names", "folders", "takes").
@@ -1003,7 +1007,7 @@ final class AppModel: ObservableObject {
         screen = .question
     }
 
-    /// "Mark as done" on the home screen: the row goes until the next import into it.
+    /// "Hide for now" on the home screen: the row goes until the next import into it.
     func markProjectDone(_ row: JSONValue) {
         request("done:" + row["folder"].string) { client in
             _ = try await client.call("project_done", ["folder": row["folder"].string, "done": true])
@@ -1048,6 +1052,59 @@ final class AppModel: ObservableObject {
                let now = try? await client.call("safe_to_format", ["scan_id": scan["scan_id"].string]) {
                 safe = now
             }
+        }
+    }
+
+    /// What is free on a drive, in bytes, as the engine last counted it: when the drives
+    /// were read again after a run, or when the card was read. nil when the drive is not
+    /// connected or no number was given: a drive that went away never shows an old one.
+    func freeSpace(_ drive: JSONValue) -> Double? {
+        guard drive["connected"].bool else { return nil }
+        if drive["free"].double > 0 { return drive["free"].double }
+        let counted = room["drives"].array.first { $0["role"].string == drive["role"].string }
+        guard let counted, counted["connected"].bool, counted["free"].double > 0 else { return nil }
+        return counted["free"].double
+    }
+
+    /// Something new is on the card: the clean import is offered, not only the copy.
+    var cardHasNew: Bool {
+        let summary = plan["summary"]
+        return !(summary["files_to_copy"].int == 0 && summary["blocked"].int == 0
+                 && summary["old_left_out"].int == 0)
+    }
+
+    /// The ways of bringing the card in that the screen offers and that do not fit on a
+    /// drive (`room`, as the engine counted it when the card was read), each said in a
+    /// sentence. On the working drive the clean import and the field backup, while there
+    /// is something new; on the backup drive the copy of the card, unless the settings say
+    /// never.
+    func shortWays(_ drive: JSONValue, importing: Bool) -> [String] {
+        var keys: [(String, String)] = []
+        if drive["role"].string == "working" && importing {
+            keys = [("clean_import", "card.room.short.import"), ("field_backup", "card.room.short.backup")]
+        } else if drive["role"].string == "backup"
+                    && settings["import"]["backup_card"].string != "never" {
+            keys = [("card_copy", "card.room.short.copy"), ("import_copy", "card.room.short.import_copy")]
+        }
+        return keys.compactMap { way, key in
+            let one = drive["ways"][way]
+            guard !one.isNull, !one["fits"].bool else { return nil }
+            return t(key, ["drive": Words.whole(drive["name"].string),
+                           "needed": Words.bytes(one["needed"].double),
+                           "free": Words.bytes(drive["free"].double)])
+        }
+    }
+
+    /// The drive with this role lacks room for something the screen on view offers, and
+    /// the screen says so: on the card's screen, a way that does not fit; on the done
+    /// screen, the copy of the card while it is still to make.
+    func lacksRoom(_ role: String) -> Bool {
+        guard let drive = room["drives"].array.first(where: { $0["role"].string == role }),
+              drive["connected"].bool else { return false }
+        switch screen {
+        case .card: return !shortWays(drive, importing: cardHasNew).isEmpty
+        case .done: return role == "backup" && lacksCardCopy && !shortWays(drive, importing: false).isEmpty
+        default: return false
         }
     }
 
@@ -1180,6 +1237,7 @@ final class AppModel: ObservableObject {
     private func carryOut(_ method: String, _ params: [String: Any]) async {
         guard let client else { return }
         progress = .null
+        failuresOpen = false
         homeNote = ""
         homeNoteFolder = ""
         screen = .running

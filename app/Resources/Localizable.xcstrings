@@ -1145,98 +1145,50 @@
         }
       }
     },
-    "card.none": {
+    "card.older.review": {
       "extractionState": "manual",
-      "comment": "Under the photos or the videos of a card, when none of them was imported before.",
+      "comment": "Under the line about older photos on the card screen, when Muninn will show them day by day before a clean import.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "None already imported."
+            "value": "You can review these photos during Clean import."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucune déjà importée."
+            "value": "Vous pourrez revoir ces photos pendant l’Import propre."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nada importado todavía."
+            "value": "Podrás revisar estas fotos durante la Importación limpia."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Noch nichts importiert."
+            "value": "Du kannst diese Fotos beim Sauberen Import durchsehen."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "読み込み済みのものはありません。"
+            "value": "これらの写真は「整理して読み込み」の途中で確認できます。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "还没有已导入的。"
+            "value": "你可以在整理导入时查看这些照片。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nada importado ainda."
-          }
-        }
-      }
-    },
-    "card.none_on_card": {
-      "extractionState": "manual",
-      "comment": "Under the photos or the videos of a card that holds none.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "None on this card."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aucune sur cette carte."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nada en esta tarjeta."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keine auf dieser Karte."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "このカードにはありません。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这张卡上没有。"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nada neste cartão."
+            "value": "Você pode revisar essas fotos durante a Importação limpa."
           }
         }
       }
@@ -5065,8 +5017,8 @@
       }
     },
     "count.photos": {
-      "comment": "A count of photos: in a list such as '486 photos and 1 video', or beside a small picture of a photo.",
       "extractionState": "manual",
+      "comment": "A count of photos: in a list such as '486 photos and 1 video', or beside a small picture of a photo.",
       "localizations": {
         "en": {
           "variations": {
@@ -5185,8 +5137,8 @@
       }
     },
     "count.videos": {
-      "comment": "A count of videos: in a list such as '486 photos and 1 video', or beside a small picture of a video.",
       "extractionState": "manual",
+      "comment": "A count of videos: in a list such as '486 photos and 1 video', or beside a small picture of a video.",
       "localizations": {
         "en": {
           "variations": {
@@ -5666,6 +5618,7 @@
     },
     "culled.videos": {
       "extractionState": "manual",
+      "comment": "Already culled question: where the new videos of the card go. {inbox} is the name of the videos inbox folder.",
       "localizations": {
         "en": {
           "variations": {
@@ -5781,8 +5734,7 @@
             }
           }
         }
-      },
-      "comment": "Already culled question: where the new videos of the card go. {inbox} is the name of the videos inbox folder."
+      }
     },
     "culled.yes.detail": {
       "extractionState": "manual",
@@ -6000,6 +5952,222 @@
         }
       }
     },
+    "done.failed.hide": {
+      "extractionState": "manual",
+      "comment": "Button on the done screen that closes the list of files that could not be copied.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide files"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Masquer les fichiers"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocultar archivos"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dateien ausblenden"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルを隠す"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐藏文件"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocultar arquivos"
+          }
+        }
+      }
+    },
+    "done.failed.more": {
+      "extractionState": "manual",
+      "comment": "Under the list of files that could not be copied, when more failed than the list shows.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "and {n} more file"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "and {n} more files"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "et {n} autre fichier"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "et {n} autres fichiers"
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "y {n} archivo más"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "y {n} archivos más"
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "und {n} weitere Datei"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "und {n} weitere Dateien"
+                }
+              }
+            }
+          }
+        },
+        "ja": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "ほか{n}個のファイル"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "还有 {n} 个文件"
+                }
+              }
+            }
+          }
+        },
+        "pt-BR": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "e mais {n} arquivo"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "e mais {n} arquivos"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "done.failed.show": {
+      "extractionState": "manual",
+      "comment": "Button on the done screen that opens the list of files that could not be copied.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show files"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voir les fichiers"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver archivos"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dateien zeigen"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルを表示"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示文件"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver arquivos"
+          }
+        }
+      }
+    },
     "done.failed.title": {
       "extractionState": "manual",
       "comment": "The done screen. The strong line of a warning box, when some files failed.",
@@ -6116,6 +6284,246 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "done.failure.destination_exists": {
+      "extractionState": "manual",
+      "comment": "Why a file could not be copied: another file already has its name where it would go.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another file already has this name on {drive}."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un autre fichier porte déjà ce nom sur {drive}."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otro archivo ya tiene este nombre en {drive}."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine andere Datei hat auf {drive} schon diesen Namen."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{drive}には同じ名前の別のファイルがすでにあります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{drive} 上已有另一个同名文件。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Outro arquivo já tem esse nome no {drive}."
+          }
+        }
+      }
+    },
+    "done.failure.read_failed": {
+      "extractionState": "manual",
+      "comment": "Why a file could not be copied: the original on the card could not be read.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not read the file from the memory card."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de lire le fichier sur la carte mémoire."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se ha podido leer el archivo de la tarjeta de memoria."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Datei konnte nicht von der Speicherkarte gelesen werden."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メモリーカードからファイルを読み取れませんでした。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法从存储卡读取这个文件。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível ler o arquivo no cartão de memória."
+          }
+        }
+      }
+    },
+    "done.failure.source_changed": {
+      "extractionState": "manual",
+      "comment": "Why a file could not be copied: the file on the card changed while it was copied.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file changed on the card while it was copied."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier a changé sur la carte pendant la copie."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El archivo cambió en la tarjeta mientras se copiaba."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Datei hat sich auf der Karte während des Kopierens geändert."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コピー中にカード上のファイルが変わりました。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制过程中，卡上的文件发生了变化。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O arquivo mudou no cartão durante a cópia."
+          }
+        }
+      }
+    },
+    "done.failure.verify_failed": {
+      "extractionState": "manual",
+      "comment": "Why a file could not be copied: the copy read back different from the card each time.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The copy on {drive} did not match the card, even after trying again."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La copie sur {drive} ne correspondait pas à la carte, même après un nouvel essai."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La copia en {drive} no coincidía con la tarjeta, ni siquiera al volver a intentarlo."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Kopie auf {drive} stimmte nicht mit der Karte überein, auch nicht nach einem neuen Versuch."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再試行しても、{drive}のコピーがカードと一致しませんでした。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "即使重试，{drive} 上的副本仍与卡上的不一致。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A cópia no {drive} não correspondia ao cartão, mesmo depois de tentar de novo."
+          }
+        }
+      }
+    },
+    "done.failure.write_failed": {
+      "extractionState": "manual",
+      "comment": "Why a file could not be copied: the copy could not be written, or read back, on the drive.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not write the copy on {drive}."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible d’écrire la copie sur {drive}."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se ha podido escribir la copia en {drive}."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Kopie konnte nicht auf {drive} geschrieben werden."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{drive}にコピーを書き込めませんでした。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法在 {drive} 上写入副本。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível gravar a cópia no {drive}."
           }
         }
       }
@@ -6837,6 +7245,102 @@
         }
       }
     },
+    "home.empty_folders.hide": {
+      "extractionState": "manual",
+      "comment": "On the inbox, closes the list of inbox folders that hold nothing.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide empty folders"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Masquer les dossiers vides"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocultar carpetas vacías"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leere Ordner ausblenden"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "空のフォルダを隠す"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐藏空文件夹"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocultar pastas vazias"
+          }
+        }
+      }
+    },
+    "home.empty_folders.show": {
+      "extractionState": "manual",
+      "comment": "On the inbox, opens the list of inbox folders that hold nothing.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show empty folders"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher les dossiers vides"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar carpetas vacías"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leere Ordner zeigen"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "空のフォルダを表示"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示空文件夹"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar pastas vazias"
+          }
+        }
+      }
+    },
     "home.folder.empty": {
       "extractionState": "manual",
       "comment": "The screen with no card in, which shows the inbox on the working drive. At the right of a folder row, when the folder holds nothing.",
@@ -6892,43 +7396,43 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kept, in their final folder"
+            "value": "Photos in their final folders"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gardées, dans leur dossier définitif"
+            "value": "Photos dans leurs dossiers de destination"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Conservadas, en su carpeta definitiva"
+            "value": "Fotos en sus carpetas definitivas"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Behalten, im Zielordner"
+            "value": "Fotos in ihren Zielordnern"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "残した写真（保存先のフォルダ内）"
+            "value": "保存先のフォルダにある写真"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已保留，在最终文件夹中"
+            "value": "已在最终文件夹中的照片"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mantidas, na pasta definitiva"
+            "value": "Fotos nas pastas definitivas"
           }
         }
       }
@@ -6983,48 +7487,48 @@
     },
     "home.mark_done": {
       "extractionState": "manual",
-      "comment": "Home: button on a project row. The row goes away until the next import into it.",
+      "comment": "Button on a project row of the inbox: hides the row until the next import into that project. Files are not touched.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mark as done"
+            "value": "Hide for now"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Marquer comme fini"
+            "value": "Masquer pour le moment"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Marcar como hecho"
+            "value": "Ocultar por ahora"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Als erledigt markieren"
+            "value": "Vorerst ausblenden"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "完了にする"
+            "value": "今は隠す"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "标记为完成"
+            "value": "暂时隐藏"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Marcar como concluído"
+            "value": "Ocultar por enquanto"
           }
         }
       }
@@ -7036,43 +7540,43 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Muninn cannot tell when a project is culled: say so here. The row comes back with the next import into it."
+            "value": "This project will reappear the next time you import files into it. Your files stay exactly where they are."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Muninn ne peut pas savoir quand un projet est trié : dites-le ici. La ligne revient au prochain import dans ce projet."
+            "value": "Ce projet réapparaîtra lors du prochain import dans ce dossier. Tes fichiers restent exactement où ils sont."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Muninn no puede saber cuándo has terminado la selección de un proyecto: dilo aquí. La fila vuelve con la próxima importación en él."
+            "value": "Este proyecto volverá a aparecer la próxima vez que importes archivos en él. Tus archivos se quedan exactamente donde están."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Muninn kann nicht erkennen, wann ein Projekt aussortiert ist: Sag es hier. Die Zeile kommt mit dem nächsten Import zurück."
+            "value": "Dieses Projekt erscheint wieder, sobald du das nächste Mal Dateien hinein importierst. Deine Dateien bleiben genau, wo sie sind."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "プロジェクトの選別が終わったかはMuninnにはわかりません。ここで知らせてください。次にこのプロジェクトに読み込むと、この行は戻ります。"
+            "value": "次にこのプロジェクトへファイルを読み込むと、また表示されます。ファイルはそのままの場所に残ります。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Muninn 无法判断项目何时选片完成，请在这里告诉它。下次导入这个项目时，这一行会再出现。"
+            "value": "下次向这个项目导入文件时，它会再次出现。你的文件原样留在原处。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O Muninn não consegue saber quando a seleção de um projeto terminou: diga aqui. A linha volta com a próxima importação nele."
+            "value": "Este projeto vai reaparecer na próxima vez que você importar arquivos para ele. Seus arquivos continuam exatamente onde estão."
           }
         }
       }
@@ -7391,48 +7895,48 @@
     },
     "home.project_done": {
       "extractionState": "manual",
-      "comment": "Home: after Mark as done, with Undo beside it. {folder} is the project folder's name.",
+      "comment": "After 'Hide for now', with Undo next to it. {folder} is the project folder.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "{folder} is done. It comes back with its next import."
+            "value": "{folder} hidden until the next import into it."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "{folder} est fini. Il revient avec son prochain import."
+            "value": "{folder} masqué jusqu’au prochain import dans ce dossier."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "{folder} está hecho. Vuelve con su próxima importación."
+            "value": "{folder} oculto hasta la próxima importación en él."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "{folder} ist erledigt. Es kommt mit dem nächsten Import zurück."
+            "value": "{folder} ausgeblendet bis zum nächsten Import."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "{folder}を完了にしました。次の読み込みでまた表示されます。"
+            "value": "{folder}は次の読み込みまで非表示です。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "{folder} 已完成。下次导入时会再出现。"
+            "value": "{folder} 已隐藏，直到下次向它导入。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "{folder} está concluído. Ele volta com a próxima importação."
+            "value": "{folder} oculto até a próxima importação nele."
           }
         }
       }
@@ -7629,6 +8133,54 @@
         }
       }
     },
+    "home.subtitle.caught_up": {
+      "extractionState": "manual",
+      "comment": "Under 'All caught up' on the inbox. {drive} is the working drive.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing left to sort on {drive}."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus rien à trier sur {drive}."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No queda nada por seleccionar en {drive}."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf {drive} ist nichts mehr auszusortieren."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{drive}に選別するものはもうありません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{drive} 上已没有要选片的内容。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não há mais nada para selecionar no {drive}."
+          }
+        }
+      }
+    },
     "home.subtitle.empty": {
       "extractionState": "manual",
       "comment": "The screen with no card in, which shows the inbox on the working drive. Under the title, when the inbox is empty.",
@@ -7673,6 +8225,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nada esperando em {inbox} no {drive}."
+          }
+        }
+      }
+    },
+    "home.title.caught_up": {
+      "extractionState": "manual",
+      "comment": "Title of the inbox when nothing is left to sort, here or in a project, after photos were kept or set aside.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All caught up"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tout est à jour"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todo al día"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alles erledigt"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべて片付きました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部处理完了"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tudo em dia"
           }
         }
       }
@@ -12298,8 +12898,8 @@
       }
     },
     "place.away": {
-      "comment": "Under the drawing of a drive that is not connected. Two words.",
       "extractionState": "manual",
+      "comment": "Under the drawing of a drive that is not connected. Two words.",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -12346,8 +12946,8 @@
       }
     },
     "place.full": {
-      "comment": "CRITICAL. Under the drawing of a drive that holds a checked copy of every file of the card. Two or three words.",
       "extractionState": "manual",
+      "comment": "CRITICAL. Under the drawing of a drive that holds a checked copy of every file of the card. Two or three words.",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -12490,8 +13090,8 @@
       }
     },
     "place.none": {
-      "comment": "Under the drawing of a drive that is connected and holds no checked copy of this card yet. Two or three words.",
       "extractionState": "manual",
+      "comment": "Under the drawing of a drive that is connected and holds no checked copy of this card yet. Two or three words.",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -12538,8 +13138,8 @@
       }
     },
     "place.part": {
-      "comment": "Under the drawing of a drive that holds a checked copy of only some files of the card: for example '161 of 633'.",
       "extractionState": "manual",
+      "comment": "Under the drawing of a drive that holds a checked copy of only some files of the card: for example '161 of 633'.",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -13662,8 +14262,8 @@
       }
     },
     "running.files": {
-      "comment": "CRITICAL. The big line while a card is copied. Keep the two pairs of stars around {done}: the number between them is drawn large. {n} is the total and chooses the plural.",
       "extractionState": "manual",
+      "comment": "CRITICAL. The big line while a card is copied. Keep the two pairs of stars around {done}: the number between them is drawn large. {n} is the total and chooses the plural.",
       "localizations": {
         "en": {
           "variations": {
@@ -15904,8 +16504,8 @@
       }
     },
     "settings.folders.title": {
-      "comment": "Heading of the second part of the structure: the tree of folders.",
       "extractionState": "manual",
+      "comment": "Heading of the second part of the structure: the tree of folders.",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -15999,8 +16599,8 @@
       }
     },
     "settings.legend.card_name": {
-      "comment": "What {card_name} stands for in the name of a field backup folder. Shown beside the word itself. 'Sony card' stays as it is.",
       "extractionState": "manual",
+      "comment": "What {card_name} stands for in the name of a field backup folder. Shown beside the word itself. 'Sony card' stays as it is.",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -16287,8 +16887,8 @@
       }
     },
     "settings.names.example.photo": {
-      "comment": "Under the name pattern of photos. {day} is a written date, {name} the file name the pattern gives. It makes clear that the date in the name is the day the photo was taken.",
       "extractionState": "manual",
+      "comment": "Under the name pattern of photos. {day} is a written date, {name} the file name the pattern gives. It makes clear that the date in the name is the day the photo was taken.",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -16335,8 +16935,8 @@
       }
     },
     "settings.names.example.video": {
-      "comment": "Under the name pattern of videos. {day} is a written date, {name} the file name the pattern gives.",
       "extractionState": "manual",
+      "comment": "Under the name pattern of videos. {day} is a written date, {name} the file name the pattern gives.",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -16479,8 +17079,8 @@
       }
     },
     "settings.names.lead": {
-      "comment": "Above the two boxes that hold the name patterns. Never translate {current_filename}: it is typed exactly like that.",
       "extractionState": "manual",
+      "comment": "Above the two boxes that hold the name patterns. Never translate {current_filename}: it is typed exactly like that.",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -16623,8 +17223,8 @@
       }
     },
     "settings.names.skip": {
-      "comment": "Under the two name patterns: a file that already carries the date is not renamed again.",
       "extractionState": "manual",
+      "comment": "Under the two name patterns: a file that already carries the date is not renamed again.",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -16671,8 +17271,8 @@
       }
     },
     "settings.names.title": {
-      "comment": "Heading of the first part of the structure: how files are named.",
       "extractionState": "manual",
+      "comment": "Heading of the first part of the structure: how files are named.",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -18563,8 +19163,8 @@
       }
     },
     "settings.tree.backup": {
-      "comment": "Beside the name pattern of one field backup folder.",
       "extractionState": "manual",
+      "comment": "Beside the name pattern of one field backup folder.",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -18611,8 +19211,8 @@
       }
     },
     "settings.tree.camera": {
-      "comment": "Beside a folder that stands for one camera, inside the videos. ILCE-7M4 and Sony A7 IV stay as they are.",
       "extractionState": "manual",
+      "comment": "Beside a folder that stands for one camera, inside the videos. ILCE-7M4 and Sony A7 IV stay as they are.",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -18659,8 +19259,8 @@
       }
     },
     "settings.tree.camera_a": {
-      "comment": "Stands for the folder of a first camera in the tree of folders.",
       "extractionState": "manual",
+      "comment": "Stands for the folder of a first camera in the tree of folders.",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -18707,8 +19307,8 @@
       }
     },
     "settings.tree.camera_b": {
-      "comment": "Stands for the folder of a second camera in the tree of folders.",
       "extractionState": "manual",
+      "comment": "Stands for the folder of a second camera in the tree of folders.",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -18803,8 +19403,8 @@
       }
     },
     "settings.tree.card_backups": {
-      "comment": "Beside the folder of field backups. Use the same words as the Field backup button.",
       "extractionState": "manual",
+      "comment": "Beside the folder of field backups. Use the same words as the Field backup button.",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -19043,8 +19643,8 @@
       }
     },
     "settings.tree.intro": {
-      "comment": "Above the file names and the folders, which can all be typed in place. Shown in the first setup only.",
       "extractionState": "manual",
+      "comment": "Above the file names and the folders, which can all be typed in place. Shown in the first setup only.",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -20381,8 +20981,8 @@
       }
     },
     "setup.drives.title": {
-      "comment": "Title of the first screen of a first setup.",
       "extractionState": "manual",
+      "comment": "Title of the first screen of a first setup.",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -20429,8 +21029,8 @@
       }
     },
     "setup.structure.title": {
-      "comment": "Title of the second screen of a first setup: the file names and the folders.",
       "extractionState": "manual",
+      "comment": "Title of the second screen of a first setup: the file names and the folders.",
       "localizations": {
         "en": {
           "stringUnit": {

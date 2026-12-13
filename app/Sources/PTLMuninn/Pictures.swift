@@ -24,16 +24,18 @@ struct KindRow: Identifiable {
     var symbol: String
     var text: String
     var tone: Color = Theme.teal
+    /// A second, smaller line under it, when there is more to say about those files.
+    var note: String = ""
 }
 
 /// Photos, or videos: the icon, the big number, and under them only what is about that
-/// kind. With no `count` the box is a plain list, for a card that holds nothing new.
+/// kind. With no `count` the box is a plain list, for a card that holds nothing new. With
+/// nothing more to say, nothing is said under the number: the two boxes keep one height.
 struct KindBox: View {
     var symbol: String
     var count: Int?
     var label: String
     var rows: [KindRow]
-    var none: String
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -56,20 +58,25 @@ struct KindBox: View {
                     Text(label).font(.system(size: 14, weight: .semibold))
                 }
             }
-            Rectangle().fill(Theme.border).frame(height: 1).padding(.top, 11).padding(.bottom, 9)
-            if rows.isEmpty {
-                Text(none).font(.system(size: 12.5)).foregroundStyle(Theme.muted.opacity(0.65))
-                    .fixedSize(horizontal: false, vertical: true)
-            } else {
+            if !rows.isEmpty {
+                Rectangle().fill(Theme.border).frame(height: 1).padding(.top, 11).padding(.bottom, 9)
                 VStack(alignment: .leading, spacing: 6) {
                     ForEach(rows) { row in
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
                             Image(systemName: row.symbol).font(.system(size: 11, weight: .semibold))
                                 .foregroundStyle(row.tone).frame(width: 14)
                                 .accessibilityHidden(true)
-                            Text(rich(row.text)).font(.system(size: 12.5)).foregroundStyle(Theme.muted)
-                                .fixedSize(horizontal: false, vertical: true)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(rich(row.text)).font(.system(size: 12.5)).foregroundStyle(Theme.muted)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                if !row.note.isEmpty {
+                                    Text(row.note).font(.system(size: 11.5))
+                                        .foregroundStyle(Theme.teal)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                            }
                         }
+                        .accessibilityElement(children: .combine)
                     }
                 }
             }
@@ -706,7 +713,13 @@ struct Lifted: Layout {
     var above = 0.4
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        proposal.replacingUnspecifiedDimensions()
+        // Asked how tall it would be (as ViewThatFits asks), it says what its screen needs,
+        // so a screen can choose between two ways of drawing itself.
+        if proposal.height == nil, let view = subviews.first {
+            let size = view.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
+            return CGSize(width: proposal.width ?? size.width, height: size.height)
+        }
+        return proposal.replacingUnspecifiedDimensions()
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews,

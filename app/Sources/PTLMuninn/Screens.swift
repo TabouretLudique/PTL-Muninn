@@ -1,4 +1,5 @@
 import AppKit
+import QuartzCore
 import SwiftUI
 
 /// The one window. Each screen shows what the engine said and sends back what was chosen.
@@ -13,10 +14,21 @@ struct RootView: View {
     /// A still picture has one size. The window itself opens at `usual`, can be made
     /// larger, and never smaller than `least`, the size the screens were first drawn for.
     var fixed: CGSize? = nil
+    /// For films: the raven's landing on the done screen, `time` seconds in, from `from`.
+    var landingAt: (time: Double, from: CGPoint)? = nil
     static let usual = CGSize(width: 720, height: 820)
     static let least = CGSize(width: 560, height: 640)
     /// In a very wide window the screens stay a column in the middle.
     static let widest = 860.0
+    /// The window's points, for the raven that goes from one screen to the next.
+    static let space = "root"
+
+    /// Where the copy's raven last was, and the landing on the done screen under way.
+    @State private var spot = RavenSpot()
+    @State private var landing: LandingStart?
+    @State private var active = NSApplication.shared.isActive
+    @State private var visible = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: 0) {
@@ -39,6 +51,45 @@ struct RootView: View {
             }
         }
         .id(words.language)         // a new language draws every sentence again
+        .coordinateSpace(name: Self.space)
+        .onPreferenceChange(RavenSpotKey.self) { point in
+            if let point {
+                spot.point = point
+                RavenSpot.lastSeen = point
+            }
+        }
+        // The raven of the done screen, over everything, on the card the screen drew.
+        .overlayPreferenceValue(PerchKey.self) { anchor in
+            GeometryReader { proxy in
+                if model.screen == .done, let anchor {
+                    DoneRaven(outcome: model.doneOutcome, card: proxy[anchor], size: proxy.size,
+                              landing: landing, film: landingAt)
+                }
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
+        // From a copy to the done screen, the raven flies over: only when it can be seen
+        // moving. Anything else, and it simply stands on the card.
+        .onChange(of: model.screen) { before, now in
+            if before == .running, now == .done, still == nil, !reduceMotion, active, visible,
+               let from = spot.point {
+                landing = LandingStart(from: from, since: CACurrentMediaTime())
+            } else if now != .done {
+                landing = nil
+            }
+        }
+        .background(WindowVisibility { seen in
+            visible = seen
+            if !seen { landing = nil }
+        })
+        .onReceive(NotificationCenter.default.publisher(
+            for: NSApplication.didResignActiveNotification)) { _ in
+            active = false
+            landing = nil
+        }
+        .onReceive(NotificationCenter.default.publisher(
+            for: NSApplication.didBecomeActiveNotification)) { _ in active = true }
         .frame(maxWidth: Self.widest)
         .frame(minWidth: fixed?.width ?? Self.least.width, idealWidth: fixed?.width ?? Self.usual.width,
                maxWidth: fixed?.width ?? .infinity,
@@ -105,6 +156,10 @@ struct Header: View {
         model.screen != .settings && model.screen != .starting
     }
 
+    /// The free space of each drive is said on the card's screen and on the done screen,
+    /// where it is what the next choice needs.
+    private var showsFree: Bool { model.screen == .card || model.screen == .done }
+
     var body: some View {
         HStack(spacing: 10) {
             if let logo = Assets.logo {
@@ -116,8 +171,12 @@ struct Header: View {
             Spacer()
             if showsDrives {
                 ForEach(Array(model.drives.enumerated()), id: \.offset) { _, drive in
+                    // On the screens about a card: what is free on each drive, under it.
+                    let free = showsFree ? model.freeSpace(drive) : nil
                     DrivePill(name: Words.driveName(drive["name"].string),
-                              connected: drive["connected"].bool)
+                              connected: drive["connected"].bool,
+                              free: free.map { t("card.room.free", ["size": Words.bytes($0)]) },
+                              short: free != nil && model.lacksRoom(drive["role"].string))
                 }
             }
             if showsGear {
@@ -148,6 +207,11 @@ struct Header: View {
 struct DrivePill: View {
     var name: String
     var connected: Bool
+    /// "1.24 TB free", centered under the pill. Only for a drive that is here and whose
+    /// free space the engine gave: never an old number for a drive that went away.
+    var free: String? = nil
+    /// The drive lacks room for a way the screen offers: its free space is said in amber.
+    var short = false
 
     var body: some View {
         HStack(spacing: 6) {
@@ -162,6 +226,18 @@ struct DrivePill: View {
         .padding(.horizontal, 10).padding(.vertical, 5)
         .background(Theme.panel, in: RoundedRectangle(cornerRadius: 8))
         .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.border, lineWidth: 1))
+        // Under the pill, outside the header's height: the header stays as compact, and the
+        // pills stay in line with the gear.
+        .overlay(alignment: .bottom) {
+            if let free {
+                Text(free).font(.system(size: 10.5, weight: short ? .semibold : .medium))
+                    .monospacedDigit()
+                    .foregroundStyle(short ? Theme.amber : Theme.muted.opacity(0.85))
+                    .lineLimit(1).fixedSize()
+                    .offset(y: 15)
+            }
+        }
+        .accessibilityElement(children: .combine)     // "GEKO 1-1, 1.24 TB free"
     }
 }
 
@@ -241,31 +317,34 @@ struct Page<Content: View, Actions: View>: View {
     var mark: AnyView? = nil
     /// A small picture just before the title, on its line, for a result.
     var lead: AnyView? = nil
+    /// The title and its line as a result says them, smaller, with or without `lead`.
+    var result = false
     @ViewBuilder var content: Content
     @ViewBuilder var actions: Actions
 
     var body: some View {
+        let small = result || lead != nil
         Lifted {
           VStack(alignment: .leading, spacing: 0) {
             // The picture, the title and its line sit in the middle of the window.
             VStack(spacing: 0) {
-                if let mark { mark.padding(.bottom, 14) }
+                if let mark { mark.padding(.bottom, small ? 10 : 14) }
                 HStack(alignment: .center, spacing: 12) {
                     if let lead { lead }
-                    Text(title).font(.system(size: lead == nil ? 30 : 26, weight: .bold))
+                    Text(title).font(.system(size: small ? 26 : 30, weight: .bold))
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if !subtitle.isEmpty {
-                    Text(subtitle).font(.system(size: lead == nil ? 15 : 13.5))
+                    Text(subtitle).font(.system(size: small ? 13.5 : 15))
                         .foregroundStyle(Theme.muted)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, lead == nil ? 8 : 6)
+                        .padding(.top, small ? 6 : 8)
                 }
             }
             .frame(maxWidth: .infinity)
-            content.padding(.top, lead == nil ? 20 : 16)
+            content.padding(.top, small ? 16 : 20)
             if Actions.self != EmptyView.self {
                 HStack(spacing: 12) { actions }
                     .frame(maxWidth: .infinity)
@@ -603,9 +682,12 @@ struct CardScreen: View {
 
     private var summary: JSONValue { model.plan["summary"] }
 
-    private var nothingNew: Bool {
-        summary["files_to_copy"].int == 0 && summary["blocked"].int == 0
-            && summary["old_left_out"].int == 0
+    private var nothingNew: Bool { !model.cardHasNew }
+
+    /// The older photos left out will be shown, day by day, before a clean import: the
+    /// engine asks about them (settings "ask"). Then the box says so.
+    private var reviewsOlder: Bool {
+        model.plan["needs"].array.contains { $0["type"].string == "old_photos" }
     }
 
     private var subtitle: String {
@@ -621,15 +703,18 @@ struct CardScreen: View {
         let counts = summary["by_kind"][kind]
         let drive = model.driveName
         var out: [KindRow] = []
-        func add(_ field: String, _ key: String, _ symbol: String, _ tone: Color = Theme.teal) {
+        func add(_ field: String, _ key: String, _ symbol: String, _ tone: Color = Theme.teal,
+                 note: String = "") {
             let n = counts[field].int
             if n > 0 {
-                out.append(KindRow(symbol: symbol, text: t(key, ["n": n, "drive": drive]), tone: tone))
+                out.append(KindRow(symbol: symbol, text: t(key, ["n": n, "drive": drive]), tone: tone,
+                                   note: note))
             }
         }
         add("with_marks", "card.row.rated", "star.fill", Theme.amber)
         add("already_imported", "card.row.imported", "checkmark.circle")
-        add("old_left_out", "card.row.older", "clock.arrow.circlepath")
+        add("old_left_out", "card.row.older", "clock.arrow.circlepath",
+            note: kind == "photo" && reviewsOlder ? t("card.older.review") : "")
         add("seen_not_kept", "card.row.not_kept", "xmark.circle")
         add("lost_track", "card.row.lost", "questionmark.circle", Theme.amber)
         add("changed", "card.row.changed", "arrow.triangle.2.circlepath", Theme.amber)
@@ -637,10 +722,9 @@ struct CardScreen: View {
         return out
     }
 
-    private func box(_ kind: String, symbol: String, new: String, plain: String, onCard: Int) -> KindBox {
+    private func box(_ kind: String, symbol: String, new: String, plain: String) -> KindBox {
         KindBox(symbol: symbol, count: nothingNew ? nil : summary["by_kind"][kind]["new"].int,
-                label: nothingNew ? plain : new, rows: rows(kind),
-                none: onCard == 0 ? t("card.none_on_card") : t("card.none"))
+                label: nothingNew ? plain : new, rows: rows(kind))
     }
 
     private func dim(_ tag: String) -> Double { model.working && model.busy != tag ? 0.45 : 1 }
@@ -661,20 +745,40 @@ struct CardScreen: View {
     }
 
     var body: some View {
+        if nothingNew {
+            page(card: nil)
+        } else {
+            // The card above the title, as large as the window allows: smaller in a small
+            // window, and left out before anything would have to scroll.
+            ViewThatFits(in: .vertical) {
+                page(card: 44)
+                page(card: 34)
+                page(card: 26)
+                page(card: nil)
+            }
+        }
+    }
+
+    /// The screen, with the card drawn `card` points high over the title.
+    private func page(card: CGFloat?) -> some View {
         let run = model.unfinishedRun
         let kinds = summary["by_kind"]
         let unknown = summary["unrecognised"].int
-        Page(title: nothingNew ? t("card.title.nothing") : t("card.title.new"), subtitle: subtitle,
+        return Page(title: nothingNew ? t("card.title.nothing") : t("card.title.new"), subtitle: subtitle,
+             mark: card.map { height in
+                 AnyView(CardGlyph(color: Theme.amber).frame(width: height * 580 / 780, height: height)
+                    .accessibilityHidden(true))
+             },
              lead: nothingNew ? AnyView(CheckMark()) : nil) {
             Fits {
                 VStack(alignment: .leading, spacing: nothingNew ? 10 : 12) {
                     HStack(alignment: .top, spacing: 12) {
                         box("photo", symbol: "photo",
                             new: t("card.photos", ["n": kinds["photo"]["new"].int]),
-                            plain: t("card.kind.photos"), onCard: summary["photos_on_card"].int)
+                            plain: t("card.kind.photos"))
                         box("video", symbol: "video",
                             new: t("card.videos", ["n": kinds["video"]["new"].int]),
-                            plain: t("card.kind.videos"), onCard: summary["videos_on_card"].int)
+                            plain: t("card.kind.videos"))
                     }
                     .fixedSize(horizontal: false, vertical: true)
                     // The room on each drive, before a choice: a drive too small says so.
@@ -708,16 +812,6 @@ struct CardScreen: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity)
                     }
-                    Button { model.choose("field_backup") } label: {
-                        ModeLabel(title: t("card.backup.title"), detail: t("card.backup.detail"),
-                                  meta: t("count.files", ["n": model.scan["files"].int]) + " · "
-                                      + Words.bytes(model.scan["bytes"].double),
-                                  busy: backup) {
-                            Image(systemName: "sdcard").font(.system(size: 26))
-                        }
-                    }
-                    .buttonStyle(ChoiceButton(lit: backup, padding: nothingNew ? 11 : 14))
-                    .opacity(dim("field_backup"))
                     if !nothingNew {
                         Button { model.choose("clean_import") } label: {
                             ModeLabel(title: t("card.import.title"),
@@ -740,6 +834,16 @@ struct CardScreen: View {
                         .buttonStyle(ChoiceButton(strong: true, lit: clean, padding: 14))
                         .opacity(dim("clean_import"))
                     }
+                    Button { model.choose("field_backup") } label: {
+                        ModeLabel(title: t("card.backup.title"), detail: t("card.backup.detail"),
+                                  meta: t("count.files", ["n": model.scan["files"].int]) + " · "
+                                      + Words.bytes(model.scan["bytes"].double),
+                                  busy: backup) {
+                            Image(systemName: "sdcard").font(.system(size: 26))
+                        }
+                    }
+                    .buttonStyle(ChoiceButton(lit: backup, padding: nothingNew ? 11 : 14))
+                    .opacity(dim("field_backup"))
                     // A project folder can be made before the card is imported.
                     CardFoot(model: model, eject: nothingNew).padding(.top, nothingNew ? 8 : 4)
                 }
@@ -749,55 +853,23 @@ struct CardScreen: View {
     }
 }
 
-/// The room on the working drive and the backup drive, as the engine counted it when the
-/// card was read: what is free on each, and a line for each way that would not fit.
+/// A drive too small for a way of bringing the card in, said before a choice: a line for
+/// each way that would not fit, as the engine counted the room when the card was read.
+/// What is free on each drive is said in the header, under the drive (in amber here).
 struct RoomLine: View {
     @ObservedObject var model: AppModel
     /// Something new is on the card: the clean import and the field backup are offered.
     var importing: Bool
-
-    /// The ways of bringing the card in that do not fit on this drive, said in a line each.
-    private func short(_ drive: JSONValue) -> [String] {
-        var keys: [(String, String)] = []
-        if drive["role"].string == "working" && importing {
-            keys = [("clean_import", "card.room.short.import"), ("field_backup", "card.room.short.backup")]
-        } else if drive["role"].string == "backup"
-                    && model.settings["import"]["backup_card"].string != "never" {
-            keys = [("card_copy", "card.room.short.copy"), ("import_copy", "card.room.short.import_copy")]
-        }
-        return keys.compactMap { way, key in
-            let one = drive["ways"][way]
-            guard !one.isNull, !one["fits"].bool else { return nil }
-            return t(key, ["drive": Words.whole(drive["name"].string),
-                           "needed": Words.bytes(one["needed"].double),
-                           "free": Words.bytes(drive["free"].double)])
-        }
-    }
 
     var body: some View {
         // With nothing new, only the copy of the card is left to make: its drive alone.
         let drives = model.room["drives"].array.filter {
             $0["connected"].bool && (importing || $0["role"].string == "backup")
         }
-        let lines = drives.map(short)
-        if !drives.isEmpty {
+        let lines = drives.flatMap { model.shortWays($0, importing: importing) }
+        if !lines.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 14) {
-                    ForEach(Array(drives.enumerated()), id: \.offset) { i, drive in
-                        HStack(spacing: 6) {
-                            Image(systemName: "externaldrive").font(.system(size: 11.5, weight: .semibold))
-                                .foregroundStyle(lines[i].isEmpty ? Theme.teal : Theme.amber)
-                                .accessibilityHidden(true)
-                            Text(Words.whole(drive["name"].string)).font(.system(size: 12.5, weight: .semibold))
-                            Text(t("card.room.free", ["size": Words.bytes(drive["free"].double)]))
-                                .font(.system(size: 12.5)).foregroundStyle(Theme.muted)
-                        }
-                        .lineLimit(1)
-                        .accessibilityElement(children: .combine)
-                    }
-                    Spacer(minLength: 0)
-                }
-                ForEach(lines.flatMap { $0 }, id: \.self) { line in
+                ForEach(lines, id: \.self) { line in
                     SignLine(symbol: "exclamationmark.triangle", text: line, tone: Theme.amber)
                 }
             }
@@ -1235,7 +1307,7 @@ struct RunningScreen: View {
                     .frame(maxWidth: .infinity)
                     .padding(.top, 2)
                 }
-                RavenBar(fraction: total > 0 ? p["bytes_done"].double / total : 0, beat: still,
+                RavenBar(fraction: total > 0 ? p["bytes_done"].double / total : 0, time: still,
                          loop: stillLoop)
                     .padding(.top, 12)
                 HStack(alignment: .firstTextBaseline) {
@@ -1270,6 +1342,22 @@ struct DoneScreen: View {
     @ObservedObject var model: AppModel
 
     var body: some View {
+        // With room for it, the card stands over the title with the raven on it; on a
+        // screen with much to say, or when files failed, it is drawn small beside the title.
+        if model.doneOutcome == .failed {
+            page(card: nil)
+        } else {
+            ViewThatFits(in: .vertical) {
+                page(card: 56)
+                page(card: 46)
+                page(card: 38)
+                page(card: nil)
+            }
+        }
+    }
+
+    /// The screen, with the card `card` points high over the title, or beside it.
+    private func page(card: CGFloat?) -> some View {
         // After an import that was followed by the copy of the card, the screen is about
         // the import, and says under it where the copy of the card is.
         let main = model.before.isNull ? model.result : model.before
@@ -1277,7 +1365,9 @@ struct DoneScreen: View {
         // That copy, or the run on its own, may hold the import's files in the import's
         // folders (decision 49): said with photos and videos, like the import.
         let copyByImport = model.result["layout"].string == "import"
-        let failed = main["failed"].int
+        // What failed in the whole sequence: the import, and the copy that followed it.
+        let runs = [model.before, model.result].filter { !$0.isNull }
+        let failed = runs.reduce(0) { $0 + $1["failed"].int }
         let folders = main["folders"].array
         let backup = main["kind"].string == "field_backup" && main["layout"].string != "import"
         let whole = said(photos: folders.reduce(0) { $0 + $1["photos"].int },
@@ -1288,18 +1378,19 @@ struct DoneScreen: View {
         let count = folders.reduce(0) { $0 + (backup ? $1["files"].int : $1["photos"].int + $1["videos"].int) }
         // Into a project: which one, under the title.
         let into = main["into"].string
-        Page(title: folders.isEmpty ? t("done.title")
+        let outcome = model.doneOutcome
+        return Page(title: folders.isEmpty ? t("done.title")
                 : t(backup ? "done.title.backup" : "done.title.import",
                     ["what": whole, "n": count,
                      "drive": model.before.isNull ? model.targetName : model.driveName]),
              subtitle: into.isEmpty ? "" : t("done.into", ["folder": readable(into)]),
-             lead: AnyView(CheckMark())) {
+             mark: card.map { AnyView(DoneMark(outcome: outcome, height: $0)) },
+             lead: card == nil ? AnyView(DoneMark(outcome: outcome, height: 34, beside: true)) : nil,
+             result: true) {
             Fits {
                 VStack(alignment: .leading, spacing: 12) {
                     if failed > 0 {
-                        Notice(symbol: "exclamationmark.triangle.fill", tone: Theme.amber,
-                               title: t("done.failed.title", ["n": failed]),
-                               lines: [t("done.failed", ["n": failed])])
+                        FailedFiles(model: model, failed: failed, runs: runs)
                     }
                     if !folders.isEmpty {
                         VStack(alignment: .leading, spacing: 7) {
@@ -1347,7 +1438,6 @@ struct DoneScreen: View {
         .disabled(model.working)
     }
 
-    /// The green check of a run that ended well.
     /// What a folder holds, in words: its photos and its videos, or its files for a
     /// card backup, which takes every file of the card.
     private func said(photos: Int, videos: Int, files: Int, backup: Bool) -> String {
@@ -1370,6 +1460,117 @@ struct DoneScreen: View {
     }
 }
 
+/// "1 file could not be copied": the box that says it, with why they are safe still, and
+/// a press opens it on the files by name, where each is on the card and why it failed, as
+/// the engine recorded it. A reason the engine did not give is not made up.
+struct FailedFiles: View {
+    @ObservedObject var model: AppModel
+    var failed: Int
+    /// The import, and the copy of the card that followed it.
+    var runs: [JSONValue]
+
+    var body: some View {
+        // Each file with the drive its run wrote to, for the reason that names it.
+        let files = runs.flatMap { run in
+            run["failures"].array.map { (file: $0, drive: run["to"].string == "backup"
+                                            ? model.backupName : model.driveName) }
+        }
+        let open = model.failuresOpen && !files.isEmpty
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 22, weight: .semibold))
+                    .foregroundStyle(Theme.amber).frame(width: 28).padding(.top, 1)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(t("done.failed.title", ["n": failed])).font(.system(size: 17, weight: .bold))
+                        .foregroundStyle(Theme.amber)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(t("done.failed", ["n": failed])).font(.system(size: 13))
+                        .foregroundStyle(Theme.text.opacity(0.9))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 8)
+                if !files.isEmpty {
+                    Button {
+                        withAnimation(.easeOut(duration: 0.18)) { model.failuresOpen.toggle() }
+                    } label: {
+                        HStack(spacing: 5) {
+                            Text(open ? t("done.failed.hide") : t("done.failed.show"))
+                            Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold))
+                                .rotationEffect(.degrees(open ? 90 : 0))
+                                .accessibilityHidden(true)
+                        }
+                        .font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Theme.amber)
+                        .lineLimit(1).fixedSize()
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, 3)
+                    .accessibilityValue(open ? t("done.failed.hide") : t("done.failed.show"))
+                }
+            }
+            if open {
+                // A list that scrolls past a few files, so the screen keeps its buttons.
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 9) {
+                        ForEach(Array(files.enumerated()), id: \.offset) { _, item in
+                            FailedFile(file: item.file, drive: item.drive)
+                        }
+                        let listed = files.count
+                        if failed > listed {
+                            Text(t("done.failed.more", ["n": failed - listed]))
+                                .font(.system(size: 12)).foregroundStyle(Theme.muted)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 2)
+                }
+                .frame(maxHeight: min(CGFloat(files.count) * 52, 156))
+                .scrollBounceBehavior(.basedOnSize)
+                .padding(.leading, 40)
+            }
+        }
+        .padding(.horizontal, 14).padding(.vertical, 12)
+        .background(Theme.amber.opacity(0.13), in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.amber.opacity(0.55), lineWidth: 1))
+    }
+}
+
+/// One file that could not be copied: its name, where it is on the card, and why.
+struct FailedFile: View {
+    var file: JSONValue
+    var drive: String
+
+    /// Why, in the window's language, from the engine's word for it. With no word the
+    /// engine's own sentence is said as it is, and with no sentence, nothing.
+    private var reason: String {
+        switch file["code"].string {
+        case "read_failed": return t("done.failure.read_failed")
+        case "write_failed": return t("done.failure.write_failed", ["drive": drive])
+        case "verify_failed": return t("done.failure.verify_failed", ["drive": drive])
+        case "source_changed": return t("done.failure.source_changed")
+        case "destination_exists": return t("done.failure.destination_exists", ["drive": drive])
+        default: return Words.sentence(file["reason"].string)
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(file["file"].string).font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Theme.text).lineLimit(1).truncationMode(.middle)
+            Text(file["path"].string).font(.system(size: 11.5, design: .monospaced))
+                .foregroundStyle(Theme.muted).lineLimit(1).truncationMode(.middle)
+            if !reason.isEmpty {
+                Text(reason).font(.system(size: 12)).foregroundStyle(Theme.text.opacity(0.85))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        // The engine's own words, with the system's error, for whoever wants the detail.
+        .help(file["reason"].string)
+    }
+}
+
 /// "Copy the card to the backup drive?": the whole card as it is, as a second copy.
 /// When the drive is away it says so, and looks for it until it is plugged in.
 struct CardCopy: View {
@@ -1383,6 +1584,11 @@ struct CardCopy: View {
         let here = model.backupDrive["connected"].bool
         // The card as it is, or the files of the import in the same folders (decision 49).
         let byImport = model.copiesImport
+        // The backup drive too small for the copy, as counted when the card was read.
+        let short = here && model.screen == .done
+            ? model.room["drives"].array.first { $0["role"].string == "backup" && $0["connected"].bool }
+                .map { model.shortWays($0, importing: false) } ?? []
+            : []
         Panel(padding: 12) {
             HStack(alignment: .center, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
@@ -1396,11 +1602,14 @@ struct CardCopy: View {
                             .font(.system(size: 13)).foregroundStyle(here ? Theme.muted : Theme.amber)
                             .fixedSize(horizontal: false, vertical: true)
                     }
+                    ForEach(short, id: \.self) { line in
+                        SignLine(symbol: "exclamationmark.triangle", text: line, tone: Theme.amber)
+                    }
                 }
                 Spacer(minLength: 0)
+                // The one thing left to do for a safe card: the screen's main button.
                 ActionButton(model: model, title: t(byImport ? "cardcopy.button.import" : "cardcopy.button"),
-                             tag: "card_copy",
-                             symbol: "sdcard", quiet: true) {
+                             tag: "card_copy", symbol: "sdcard") {
                     model.copyCard()
                 }
                 .disabled(!here)
@@ -1443,7 +1652,7 @@ struct ComparingScreen: View {
                     .lineLimit(1).minimumScaleFactor(0.6)
                     .frame(maxWidth: .infinity)
                     .padding(.top, 14)
-                RavenBar(fraction: total > 0 ? Double(done) / Double(total) : 0, beat: still,
+                RavenBar(fraction: total > 0 ? Double(done) / Double(total) : 0, time: still,
                          loop: stillLoop)
                     .padding(.top, 12)
                 Text(p["file"].string).font(.system(size: 12.5, design: .monospaced))

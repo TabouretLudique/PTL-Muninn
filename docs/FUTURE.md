@@ -175,12 +175,10 @@ settings already say where things go.
 
 ## The raven on the other screens (2026-12-12)
 
-Decision 50 gives the welcome its film. The brief also has the raven read the
-card, carry the copies, wait at the end and fly off when the card is ejected,
-with Huginn as a second raven. These wait until Pierre has reviewed the
-welcome: then `RavenRig` and `RavenPose` can draw them, in place of
-`RavenBar`, `RavenOrbit` and the starting screen's `RavenFlight`. Two choices
-were thought through for the welcome and set aside for now:
+Decision 50 gave the welcome its film; decision 51 brought the same raven to
+the reading, copying and comparing screens and the landing on the done screen.
+The starting screen keeps its short `RavenFlight`. Two choices were thought
+through for the welcome and set aside for now:
 
 - **Moving while the app is in the background.** The film stops when Muninn
   is not the app in front, even if its window can be seen, as the brief asks
@@ -189,3 +187,24 @@ were thought through for the welcome and set aside for now:
 - **Separate pictures for each pose.** Drawing the side view as its own
   artwork and crossfading would look finer in a still, but the brief forbids
   swapping or fading the bird, and the logo's own parts keep the rune exact.
+
+## The raven's later moments (2026-12-12)
+
+Pierre listed these for later phases, to document and not build yet:
+
+- **Back into the rune when the card is ejected.** After "Eject card", the
+  raven leaves the done screen's card and flies into the rune of the header's
+  logo, the way the welcome ends.
+- **Huginn and Muninn.** A second raven, the two flying a figure of eight.
+- **Landing on the inbox after a cull.** When the last photos leave To Cull,
+  the raven lands on the inbox's tray.
+- **Curiosity.** The perched raven turns its head toward the pointer.
+- **Sleeping.** After a long while with nothing to do, the perched raven tucks
+  its head in.
+- **A drifting feather.** Rarely, one feather falls from the raven at rest.
+- **Small surprises** for those who look for them.
+
+Each must keep to what decision 51 set: nothing drawn while at rest, still with
+Reduce Motion, never in the way of a click, and no sign that says more than
+the engine does.
+

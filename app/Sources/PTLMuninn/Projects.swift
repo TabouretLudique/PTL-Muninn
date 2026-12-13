@@ -329,8 +329,9 @@ struct CardTreeLine: View {
     }
 }
 
-/// A project that got new files, on the home screen: what came in, when, "Mark as done"
-/// and the folder in Finder. The row stays until it is marked as done.
+/// A project that got new files, on the home screen: what came in, when, "Hide for now"
+/// and the folder in Finder. The row stays until it is hidden, and comes back with the
+/// next import into the project (the engine's `project_done`).
 struct ProjectRow: View {
     @ObservedObject var model: AppModel
     var row: JSONValue
@@ -361,8 +362,8 @@ struct ProjectRow: View {
                     if marking {
                         ProgressView().controlSize(.mini)
                     } else {
-                        Image(systemName: "checkmark").font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(Theme.green).accessibilityHidden(true)
+                        Image(systemName: "eye.slash").font(.system(size: 10.5, weight: .semibold))
+                            .foregroundStyle(Theme.teal).accessibilityHidden(true)
                     }
                     Text(t("home.mark_done"))
                 }
@@ -387,7 +388,7 @@ struct ProjectRow: View {
     }
 }
 
-/// After "Mark as done": which project, that it comes back with its next import, and Undo.
+/// After "Hide for now": which project, that it comes back with its next import, and Undo.
 struct DoneToast: View {
     @ObservedObject var model: AppModel
 
