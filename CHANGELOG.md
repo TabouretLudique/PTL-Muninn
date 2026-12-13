@@ -2,7 +2,7 @@
 
 What changed in PTL Muninn, newest first.
 
-## Since 0.1.0
+## 0.2.0 (2026-12-12)
 
 - **The raven goes home when the card is ejected.** Once macOS has ejected
   the card, the raven takes off, flies back to the header and becomes the
