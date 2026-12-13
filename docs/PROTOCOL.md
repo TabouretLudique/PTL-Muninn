@@ -72,7 +72,7 @@ A line that is not valid JSON, or has no `method`, gets an answer with
 | `config` | the settings or a profile are wrong; `details.problems` or `details.keys` |
 | `no_card` | no card is connected and no `root` was given |
 | `choose_card` | several cards are connected; `details.sources` lists them |
-| `volume_not_found` | a drive of the settings is not connected |
+| `volume_not_found` | a drive of the settings is not connected; `details.drive` says which, `working drive` or `backup drive`, so the window can say it in its own language |
 | `volume_mismatch` | a drive with the right name but another disk ID is connected. Nothing is written to it |
 | `source_gone` | the card was pulled, or another card is in the reader |
 | `destination_gone` | the destination drive was pulled or is not the one the run started on |

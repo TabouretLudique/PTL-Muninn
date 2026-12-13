@@ -6886,6 +6886,198 @@
         }
       }
     },
+    "failure.away.backup": {
+      "extractionState": "manual",
+      "comment": "Failure screen, under the title: the two ways on. {drive} is the backup drive's name. Settings is the button beside Try again.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect {drive}, or change the backup drive in Settings."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Branchez {drive}, ou changez de disque de sauvegarde dans les Réglages."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conecta {drive} o cambia el disco de copia de seguridad en Ajustes."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schließ {drive} an oder ändere das Sicherungslaufwerk in den Einstellungen."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{drive}を接続するか、設定でバックアップ用ドライブを変更してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请接上 {drive}，或在设置中更改备份硬盘。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conecte {drive} ou troque o disco de backup nos Ajustes."
+          }
+        }
+      }
+    },
+    "failure.away.backup.title": {
+      "extractionState": "manual",
+      "comment": "Failure screen, title, when the backup drive of the settings is not connected.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The backup drive is not connected"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le disque de sauvegarde n’est pas connecté"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El disco de copia de seguridad no está conectado"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Sicherungslaufwerk ist nicht angeschlossen"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バックアップ用ドライブが接続されていません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备份硬盘未连接"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O disco de backup não está conectado"
+          }
+        }
+      }
+    },
+    "failure.away.working": {
+      "extractionState": "manual",
+      "comment": "Failure screen, under the title: the two ways on. {drive} is the working drive's name. Settings is the button beside Try again.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect {drive}, or change the working drive in Settings."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Branchez {drive}, ou changez de disque de travail dans les Réglages."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conecta {drive} o cambia el disco de trabajo en Ajustes."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schließ {drive} an oder ändere das Arbeitslaufwerk in den Einstellungen."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{drive}を接続するか、設定で作業用ドライブを変更してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请接上 {drive}，或在设置中更改工作硬盘。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conecte {drive} ou troque o disco de trabalho nos Ajustes."
+          }
+        }
+      }
+    },
+    "failure.away.working.title": {
+      "extractionState": "manual",
+      "comment": "Failure screen, title, when the working drive of the settings is not connected.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The working drive is not connected"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le disque de travail n’est pas connecté"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El disco de trabajo no está conectado"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Arbeitslaufwerk ist nicht angeschlossen"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "作業用ドライブが接続されていません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工作硬盘未连接"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O disco de trabalho não está conectado"
+          }
+        }
+      }
+    },
     "failure.fact": {
       "extractionState": "manual",
       "comment": "CRITICAL. Muninn never writes to a card.",
@@ -15550,54 +15742,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cada importação, nas mesmas pastas"
-          }
-        }
-      }
-    },
-    "settings.backup_layout.sync": {
-      "extractionState": "manual",
-      "comment": "Settings, the backup drive, a line in amber when it gets the files of each import: how to set up a FreeFileSync mirror. {working} and {backup} are the drives' names, {folder} the Card Backups folder.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "With FreeFileSync, mirror {working} onto {backup}, top folder onto top folder: it then finds these files already in place. A mirror deletes what is only on {backup}, such as older copies of cards in {folder}."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Avec FreeFileSync, faites un miroir de {working} vers {backup}, dossier racine vers dossier racine : il trouvera alors ces fichiers déjà en place. Un miroir supprime ce qui n’est que sur {backup}, comme les anciennes copies de cartes dans {folder}."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Con FreeFileSync, haz un espejo de {working} en {backup}, de carpeta raíz a carpeta raíz: así encontrará estos archivos ya en su sitio. Un espejo borra lo que solo está en {backup}, como las copias anteriores de tarjetas en {folder}."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Spiegle mit FreeFileSync {working} auf {backup}, oberster Ordner auf obersten Ordner: Dann findet es diese Dateien schon an ihrem Platz. Ein Spiegel löscht, was nur auf {backup} liegt, etwa ältere Kopien von Karten in {folder}."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "FreeFileSyncでは、{working}を{backup}にミラーリングしてください（最上位のフォルダ同士）。FreeFileSyncは、これらのファイルがすでに同じ場所にあると認識します。ミラーリングは{backup}にしかないものを削除します。{folder}内の以前のカードのコピーも削除されます。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "用 FreeFileSync 把 {working} 镜像到 {backup}，顶层文件夹对顶层文件夹：这些文件就已经在原位了。镜像会删除只在 {backup} 上的内容，比如 {folder} 里较早的整卡副本。"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No FreeFileSync, espelhe o {working} no {backup}, pasta principal com pasta principal: assim ele encontra esses arquivos já no lugar. Um espelho apaga o que só está no {backup}, como cópias anteriores de cartões em {folder}."
           }
         }
       }

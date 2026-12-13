@@ -226,6 +226,16 @@ def test_errors_carry_a_code_and_a_sentence(client, tmp_path):
     assert client.call("ping") == {"busy": False}             # and it is still listening
 
 
+def test_a_drive_that_is_not_connected_is_named_by_its_role(client, tmp_path):
+    """The window says which drive is away in its own language: it needs the role."""
+    work, card = _ready(client, tmp_path)
+    scan = client.call("scan", root=str(card))
+    work.rename(tmp_path / "work-unplugged")
+    error = client.fail("plan", scan_id=scan["scan_id"], options={})
+    assert error["code"] == "volume_not_found" and error["message"]
+    assert error["details"]["drive"] == "working drive"
+
+
 def test_a_plan_with_an_open_question_cannot_run(client, tmp_path):
     work, card = _ready(client, tmp_path)
     (card / "DCIM/100MSDCF/A7V00000.xmp").write_text(

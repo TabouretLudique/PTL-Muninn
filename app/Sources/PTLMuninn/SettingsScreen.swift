@@ -91,7 +91,7 @@ struct SettingsScreen: View {
         // card as it is, or each import in the same folders, decision 49), then when.
         if !model.draft.backup.isEmpty {
             let byImport = model.draft.backupLayout == "import"
-            let working = model.draft.working.label, backup = model.draft.backup.label
+            let working = model.draft.working.label
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 10) {
                     Text(t("settings.backup_layout")).font(.system(size: 13)).foregroundStyle(Theme.muted)
@@ -119,15 +119,6 @@ struct SettingsScreen: View {
                     .font(.system(size: 12)).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.leading, 178)
-                // A mirror of the working drive keeps the backup drive in step after a cull;
-                // it must start from the same top folders, and it deletes what it lacks.
-                if byImport {
-                    SignLine(symbol: "arrow.triangle.2.circlepath",
-                             text: t("settings.backup_layout.sync", [
-                                "working": working, "backup": backup, "folder": model.draft.cardBackups]),
-                             tone: Theme.amber)
-                        .padding(.leading, 178).padding(.top, 2)
-                }
             }
         }
         // When Muninn says "Safe to format": said where the two drives are chosen.

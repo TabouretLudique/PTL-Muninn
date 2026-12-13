@@ -21,6 +21,10 @@ What changed in PTL Muninn, newest first.
 - **A card with nothing new shows the card too**, above its title, with the
   raven on it. What the screen says about copies and formatting is unchanged.
 - With Reduce Motion on, every raven simply stands where it would land.
+- **A drive that is not connected is named, in your language.** When the
+  working drive or the backup drive is away, the screen says which one, and
+  offers to plug it in or change it in Settings, with a Settings button.
+- The settings no longer explain how to set up a FreeFileSync mirror.
 
 - **The copy's bar glides.** The bar and its raven now move at sixty pictures
   a second and follow the copy smoothly between two words of the engine,

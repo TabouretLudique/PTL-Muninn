@@ -1783,10 +1783,28 @@ struct FailureScreen: View {
     @ObservedObject var model: AppModel
 
     var body: some View {
-        Page(title: t("failure.title"), subtitle: Words.sentence(model.message)) {
-            Fact(text: t("failure.fact")).frame(maxWidth: .infinity)
-        } actions: {
-            ActionButton(model: model, title: t("common.try_again"), tag: "again") { model.startOver() }
+        // A drive of the settings that is not connected: which one, and the two ways on (plug
+        // it in, or choose another in Settings), in the chosen language.
+        if let away = model.driveAway {
+            let backup = away.role == "backup"
+            Page(title: backup ? t("failure.away.backup.title") : t("failure.away.working.title"),
+                 subtitle: backup ? t("failure.away.backup", ["drive": away.name])
+                                  : t("failure.away.working", ["drive": away.name])) {
+                Fact(text: t("failure.fact")).frame(maxWidth: .infinity)
+            } actions: {
+                HStack(spacing: 12) {
+                    ActionButton(model: model, title: t("common.settings"), tag: "settings", quiet: true) {
+                        model.openSettings()
+                    }
+                    ActionButton(model: model, title: t("common.try_again"), tag: "again") { model.startOver() }
+                }
+            }
+        } else {
+            Page(title: t("failure.title"), subtitle: Words.sentence(model.message)) {
+                Fact(text: t("failure.fact")).frame(maxWidth: .infinity)
+            } actions: {
+                ActionButton(model: model, title: t("common.try_again"), tag: "again") { model.startOver() }
+            }
         }
     }
 }

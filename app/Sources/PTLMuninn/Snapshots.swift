@@ -419,6 +419,14 @@ enum Snapshots {
             """).array
     }
 
+    /// The two drives of the settings, the working drive connected or not, the backup not.
+    private static func awayDrives(working: Bool) -> [JSONValue] {
+        JSONValue.parse("""
+            [{"role": "working", "name": "GEKO 1-1", "connected": \(working), "free": \(working ? 1240000000000 : 0)},
+             {"role": "backup", "name": "DRAGON 2-1", "connected": false, "free": 0}]
+            """).array
+    }
+
     private static let workingOnly = JSONValue.parse("""
         [{"role": "working", "name": "GEKO 1-1", "connected": true, "free": 1240000000000}]
         """).array
@@ -679,7 +687,7 @@ enum Snapshots {
                     """)
             }),
             // The backup drive gets the files of each import, in the same folders: what that
-            // means, and how a FreeFileSync mirror finds them in place.
+            // means.
             ("05-settings-backup-same-folders", model(.settings) {
                 $0.folded = ["names", "folders", "takes"]
                 $0.volumes = volumes
@@ -1251,7 +1259,26 @@ enum Snapshots {
                 $0.plan = nothingNew
                 $0.safe = safe(2, "[]", notKept: 405, places: places(of: 633, backup: (true, 633)))
             }),
-            ("23-failure", model(.failure) { $0.message = "GEKO 1-1 is not connected" }),
+            // The working drive is not connected, as Pierre found it: said in the chosen
+            // language, with the two ways on (plug it in, or Settings).
+            ("23-failure", model(.failure) {
+                $0.drives = awayDrives(working: false)
+                $0.message = "GEKO 1-1 is not connected"
+                $0.failureCode = "volume_not_found"
+                $0.failureDrive = "working drive"
+            }),
+            ("23-failure-backup-drive-away", model(.failure) {
+                $0.drives = awayDrives(working: true)
+                $0.message = "DRAGON 2-1 is not connected"
+                $0.failureCode = "volume_not_found"
+                $0.failureDrive = "backup drive"
+            }),
+            // Any other failure: the engine's own sentence, as it says it.
+            ("23-failure-other", model(.failure) {
+                $0.message = "Two drives named GEKO 1-1 are connected"
+                $0.failureCode = "volume_mismatch"
+                $0.failureDrive = "working drive"
+            }),
             // "Ask where to import" is on: the project of the last import is chosen already.
             ("44-where-last-project", model(.question) {
                 $0.plan = plan(whereNeed(choice: lisbon["folder"].string, project: lisbon))

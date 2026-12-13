@@ -137,6 +137,10 @@ final class AppModel: ObservableObject {
 
     @Published var screen: Screen = .starting
     @Published var message = ""                 // the sentence of a failure
+    /// The engine's code for that failure, and for a drive that is not connected which one
+    /// ("working drive", "backup drive"): the screen says it in the chosen language.
+    @Published var failureCode = ""
+    @Published var failureDrive = ""
     @Published var drives: [JSONValue] = []
     @Published var volumes: [JSONValue] = []    // every drive connected now
     @Published var settings: JSONValue = .null
@@ -1391,8 +1395,22 @@ final class AppModel: ObservableObject {
     }
 
     private func fail(_ error: Error) {
-        message = (error as? EngineError)?.message ?? error.localizedDescription
+        let engine = error as? EngineError
+        message = engine?.message ?? error.localizedDescription
+        failureCode = engine?.code ?? ""
+        failureDrive = engine?.details["drive"].string ?? ""
         screen = .failure
+    }
+
+    /// A drive of the settings that is not connected, as the failure screen says it: its role
+    /// ("working" or "backup") and its name. Nil for any other failure, or a drive with no name.
+    var driveAway: (role: String, name: String)? {
+        guard failureCode == "volume_not_found" else { return nil }
+        let role = failureDrive == "backup drive" ? "backup" : failureDrive == "working drive" ? "working" : ""
+        guard !role.isEmpty,
+              let drive = drives.first(where: { $0["role"].string == role }),
+              !drive["name"].string.isEmpty else { return nil }
+        return (role, Words.driveName(drive["name"].string))
     }
 
     /// The drive the run on screen writes to: the working drive, or the backup drive.
