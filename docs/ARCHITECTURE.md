@@ -533,8 +533,11 @@ Huginn and Muninn, the flight home to the logo on an eject, the inbox's
 guardian, the flight to the card being read, the raven standing at rest and
 its small moments. `RootView` tells the director what happened (a new screen,
 a confirmed eject, a cleared inbox, the pointer, a click); the director never
-asks the engine anything. Its moments and rules are in
-`docs/RAVEN_ANIMATIONS.md` and `docs/RAVEN_EASTER_EGGS.md`.
+asks the engine anything. The window may show the new screen to the layer
+before the director hears of the change; the director keeps what the layer
+saw on the screen it left (`RavenStage.left`), so either order plays the same
+moment. Its moments and rules are in `docs/RAVEN_ANIMATIONS.md` and
+`docs/RAVEN_EASTER_EGGS.md`.
 
 **From the copy to the done screen** (about two seconds). The bar's raven
 says where it is (`RavenSpot`, in the window's points, kept without

@@ -1231,6 +1231,16 @@ second on the monotonic clock and only while something moves; the waits
 (sleep, a glance) are one-shot wake-ups; the curious raven draws only while its
 head turns. Reduce Motion shows still pictures only.
 
+**Either order of the window's notices.** In the running window the layer
+sees the new screen before `RootView`'s change of screen reaches the director
+(found with `--raven-trial` on 2026-12-12: the flight home then found no
+raven and played only the light). The director keeps what the layer saw on
+the screen it left (`RavenStage.left`) and settles Huginn's room as soon as
+the done screen is laid out, so both orders give the same moment. A new
+moment that needs the screen being left reads it there; films call the
+director directly and cannot show this, so a new moment is also tried in a
+real window.
+
 **Set aside:** a raven that turns its body round to look to its right (its
 body faces left; it looks right with its eyes and a cock of the head); sounds;
 a setting to turn the easter eggs off.

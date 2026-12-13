@@ -108,6 +108,11 @@ card yet" until it can prove otherwise.
   is too small for the import, a field backup or the copy of the card.
 - **Speaks seven languages:** English, French, Spanish, German, Japanese,
   Simplified Chinese and Brazilian Portuguese.
+- **Has a raven for company.** The raven of the logo waits on the card, flies
+  along the copy, lands on the card when the import is done, and flies home
+  into the logo once the card is ejected. It never says anything the checks
+  did not, it stays still while nothing happens, and with Reduce Motion it
+  does not move at all.
 
 ## Where your files go
 

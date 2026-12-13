@@ -190,21 +190,22 @@ through for the welcome and set aside for now:
 
 ## The raven's later moments (2026-12-12)
 
-Pierre listed these for later phases, to document and not build yet:
+Pierre listed these for later phases; they were built the same day (decision
+53, `docs/RAVEN_ANIMATIONS.md`, `docs/RAVEN_EASTER_EGGS.md`), some a little
+differently from this first list:
 
-- **Back into the rune when the card is ejected.** After "Eject card", the
-  raven leaves the done screen's card and flies into the rune of the header's
-  logo, the way the welcome ends.
-- **Huginn and Muninn.** A second raven, the two flying a figure of eight.
-- **Landing on the inbox after a cull.** When the last photos leave To Cull,
-  the raven lands on the inbox's tray.
-- **Curiosity.** The perched raven turns its head toward the pointer.
-- **Sleeping.** After a long while with nothing to do, the perched raven tucks
-  its head in.
-- **A drifting feather.** Rarely, one feather falls from the raven at rest.
-- **Small surprises** for those who look for them.
+- **Landing on the inbox** plays when your own "Clear the rest" or "Hide for
+  now" leaves nothing to sort, not when the last photos leave To Cull: Muninn
+  does not watch the working drive between visits, so it could not know.
+- **The feather** falls as the raven takes off, not from the raven at rest:
+  at rest nothing is drawn.
 
-Each must keep to what decision 51 set: nothing drawn while at rest, still with
-Reduce Motion, never in the way of a click, and no sign that says more than
-the engine does.
+Set aside, for now:
+
+- **A raven that turns round to look to its right.** Its body faces left; to
+  the right it looks with its eyes and a cock of the head only.
+- **Sounds**, and **a setting to turn the playful moments off**: the brief
+  ruled out both; the moments are rare and short.
+- **A raven in the window while another app is in front**: still the rule of
+  decision 51, for the battery.
 
