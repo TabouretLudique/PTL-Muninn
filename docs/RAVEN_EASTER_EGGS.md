@@ -69,8 +69,10 @@ head take the click; around it the window works as before.
 
 **What happens.** The first click: surprise, a crouch and a hop of 6 to 12
 points, then a look at you (1.15 s). A second click within 2.6 s: it takes
-off, flies once round a small circle beside its picture, comes back to the
-same place and tilts its head at you (`ShyFlight`). A sleeping raven clicked
+off, drops a little off its perch, flies once round a small, flat circle down
+in front of its picture and back (never higher than it stood, so the words
+above stay clear), lands in the same place and tilts its head at you
+(`ShyFlight`). A sleeping raven clicked
 simply wakes.
 
 ## The sleeping raven

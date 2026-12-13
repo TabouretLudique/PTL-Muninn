@@ -751,8 +751,9 @@ struct ReadingFlight {
 // ---- shy ------------------------------------------------------------------------------------
 
 /// Clicked twice: the raven takes off, flies once round a small, flat circle seen in
-/// perspective beside its picture (larger on the near side, and under the words above all
-/// the way), lands where it stood, then tilts its head at you.
+/// perspective, down in front of its picture and back (larger on the near side, never
+/// higher than it took off, so the words above stay clear), lands where it stood, then
+/// tilts its head at you.
 struct ShyFlight {
     struct Start {
         var pose: RavenPose
@@ -767,7 +768,8 @@ struct ShyFlight {
     var length: Double { landingStart + Self.arrive + 1.15 }
 
     private func wings(_ t: Double) -> Double { RavenWings.steady(t + 0.4) }
-    private var rise: CGVector { CGVector(dx: 0, dy: -6) }
+    /// It drops off its perch a little, so its wings stay clear of the words above.
+    private var rise: CGVector { CGVector(dx: 0, dy: 8) }
     private var radius: Double { max(26, 380 * start.pose.size) }
 
     private var rest: RavenPose { start.pose }
@@ -775,17 +777,20 @@ struct ShyFlight {
     func pose(_ t: Double) -> RavenPose {
         if t < loopStart { return Takeoff.pose(rest, t, rise: rise, wings: wings) }
         let off = Takeoff.pose(rest, Takeoff.length, rise: rise, wings: wings)
-        // Up and to the left from where it took off, down in front, and round.
+        // From where it took off, the circle's highest and farthest point: to the left,
+        // down in front of its picture, and back up. Never higher than the takeoff.
         let rx = radius * 1.2, ry = radius * 0.46
-        let middle = CGPoint(x: off.center.x - rx, y: off.center.y)
-        func phi(_ time: Double) -> Double { -2 * .pi * min(max((time - loopStart) / Self.loopTime, 0), 1) }
+        let middle = CGPoint(x: off.center.x, y: off.center.y + ry)
+        func phi(_ time: Double) -> Double {
+            -.pi / 2 - 2 * .pi * min(max((time - loopStart) / Self.loopTime, 0), 1)
+        }
         func at(_ time: Double) -> CGPoint {
             let a = phi(time)
             return CGPoint(x: middle.x + rx * cos(a), y: middle.y + ry * sin(a))
         }
         if t < landingStart {
             let way = Motion.flown(at, at: t)
-            let unit = off.size * (1 + 0.08 * sin(phi(t)))
+            let unit = off.size * (1 + 0.05 * (sin(phi(t)) + 1))
             var p = RavenPose.flying(way.center, unit: unit, heading: way.heading, time: 0, bank: way.bank)
             p.sweep = wings(t)
             p.sweepTips = wings(t - RavenWings.lag)
@@ -795,8 +800,8 @@ struct ShyFlight {
                                        x: start.pose.center.x + RavenRig.feetMiddle * start.pose.size,
                                        y: start.pose.center.y + RavenRig.feetDepth * start.pose.size),
                                    unit: start.pose.size, mood: RavenLanding.Mood(dip: 12, tilt: 0.28, circle: 0, nod: 1),
-                                   arrive: Self.arrive, startUnit: off.size, launch: CGVector(dx: 0, dy: -16),
-                                   approach: CGVector(dx: start.mirrored ? -40 : 40, dy: -26),
+                                   arrive: Self.arrive, startUnit: off.size, launch: CGVector(dx: 0, dy: -8),
+                                   approach: CGVector(dx: start.mirrored ? -40 : 40, dy: -10),
                                    wingTime: landingStart + 0.4)
         return landing.pose(t - landingStart)
     }
