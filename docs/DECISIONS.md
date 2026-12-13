@@ -1308,3 +1308,32 @@ him back in the middle, which is calmer and never wrong after a resize); a
 flight from one perch to another when the inbox appears or goes while the
 screen stays (he simply stands on the new picture, as on any new visit); hops
 while Huginn stands with him.
+
+## 55. Every error in the chosen language, from a code and a case word (2026-12-13)
+
+Pierre reviewed every sentence of the window in the six translations (58
+sentences reworded, 241 changes in all) and wrote 40 sentences for the errors
+that still came in English, with the rule: the window never reads an English
+message.
+
+**A code, and a word for the case.** One code can cover several cases: a card
+that is gone or another card in its place, a drive that is away or two drives
+of one name, a project folder that is missing or one of Muninn's own. The
+engine adds `details.ui_reason` where it raises the error, from a short list
+written in docs/PROTOCOL.md, and only where the case is certain: a folder that
+cannot be read is not a missing card. Settings that are not complete carry
+their issues, so the window says the first as the settings screen does. The
+window keeps the list it trusts (`Failures.reasons`); an unknown word falls back
+to the code, and an unknown code to "Muninn couldn't complete this operation".
+
+**Parsing the English sentence was set aside**: it would break with the first
+rewording, and the engine's sentences are for logs and for people who report a
+problem. They stay as they are, folded under "Technical details" with the code.
+
+**What macOS says** (an eject, a move to Applications, opening on a card) is
+in the Mac's language, not the one chosen in Muninn: the window says its own
+sentence and writes macOS's reason to standard error.
+
+Nothing about copying, checking or resuming changed: only how an error is
+said, and the words the engine adds to it. Tests: `engine/tests/test_error_reasons.py`,
+`test_protocol.py`, and `PTLMuninn --failure-check`.

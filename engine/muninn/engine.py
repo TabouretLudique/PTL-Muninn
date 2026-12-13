@@ -135,12 +135,15 @@ class Engine:
                     f"(different disk ID). Nothing was written to it.", drive=what)
             raise VolumeNotFound(f"{label} is not connected", drive=what)
         if not name:
-            raise VolumeNotFound(f"No {what} is set", drive=what)
+            raise VolumeNotFound(f"No {what} is set", drive=what,
+                                 ui_reason="backup_unset" if what.startswith("backup")
+                                 else "working_unset")
         matches = [v for v in volumes if v.name == name]
         if len(matches) == 1:
             return matches[0].mount_point, matches[0]
         if len(matches) > 1:
-            raise VolumeMismatch(f"Two drives named {name} are connected", drive=what)
+            raise VolumeMismatch(f"Two drives named {name} are connected", drive=what,
+                                 ui_reason="duplicate_drives")
         raise VolumeNotFound(f"{label} is not connected", drive=what)
 
     def working_drive(self) -> tuple[Path, Volume | None]:
@@ -176,13 +179,14 @@ class Engine:
             specs.append(("backup", settings["backup_drive"]))
         for role, spec in specs:
             entry = {"role": role, "name": spec.get("name") or spec.get("path") or "",
-                     "connected": False, "problem": "", "problem_code": ""}
+                     "connected": False, "problem": "", "problem_code": "", "problem_reason": ""}
             try:
                 root, vol = self.resolve_drive(spec, role)
                 entry.update(connected=True, root=str(root), free=self.adapter.free_space(root),
                              key=vol.key if vol else "")
             except MuninnError as exc:
-                entry.update(problem=str(exc), problem_code=exc.code)
+                entry.update(problem=str(exc), problem_code=exc.code,
+                             problem_reason=exc.details.get("ui_reason", ""))
             if role == "backup" and self.backup_on_working(settings):
                 # It is there, and no copy can go to it: it protects nothing.
                 entry.update(problem=_SAME_DRIVE, problem_code="same_drive")
@@ -301,7 +305,8 @@ class Engine:
         options = options or PlanOptions()
         problems = self.settings.problems()
         if problems:
-            raise ConfigError("Settings are not complete: " + "; ".join(problems))
+            raise ConfigError("Settings are not complete: " + "; ".join(problems),
+                              issues=self.settings.issues())
         root, vol = self._destination(options)
         place_of = None
         if options.mode == MODE_BACKUP and _went_to_backup(options):
@@ -383,16 +388,17 @@ class Engine:
         if not _went_to_backup(options):
             return self.working_drive()
         if options.mode != MODE_BACKUP:
-            raise ConfigError("Only a copy of the card as it is can go to the backup drive")
+            raise ConfigError("Only a copy of the card as it is can go to the backup drive",
+                              ui_reason="backup_only")
         return self.backup_drive()
 
     def backup_drive(self) -> tuple[Path, Volume | None]:
         """The backup drive of the settings. It must be another drive than the working one."""
         if not self.settings.has_backup_drive():
-            raise ConfigError("No backup drive is set")
+            raise ConfigError("No backup drive is set", ui_reason="backup_unset")
         root, vol = self.resolve_drive(self.settings["backup_drive"], "backup drive")
         if self.backup_on_working():
-            raise ConfigError(_SAME_DRIVE)
+            raise ConfigError(_SAME_DRIVE, ui_reason="same_drive")
         return root, vol
 
     def _backup_key(self) -> str:
@@ -525,7 +531,7 @@ class Engine:
         """Pick up a run that was cut short, from the journal."""
         session = self.ledger.get_session(session_id)
         if session is None:
-            raise MuninnError(f"There is no run number {session_id}")
+            raise MuninnError(f"There is no run number {session_id}", ui_reason="run_missing")
         if session["state"] == "running" and self.adapter.pid_alive(int(session["pid"])) \
                 and int(session["pid"]) != os.getpid():
             raise Busy("That run is still going")
@@ -557,7 +563,7 @@ class Engine:
         """
         session = self.ledger.get_session(session_id)
         if session is None:
-            raise MuninnError(f"There is no run number {session_id}")
+            raise MuninnError(f"There is no run number {session_id}", ui_reason="run_missing")
         if session_id in self._active or (
                 session["state"] == "running" and int(session["pid"]) != os.getpid()
                 and self.adapter.pid_alive(int(session["pid"]))):
@@ -595,7 +601,7 @@ class Engine:
     def session_info(self, session_id: int) -> dict:
         s = self.ledger.get_session(session_id)
         if s is None:
-            raise MuninnError(f"There is no run number {session_id}")
+            raise MuninnError(f"There is no run number {session_id}", ui_reason="run_missing")
         counts = self.ledger.session_counts(session_id)
         total = sum(counts.values())
         return {
@@ -677,7 +683,7 @@ class Engine:
                 if vol.uuid == wanted:
                     return vol.mount_point
             raise SourceGone(f"Put the card {session['source_label']} back in to continue",
-                             source=source_id)
+                             source=source_id, ui_reason="card_missing")
         root = Path(session["source_root"])
         if not root.is_dir():
             raise SourceGone(f"{root} is not there", source=source_id)
@@ -888,12 +894,14 @@ class Engine:
     def _check_source(self, source_root: Path, source_id: str) -> None:
         if not self._alive(source_root):
             raise SourceGone("The card was disconnected. Put it back in and continue.",
-                             source=source_id)
+                             source=source_id, ui_reason="card_missing")
         if source_id.startswith("vol:"):
             vol = self.adapter.volume_for_path(source_root)
             if vol is None or vol.uuid != source_id[4:]:
+                # Another card only when one is seen there; anything else stays unsaid.
                 raise SourceGone("A different card is in the reader. Put the first one back in.",
-                                 source=source_id)
+                                 source=source_id,
+                                 **({"ui_reason": "wrong_card"} if vol is not None else {}))
 
     def _check_dest(self, dest_root: Path, volume_key: str) -> None:
         if not self._alive(dest_root):
@@ -903,7 +911,8 @@ class Engine:
             vol = self.adapter.volume_for_path(dest_root)
             if vol is None or vol.key != volume_key:
                 raise DestinationGone(f"{dest_root.name or dest_root} is not the drive this run "
-                                      f"started on. Nothing more was written.")
+                                      f"started on. Nothing more was written.",
+                                      ui_reason="wrong_destination")
 
     def _classify(self, exc: OSError, source_root: Path, dest_root: Path,
                   source_id: str = "") -> Exception:
@@ -911,7 +920,8 @@ class Engine:
         if exc.errno == errno.ENOSPC:
             return DestinationFull("The destination drive is full")
         if not self._alive(source_root):
-            return SourceGone("The card was disconnected. Put it back in and continue.")
+            return SourceGone("The card was disconnected. Put it back in and continue.",
+                              ui_reason="card_missing")
         if not self._alive(dest_root):
             return DestinationGone(f"{dest_root.name or dest_root} was disconnected. "
                                    f"Plug it back in and continue.")
@@ -1605,7 +1615,7 @@ class Engine:
         Only the ledger changes: nothing on the drive."""
         folder = "/".join(PurePosixPath(str(folder or "").strip("/")).parts)
         if not folder:
-            raise ConfigError("No project folder was given")
+            raise ConfigError("No project folder was given", ui_reason="project_required")
         key = f"project_done:{folder}"
         with self.ledger.tx():
             if done:
@@ -1626,18 +1636,22 @@ class Engine:
             try:
                 parts = Path(os.path.realpath(given)).relative_to(os.path.realpath(root)).parts
             except ValueError:
-                raise ConfigError(f"{text} is not on the working drive") from None
+                raise ConfigError(f"{text} is not on the working drive",
+                                  ui_reason="project_invalid") from None
         else:
             parts = PurePosixPath(text).parts
         if not parts or any(p in ("", ".", "..") or p.startswith("/") for p in parts):
-            raise ConfigError(f"{text or 'No folder'} is not a folder of the working drive")
+            raise ConfigError(f"{text or 'No folder'} is not a folder of the working drive",
+                              ui_reason="project_invalid" if text else "project_required")
         rel = "/".join(parts)
         for key in ("inbox", "videos_inbox", "card_backups"):
             own = self.settings.folder(key)
             if tuple(parts[:len(own)]) == tuple(own):
-                raise ConfigError(f"{rel} is one of Muninn's own folders, not a project")
+                raise ConfigError(f"{rel} is one of Muninn's own folders, not a project",
+                                  ui_reason="project_reserved")
         if not root.joinpath(*parts).is_dir():
-            raise ConfigError(f"There is no folder called {rel} on the working drive")
+            raise ConfigError(f"There is no folder called {rel} on the working drive",
+                              ui_reason="project_missing")
         return rel
 
     def _target(self, root: Path, folder: str, imports: dict) -> dict:
@@ -1778,13 +1792,15 @@ class Engine:
         """
         folders = self.settings["folders"]
         if not folders["project_folders"]:
-            raise ConfigError("Project folders are switched off in the settings")
+            raise ConfigError("Project folders are switched off in the settings",
+                              ui_reason="project_disabled")
         today = self.today()
         try:
             year, mon = (int(x) for x in month.split("-")) if month else (today.year, today.month)
             date(year, mon, 1)
         except ValueError as exc:
-            raise ConfigError(f"A month is written like 2026-12, not {month!r}") from exc
+            raise ConfigError(f"A month is written like 2026-12, not {month!r}",
+                              ui_reason="month") from exc
         # The days a screen can offer: none when no name of the settings holds a day.
         named = [str(folders[k]) for k in ("month_folder", "lightroom", "project_videos")]
         named += self.settings.extra_folders()
@@ -1803,7 +1819,7 @@ class Engine:
         elif not day:
             day = today.day if (year, mon) == (today.year, today.month) else 1
         elif not 1 <= day <= days:
-            raise ConfigError(f"{year:04d}-{mon:02d} has no day {day}")
+            raise ConfigError(f"{year:04d}-{mon:02d} has no day {day}", ui_reason="day")
         # A path inside the drive: one name, or more when the pattern holds a "/".
         name = project_folder_name(self.settings, year, mon, project, day, typed)
         root, vol = self.working_drive()
@@ -1825,7 +1841,8 @@ class Engine:
         if not create:
             return out
         if out["exists"]:
-            raise DestinationExists(f"There is already a folder called {name}", name=name)
+            raise DestinationExists(f"There is already a folder called {name}", name=name,
+                                    ui_reason="folder_exists")
         key = vol.key if vol else ""
         with self._lock():
             self._check_dest(root, key)
@@ -1837,12 +1854,12 @@ class Engine:
                     root.joinpath(*PurePosixPath(rel).parts).mkdir(parents=True, exist_ok=True)
             except FileExistsError as exc:
                 raise DestinationExists(f"There is already a folder called {name}",
-                                        name=name) from exc
+                                        name=name, ui_reason="folder_exists") from exc
             except OSError as exc:
                 if exc.errno == errno.ENOSPC:
                     raise DestinationFull("The working drive is full") from exc
                 raise DestinationGone(f"The folder could not be made on {root.name or root}: "
-                                      f"{exc.strerror or exc}") from exc
+                                      f"{exc.strerror or exc}", ui_reason="folder_create") from exc
             # Made by Muninn and empty: there is nothing in it to read first.
             self.ledger.add_learned(key, [name])
             # What was typed for each word is offered again the next time.

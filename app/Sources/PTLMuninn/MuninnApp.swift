@@ -12,6 +12,10 @@ enum Main {
         if args.contains("--raven-check") {
             exit(MainActor.assumeIsolated { RavenCheck.run() })
         }
+        if args.contains("--failure-check") {
+            L10n.shared.remember = false
+            exit(MainActor.assumeIsolated { FailureCheck.run() })
+        }
         if args.contains("--raven-trial") {
             let seconds = value("--raven-trial").flatMap { Double($0) } ?? 6
             Task { @MainActor in exit(await RavenTrial.run(seconds: seconds)) }

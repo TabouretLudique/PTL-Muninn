@@ -146,7 +146,7 @@ def split_rel(rel: str) -> tuple[str, ...]:
     parts = tuple(p for p in re.split(r"[\\/]+", rel.strip()) if p not in ("", "."))
     for p in parts:
         if p == "..":
-            raise ConfigError(f"A folder setting cannot contain '..': {rel!r}")
+            raise ConfigError(f"A folder setting cannot contain '..': {rel!r}", ui_reason="path")
     return parts
 
 
@@ -440,7 +440,7 @@ def load_settings(data_dir: Path) -> Settings:
     try:
         return Settings(json.loads(path.read_text(encoding="utf-8")))
     except (OSError, json.JSONDecodeError) as exc:
-        raise ConfigError(f"Cannot read {path}: {exc}") from exc
+        raise ConfigError(f"Cannot read {path}: {exc}", ui_reason="settings_read") from exc
 
 
 def save_settings(data_dir: Path, settings: Settings) -> Path:
@@ -459,9 +459,10 @@ def load_profile(path: Path) -> dict:
     try:
         data = json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
-        raise ConfigError(f"Cannot read profile {path}: {exc}") from exc
+        raise ConfigError(f"Cannot read profile {path}: {exc}",
+                          ui_reason="profile_invalid") from exc
     if not isinstance(data, dict):
-        raise ConfigError(f"Profile {path} is not a JSON object")
+        raise ConfigError(f"Profile {path} is not a JSON object", ui_reason="profile_invalid")
     return data
 
 
@@ -491,14 +492,15 @@ def find_profile(name_or_path: str, folders: list[Path] | None = None) -> Path:
         candidate = Path(folder) / f"{name_or_path}.json"
         if candidate.is_file():
             return candidate
-    raise ConfigError(f"There is no profile called {name_or_path!r}")
+    raise ConfigError(f"There is no profile called {name_or_path!r}", ui_reason="profile_missing")
 
 
 def apply_profile(data_dir: Path, profile: dict) -> Settings:
     """Create or update settings.json from a profile and return the result."""
     wrong = unknown_keys(profile)
     if wrong:
-        raise ConfigError("The profile has settings Muninn does not know: " + ", ".join(wrong))
+        raise ConfigError("The profile has settings Muninn does not know: " + ", ".join(wrong),
+                          ui_reason="settings_unknown")
     current = load_settings(data_dir).to_json() if settings_path(data_dir).exists() else {}
     merged = Settings(deep_merge(current, profile))
     merged.data["schema"] = SCHEMA
@@ -535,7 +537,8 @@ def format_date_pattern(pattern: str, year: int, month: int, day: int = 0, **ext
     try:
         return any_case(pattern).format(**values)
     except (KeyError, IndexError) as exc:
-        raise ConfigError(f"Unknown placeholder in pattern {pattern!r}: {exc}") from exc
+        raise ConfigError(f"Unknown placeholder in pattern {pattern!r}: {exc}",
+                          ui_reason="pattern") from exc
 
 
 def pattern_words(pattern: str) -> set[str]:
@@ -570,7 +573,8 @@ def fill_folder_part(raw: str, values: dict, typed: dict) -> str:
     try:
         text = raw.format(**values, **{k: v for k, v in given.items() if v})
     except (KeyError, IndexError) as exc:
-        raise ConfigError(f"Unknown placeholder in pattern {raw!r}: {exc}") from exc
+        raise ConfigError(f"Unknown placeholder in pattern {raw!r}: {exc}",
+                          ui_reason="pattern") from exc
     return text.strip(JOINERS) if dropped else text
 
 

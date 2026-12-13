@@ -69,7 +69,7 @@ A line that is not valid JSON, or has no `method`, gets an answer with
 | code | meaning |
 | --- | --- |
 | `bad_request` | unknown method, missing parameter, unknown `scan_id` or `plan_id` |
-| `config` | the settings or a profile are wrong; `details.problems` or `details.keys` |
+| `config` | the settings or a profile are wrong; `details.problems` and `details.issues`, or `details.keys` |
 | `no_card` | no card is connected and no `root` was given |
 | `choose_card` | several cards are connected; `details.sources` lists them |
 | `volume_not_found` | a drive of the settings is not connected; `details.drive` says which, `working drive` or `backup drive`, so the window can say it in its own language |
@@ -82,6 +82,39 @@ A line that is not valid JSON, or has no `method`, gets an answer with
 | `cancelled` | the request was stopped by `cancel` (for requests other than `run` and `resume`) |
 | `error` | any other refusal, explained by `message` |
 | `internal` | a bug. The traceback is on stderr |
+
+### The case behind a code: `details.ui_reason`
+
+Where one code covers several cases, `details.ui_reason` names the case with a
+word that does not change. The window says the case in its own language from
+that word and the code, and never reads `message`, which stays the English
+sentence for logs and for "Technical details". An error with no case to tell
+has no `ui_reason`. A word is added only where the case is certain: a card
+that cannot be read is not a missing card, and has none.
+
+| code | `ui_reason` | when |
+| --- | --- | --- |
+| `volume_not_found` | `working_unset`, `backup_unset` | no drive of that role is set |
+| `volume_mismatch` | `duplicate_drives` | two connected drives have the drive's name |
+| `source_gone` | `card_missing` | the card a run needs is not connected |
+| `source_gone` | `wrong_card` | another card is in its reader |
+| `destination_gone` | `wrong_destination` | the drive there is not the one the run started on |
+| `destination_gone` | `folder_create` | a project folder could not be made |
+| `destination_exists` | `folder_exists` | a folder of that name is already there |
+| `config` | `backup_only` | only `field_backup` can go to the backup drive |
+| `config` | `backup_unset` | no backup drive is set |
+| `config` | `same_drive` | the backup drive is on the working drive |
+| `config` | `project_required`, `project_invalid`, `project_reserved`, `project_missing`, `project_disabled` | a project folder: none given, not a folder of the working drive, one of Muninn's own, not there, or project folders are off |
+| `config` | `month`, `day` | the month or the day of a project folder cannot be read |
+| `config` | `settings_read`, `settings_unknown` | the settings file cannot be read, or has settings Muninn does not know |
+| `config` | `profile_missing`, `profile_invalid` | no profile of that name, or one that cannot be read |
+| `config` | `path`, `pattern` | a folder setting holds `..`, or a name holds a word Muninn does not know |
+| `error` | `card_missing` | the card asked for by `source` is not connected |
+| `error` | `run_missing` | no run has that number |
+
+A `config` error from settings that are not complete (`set_settings`, `plan`)
+carries `details.issues` instead: the same `{field, code, message}` as the
+issues of `preview`, so the window says the first as on the settings screen.
 
 `run` and `resume` do not fail when a drive is pulled or the run is cancelled.
 They answer normally, with `state` set to `interrupted` or `cancelled`.
@@ -236,12 +269,13 @@ that is connected and has none yet.
 
 ### Drives and cards
 
-`drives` → `{drives: [{role, name, connected, problem, problem_code, root, free, key}], volumes: [...]}`
+`drives` → `{drives: [{role, name, connected, problem, problem_code, problem_reason, root, free, key}], volumes: [...]}`
 
 `role` is `working` or `backup`. The backup drive is listed only when the
 settings name one (`backup_drive`). When a drive is not usable,
 `problem` is the sentence in English and `problem_code` the error code behind
 it (`volume_not_found`, `volume_mismatch`), for a screen in another language.
+`problem_reason` is its `ui_reason` (see Error codes), or `""`.
 
 `sources` → `{sources: [{id, label, root, is_card, volume_name}]}`. The cards
 connected now.

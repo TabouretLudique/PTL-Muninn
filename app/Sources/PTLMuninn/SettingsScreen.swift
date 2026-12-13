@@ -211,7 +211,7 @@ struct SettingsScreen: View {
                 }
                 if !model.opensOnCardProblem.isEmpty {
                     SignLine(symbol: "exclamationmark.triangle",
-                             text: t("settings.card_opens.failed", ["reason": model.opensOnCardProblem]),
+                             text: model.opensOnCardProblem,
                              tone: Theme.amber)
                         .padding(.leading, 40)
                 }

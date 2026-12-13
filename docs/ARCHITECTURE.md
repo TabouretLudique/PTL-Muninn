@@ -419,10 +419,29 @@ code asks for a sentence that is missing, when a sentence is no longer used,
 when a sentence lacks one of the seven languages, when a translation changes
 a placeholder or lacks a plural form, or when it holds an em dash.
 `python3 app/check_strings.py --report` shows how much of each language is
-done. Failure messages (`That did not work`) still arrive in English from the
-engine, except a drive of the settings that is not connected: from the code
-`volume_not_found` and `details.drive`, the window says which drive in the
-chosen language, and offers Settings beside Try again.
+done.
+
+**Errors, in the chosen language** (decision 55). The window never shows the
+engine's English sentence, nor what macOS says in its own language. A drive
+of the settings that is not connected is named (`failure.away.*`, from
+`volume_not_found` and `details.drive`). Any other error is said by
+`Failures` (`Failures.swift`): first the case the engine names with
+`details.ui_reason` (a list the window trusts, docs/PROTOCOL.md), then the
+first of `details.issues` as the settings screen says it, then the code, and
+`failure.ui.unknown` for the rest (`internal`, `bad_request`, `error`, a code
+it does not know, an error of an older run with no code). The failure screen
+folds the code and the English message away under "Technical details", and
+offers Settings when the code is `volume_not_found`, `volume_mismatch` or
+`config`. "Nothing on the card was changed" is said only when a card was
+being read. The same table says why a stopped run stopped when `stop.*` has
+no sentence for its code, what is wrong with saved settings, a drive's problem
+on the screen that waits for a card (`problem_code`, `problem_reason`), and
+why one file failed (`FileFailure`: `failure.ui.file_unknown` for a file with
+no word, its English reason only in the tooltip, under "Technical details").
+An eject, a move to Applications or opening on a card that macOS refused
+says `failure.ui.eject`, `.move` or `.auto_open`; macOS's own reason goes to
+standard error. `PTLMuninn --failure-check` holds every case to its
+sentence, in the seven languages.
 
 Pierre approved the English on 2026-12-09, and every sentence was then
 brought up to date in all seven languages (306 sentences on 2026-12-09). A new or changed
@@ -455,7 +474,13 @@ things, so the screens stay consistent:
 | Disk image | image disque | imagen de disco | Disk-Image | ディスクイメージ | 磁盘映像 | imagem de disco |
 
 French uses vous, Spanish (Spain) and German use tú and du, Portuguese uses
-você. French text gets a narrow no-break space before ? ! ; and a no-break
+você. Since Pierre's review of 2026-12-13, an action or an instruction is said
+with an infinitive in French, Spanish and Brazilian Portuguese ("Connecter
+GEKO 1-1…", "Insérer une carte"), and in German as an infinitive with the verb
+at the end ("Laufwerk anschließen"); Japanese keeps short labels and polite
+guidance, Simplified Chinese direct verbs with no needless pronoun. Questions,
+descriptions and the safety warnings keep their natural form, and French keeps
+vous where it speaks to the person. French text gets a narrow no-break space before ? ! ; and a no-break
 space before : and inside « ». Folder names (`To Cull`, `Photos Inbox`) stay
 as the user typed them, in every language.
 
@@ -708,6 +733,9 @@ the app quits, as Sparkle always does.
   `docs/screens/` holds the last set. Look at them
   after any change to a screen, and in each language once it is translated:
   this is how to see that a longer sentence still fits.
+- `PTLMuninn --failure-check` gives every error case (a code, its details) to
+  `Failures` and checks the sentence it picks, then says each in the seven
+  languages with no value left out. It opens no window and writes nothing.
 - `PTLMuninn --pacing [seconds]` checks the bar against made-up words of the
   engine (never ahead, never back, its largest move per picture), then opens
   the smallest window on the copying screen for a few seconds each: 60

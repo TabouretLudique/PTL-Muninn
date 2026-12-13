@@ -173,7 +173,8 @@ class Server:
             for s in sources:
                 if s.id == params["source"]:
                     return Path(s.root)
-            raise MuninnError("That card is not connected", source=params["source"])
+            raise MuninnError("That card is not connected", source=params["source"],
+                              ui_reason="card_missing")
         if len(sources) == 1:
             return Path(sources[0].root)
         if not sources:
@@ -207,11 +208,13 @@ class Server:
             raise BadRequest("set_settings needs a patch object")
         wrong = unknown_keys(patch)
         if wrong:
-            raise ConfigError("Settings Muninn does not know: " + ", ".join(wrong), keys=wrong)
+            raise ConfigError("Settings Muninn does not know: " + ", ".join(wrong), keys=wrong,
+                              ui_reason="settings_unknown")
         merged = Settings(deep_merge(engine.settings.to_json(), patch))
-        problems = [p for p in merged.problems() if p != "no working drive is set"]
+        issues = [i for i in merged.issues() if i["message"] != "no working drive is set"]
+        problems = [i["message"] for i in issues]
         if problems:
-            raise ConfigError("; ".join(problems), problems=problems)
+            raise ConfigError("; ".join(problems), problems=problems, issues=issues)
         merged.tidy()
         save_settings(engine.data_dir, merged)
         engine.settings = merged
@@ -240,7 +243,7 @@ class Server:
             wrong = unknown_keys(profile)
             if wrong:
                 raise ConfigError("The profile has settings Muninn does not know: "
-                                  + ", ".join(wrong), keys=wrong)
+                                  + ", ".join(wrong), keys=wrong, ui_reason="settings_unknown")
             settings = Settings(profile)
         else:
             settings = engine.settings
@@ -251,7 +254,7 @@ class Server:
             wrong = unknown_keys(patch)
             if wrong:
                 raise ConfigError("Settings Muninn does not know: " + ", ".join(wrong),
-                                  keys=wrong)
+                                  keys=wrong, ui_reason="settings_unknown")
             settings = Settings(deep_merge(settings.to_json(), patch))
 
         def drive(spec: dict) -> str:

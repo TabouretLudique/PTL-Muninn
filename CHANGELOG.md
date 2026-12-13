@@ -25,6 +25,13 @@ What changed in PTL Muninn, newest first.
   working drive or the backup drive is away, the screen says which one, and
   offers to plug it in or change it in Settings, with a Settings button.
 - The settings no longer explain how to set up a FreeFileSync mirror.
+- **Every error is said in your language.** A card that is missing or another
+  card in its place, two drives with one name, a project folder that cannot be
+  used, settings that cannot be read: each has its own sentence in all seven
+  languages, with Settings beside Try again where Settings can set it right.
+  The engine's own words fold away under "Technical details", for a report.
+- **The six translations were reviewed** by Pierre: clearer, shorter actions
+  across the welcome, the setup, the card, the inbox and the settings.
 
 - **The copy's bar glides.** The bar and its raven now move at sixty pictures
   a second and follow the copy smoothly between two words of the engine,

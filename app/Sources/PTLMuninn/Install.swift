@@ -97,7 +97,8 @@ enum Install {
             switch self {
             case .openThere: return t("move.failed.open")
             case .cannotWrite: return t("move.failed.write")
-            case .other(let reason): return t("move.failed.other", ["reason": reason])
+            // macOS says why in its own language: the window says it in the chosen one.
+            case .other: return t("failure.ui.move")
             }
         }
     }

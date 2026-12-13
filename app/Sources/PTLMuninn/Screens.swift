@@ -686,7 +686,9 @@ struct NoCardScreen: View {
                     if !drive["connected"].bool
                         && (name.isEmpty || drive["problem_code"].string == "volume_mismatch")
                         && !drive["problem"].string.isEmpty {
-                        Fact(text: Words.sentence(drive["problem"].string), tone: Theme.amber)
+                        Fact(text: Failures.sentence(code: drive["problem_code"].string,
+                                                     reason: drive["problem_reason"].string),
+                             tone: Theme.amber)
                     }
                 }
             }
@@ -1604,17 +1606,11 @@ struct FailedFile: View {
     var file: JSONValue
     var drive: String
 
-    /// Why, in the window's language, from the engine's word for it. With no word the
-    /// engine's own sentence is said as it is, and with no sentence, nothing.
+    /// Why, in the window's language, from the engine's word for it (`FileFailure`). The
+    /// engine's own sentence shows only in the tooltip, as technical details.
     private var reason: String {
-        switch file["code"].string {
-        case "read_failed": return t("done.failure.read_failed")
-        case "write_failed": return t("done.failure.write_failed", ["drive": drive])
-        case "verify_failed": return t("done.failure.verify_failed", ["drive": drive])
-        case "source_changed": return t("done.failure.source_changed")
-        case "destination_exists": return t("done.failure.destination_exists", ["drive": drive])
-        default: return Words.sentence(file["reason"].string)
-        }
+        let key = FileFailure.key(code: file["code"].string, reason: file["reason"].string)
+        return key.isEmpty ? "" : t(key, ["drive": drive])
     }
 
     var body: some View {
@@ -1629,8 +1625,9 @@ struct FailedFile: View {
             }
         }
         .accessibilityElement(children: .combine)
-        // The engine's own words, with the system's error, for whoever wants the detail.
-        .help(file["reason"].string)
+        // The engine's own words, with the system's error, for whoever wants the detail:
+        // technical details, said as such.
+        .help(file["reason"].string.isEmpty ? "" : t("failure.ui.details") + "\n" + file["reason"].string)
     }
 }
 
@@ -1790,7 +1787,7 @@ struct FailureScreen: View {
             Page(title: backup ? t("failure.away.backup.title") : t("failure.away.working.title"),
                  subtitle: backup ? t("failure.away.backup", ["drive": away.name])
                                   : t("failure.away.working", ["drive": away.name])) {
-                Fact(text: t("failure.fact")).frame(maxWidth: .infinity)
+                CardUnchanged(model: model)
             } actions: {
                 HStack(spacing: 12) {
                     ActionButton(model: model, title: t("common.settings"), tag: "settings", quiet: true) {
@@ -1800,11 +1797,37 @@ struct FailureScreen: View {
                 }
             }
         } else {
-            Page(title: t("failure.title"), subtitle: Words.sentence(model.message)) {
-                Fact(text: t("failure.fact")).frame(maxWidth: .infinity)
+            // Any other failure, in the chosen language from its code; the engine's own
+            // sentence and the code fold away under "Technical details".
+            Page(title: t("failure.title"), subtitle: model.failureSentence) {
+                VStack(spacing: 14) {
+                    CardUnchanged(model: model)
+                    TechnicalDetails(code: model.failureCode, message: model.message,
+                                     open: $model.technicalDetailsOpen)
+                }
+                .frame(maxWidth: .infinity)
             } actions: {
-                ActionButton(model: model, title: t("common.try_again"), tag: "again") { model.startOver() }
+                HStack(spacing: 12) {
+                    if Failures.offersSettings(code: model.failureCode) {
+                        ActionButton(model: model, title: t("common.settings"), tag: "settings", quiet: true) {
+                            model.openSettings()
+                        }
+                    }
+                    ActionButton(model: model, title: t("common.try_again"), tag: "again") { model.startOver() }
+                }
             }
+        }
+    }
+}
+
+/// "Nothing on the card was changed": Muninn opens a card for reading only, so it is true
+/// of any card. It is said only when a card was being read, where it means something.
+private struct CardUnchanged: View {
+    @ObservedObject var model: AppModel
+
+    var body: some View {
+        if !model.scan.isNull {
+            Fact(text: t("failure.fact")).frame(maxWidth: .infinity)
         }
     }
 }

@@ -373,19 +373,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cliquez sur un jour pour voir le nom de ses fichiers."
+            "value": "Sélectionner une date pour afficher les noms des fichiers."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Haz clic en un día para ver los nombres de sus archivos."
+            "value": "Seleccionar una fecha para ver los nombres de los archivos."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Klick auf einen Tag, um die Namen seiner Dateien zu sehen."
+            "value": "Einen Tag auswählen, um die Dateinamen anzuzeigen."
           }
         },
         "ja": {
@@ -403,7 +403,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clique em um dia para ver os nomes dos arquivos dele."
+            "value": "Selecionar uma data para ver os nomes dos arquivos."
           }
         }
       }
@@ -468,19 +468,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisissez un autre disque de travail dans les Réglages, puis réessayez."
+            "value": "Choisir un autre disque de travail dans les Réglages, puis réessayer."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige otro disco de trabajo en Ajustes y vuelve a intentarlo."
+            "value": "Elegir otro disco de trabajo en Ajustes y volver a intentarlo."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wähle in den Einstellungen ein anderes Arbeitslaufwerk und versuche es dann erneut."
+            "value": "In den Einstellungen ein anderes Arbeitslaufwerk auswählen und erneut versuchen."
           }
         },
         "ja": {
@@ -498,7 +498,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Escolha outro disco de trabalho nos Ajustes e tente de novo."
+            "value": "Escolher outro disco de trabalho nos Ajustes e tentar novamente."
           }
         }
       }
@@ -918,37 +918,37 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les nouvelles photos et vidéos vont dans les dossiers que vous avez configurés, renommées. Seuls les photos, les vidéos et leurs fichiers annexes sont importés."
+            "value": "Muninn renomme les nouvelles photos et vidéos et les place dans les dossiers configurés. L’import se limite aux photos, aux vidéos et à leurs fichiers annexes."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las fotos y los vídeos nuevos van a las carpetas que configuraste, con su nuevo nombre. Solo se importan fotos, vídeos y sus archivos complementarios."
+            "value": "Muninn cambia el nombre de las fotos y los vídeos nuevos y los guarda en las carpetas configuradas. Solo se importan fotos, vídeos y sus archivos complementarios."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die neuen Fotos und Videos kommen umbenannt in die Ordner, die du eingerichtet hast. Importiert werden nur Fotos, Videos und ihre Begleitdateien."
+            "value": "Muninn benennt neue Fotos und Videos um und speichert sie in den festgelegten Ordnern. Importiert werden nur Fotos, Videos und ihre Begleitdateien."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "新しい写真と動画を、名前を変更して、設定したフォルダに入れます。読み込むのは写真と動画、そのサイドカーファイルだけです。"
+            "value": "新しい写真と動画の名前を変更し、指定したフォルダに保存します。読み込むのは写真と動画、そのサイドカーファイルだけです。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "新的照片和视频会重命名后放入你设置的文件夹。只导入照片、视频及其附属文件。"
+            "value": "Muninn 会将新照片和视频重命名并保存到指定文件夹。只导入照片、视频及其附属文件。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "As fotos e os vídeos novos vão para as pastas que você configurou, renomeados. Só fotos, vídeos e seus arquivos complementares são importados."
+            "value": "O Muninn renomeia as novas fotos e os novos vídeos e os salva nas pastas configuradas. Apenas fotos, vídeos e seus arquivos complementares são importados."
           }
         }
       }
@@ -966,37 +966,37 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les nouvelles photos et vidéos vont dans les dossiers que vous avez configurés. Seuls les photos, les vidéos et leurs fichiers annexes sont importés."
+            "value": "Muninn place les nouvelles photos et vidéos dans les dossiers configurés. L’import se limite aux photos, aux vidéos et à leurs fichiers annexes."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las fotos y los vídeos nuevos van a las carpetas que configuraste. Solo se importan fotos, vídeos y sus archivos complementarios."
+            "value": "Muninn guarda las fotos y los vídeos nuevos en las carpetas configuradas. Solo se importan fotos, vídeos y sus archivos complementarios."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die neuen Fotos und Videos kommen in die Ordner, die du eingerichtet hast. Importiert werden nur Fotos, Videos und ihre Begleitdateien."
+            "value": "Muninn speichert neue Fotos und Videos in den festgelegten Ordnern. Importiert werden nur Fotos, Videos und ihre Begleitdateien."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "新しい写真と動画を、設定したフォルダに入れます。読み込むのは写真と動画、そのサイドカーファイルだけです。"
+            "value": "新しい写真と動画を指定したフォルダに保存します。読み込むのは写真と動画、そのサイドカーファイルだけです。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "新的照片和视频会放入你设置的文件夹。只导入照片、视频及其附属文件。"
+            "value": "Muninn 会将新照片和视频保存到指定文件夹。只导入照片、视频及其附属文件。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "As fotos e os vídeos novos vão para as pastas que você configurou. Só fotos, vídeos e seus arquivos complementares são importados."
+            "value": "O Muninn salva as novas fotos e os novos vídeos nas pastas configuradas. Apenas fotos, vídeos e seus arquivos complementares são importados."
           }
         }
       }
@@ -1158,19 +1158,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vous pourrez revoir ces photos pendant l’Import propre."
+            "value": "Ces photos pourront être examinées pendant l’import propre."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Podrás revisar estas fotos durante la Importación limpia."
+            "value": "Estas fotos se pueden revisar durante la importación limpia."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du kannst diese Fotos beim Sauberen Import durchsehen."
+            "value": "Beim sauberen Import lassen sich diese Fotos noch einmal ansehen."
           }
         },
         "ja": {
@@ -1182,13 +1182,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "你可以在整理导入时查看这些照片。"
+            "value": "整理导入时可以查看这些照片。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Você pode revisar essas fotos durante a Importação limpa."
+            "value": "É possível revisar essas fotos durante a importação limpa."
           }
         }
       }
@@ -1326,19 +1326,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Comment souhaitez-vous importer cette carte ?"
+            "value": "Comment importer cette carte ?"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Cómo quieres importar esta tarjeta?"
+            "value": "¿Cómo importar el contenido de esta tarjeta?"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wie möchtest du diese Karte importieren?"
+            "value": "Wie soll diese Karte importiert werden?"
           }
         },
         "ja": {
@@ -1350,13 +1350,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "你想怎样导入这张卡？"
+            "value": "如何导入这张存储卡？"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Como você quer importar este cartão?"
+            "value": "Como importar este cartão?"
           }
         }
       }
@@ -2449,7 +2449,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nouveau sur cette carte"
+            "value": "Nouveautés sur cette carte"
           }
         },
         "es": {
@@ -2467,7 +2467,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "このカードの新着"
+            "value": "このカードの新しい項目"
           }
         },
         "zh-Hans": {
@@ -2664,19 +2664,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Branchez {drive} pour y copier la carte."
+            "value": "Connecter {drive} pour y copier le contenu de la carte."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Conecta {drive} para copiar la tarjeta en él."
+            "value": "Conectar {drive} para copiar allí el contenido de la tarjeta."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schließ {drive} an, um die Karte darauf zu kopieren."
+            "value": "{drive} anschließen, um den Karteninhalt darauf zu kopieren."
           }
         },
         "ja": {
@@ -2688,13 +2688,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "连接 {drive} 后才能把卡复制过去。"
+            "value": "连接 {drive}，将存储卡内容复制到该硬盘。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Conecte o {drive} para copiar o cartão para ele."
+            "value": "Conectar {drive} para copiar o conteúdo do cartão para esse disco."
           }
         }
       }
@@ -2712,19 +2712,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Branchez {drive} pour y copier les fichiers importés."
+            "value": "Connecter {drive} pour y copier les fichiers importés."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Conecta {drive} para copiar en él los archivos importados."
+            "value": "Conectar {drive} para copiar allí los archivos importados."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schließ {drive} an, um die importierten Dateien darauf zu kopieren."
+            "value": "{drive} anschließen, um die importierten Dateien darauf zu kopieren."
           }
         },
         "ja": {
@@ -2736,13 +2736,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "连接 {drive} 后才能把导入的文件复制过去。"
+            "value": "连接 {drive}，将已导入的文件复制到该硬盘。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Conecte o {drive} para copiar os arquivos importados para ele."
+            "value": "Conectar {drive} para copiar os arquivos importados para esse disco."
           }
         }
       }
@@ -4173,7 +4173,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tentar de novo"
+            "value": "Tentar novamente"
           }
         }
       }
@@ -4203,7 +4203,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Widerrufen"
+            "value": "Rückgängig machen"
           }
         },
         "ja": {
@@ -5269,19 +5269,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Offrez-moi un café ☕️"
+            "value": "M’offrir un café ☕️"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Invítame a un café ☕️"
+            "value": "Invitarme a un café ☕️"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Spendier mir einen Kaffee ☕️"
+            "value": "Mir einen Kaffee spendieren ☕️"
           }
         },
         "ja": {
@@ -5299,7 +5299,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Me pague um café ☕️"
+            "value": "Me pagar um café ☕️"
           }
         }
       }
@@ -5983,7 +5983,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ファイルを隠す"
+            "value": "ファイルを非表示"
           }
         },
         "zh-Hans": {
@@ -6133,7 +6133,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voir les fichiers"
+            "value": "Afficher les fichiers"
           }
         },
         "es": {
@@ -6145,7 +6145,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dateien zeigen"
+            "value": "Dateien anzeigen"
           }
         },
         "ja": {
@@ -6791,53 +6791,6 @@
         }
       }
     },
-    "eject.failed": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The card could not be ejected: {reason}"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Impossible d’éjecter la carte : {reason}"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No se ha podido expulsar la tarjeta: {reason}"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Karte konnte nicht ausgeworfen werden: {reason}"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "カードを取り出せませんでした：{reason}"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "无法推出存储卡：{reason}"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Não foi possível ejetar o cartão: {reason}"
-          }
-        }
-      }
-    },
     "example.project": {
       "extractionState": "manual",
       "comment": "A word used in examples as the project of a month. Write the city the way your language does.",
@@ -6899,19 +6852,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Branchez {drive}, ou changez de disque de sauvegarde dans les Réglages."
+            "value": "Connecter {drive} ou changer de disque de sauvegarde dans les Réglages."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Conecta {drive} o cambia el disco de copia de seguridad en Ajustes."
+            "value": "Conectar {drive} o cambiar el disco de copia de seguridad en Ajustes."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schließ {drive} an oder ändere das Sicherungslaufwerk in den Einstellungen."
+            "value": "{drive} anschließen oder in den Einstellungen das Sicherungslaufwerk ändern."
           }
         },
         "ja": {
@@ -6929,7 +6882,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Conecte {drive} ou troque o disco de backup nos Ajustes."
+            "value": "Conectar {drive} ou trocar o disco de backup nos Ajustes."
           }
         }
       }
@@ -6995,19 +6948,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Branchez {drive}, ou changez de disque de travail dans les Réglages."
+            "value": "Connecter {drive} ou changer de disque de travail dans les Réglages."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Conecta {drive} o cambia el disco de trabajo en Ajustes."
+            "value": "Conectar {drive} o cambiar el disco de trabajo en Ajustes."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schließ {drive} an oder ändere das Arbeitslaufwerk in den Einstellungen."
+            "value": "{drive} anschließen oder in den Einstellungen das Arbeitslaufwerk ändern."
           }
         },
         "ja": {
@@ -7025,7 +6978,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Conecte {drive} ou troque o disco de trabalho nos Ajustes."
+            "value": "Conectar {drive} ou trocar o disco de trabalho nos Ajustes."
           }
         }
       }
@@ -7173,6 +7126,1926 @@
         }
       }
     },
+    "failure.ui.auto_open": {
+      "extractionState": "manual",
+      "comment": "Error, said in place of the engine's English sentence: macOS refused to turn opening Muninn on a card on or off.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t change the setting for opening Muninn when a card is inserted."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de modifier l’ouverture automatique de Muninn à l’insertion d’une carte."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo cambiar el ajuste de apertura automática de Muninn al insertar una tarjeta."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Einstellung zum automatischen Öffnen von Muninn beim Einlegen einer Karte konnte nicht geändert werden."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カード挿入時に Muninn を自動で開く設定を変更できませんでした。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法更改插入存储卡时自动打开 Muninn 的设置。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível alterar o ajuste de abertura automática do Muninn ao inserir um cartão."
+          }
+        }
+      }
+    },
+    "failure.ui.backup_only": {
+      "extractionState": "manual",
+      "comment": "Error, said in place of the engine's English sentence: only the copy of the card as it is can go straight to the backup drive.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only an exact copy of the card can go directly to the backup drive."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seule une copie à l’identique de la carte peut être envoyée directement sur le disque de sauvegarde."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo se puede enviar una copia exacta de la tarjeta directamente al disco de copia de seguridad."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur eine exakte Kopie der Karte kann direkt auf dem Sicherungslaufwerk gespeichert werden."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バックアップ用ドライブにはカードの完全なコピーのみ直接保存できます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有存储卡的完整副本才能直接保存到备份硬盘。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Somente uma cópia exata do cartão pode ser enviada diretamente ao disco de backup."
+          }
+        }
+      }
+    },
+    "failure.ui.backup_unset": {
+      "extractionState": "manual",
+      "comment": "Error, said in place of the engine's English sentence: no backup drive is chosen.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a backup drive in Settings."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisir un disque de sauvegarde dans les Réglages."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elegir un disco de copia de seguridad en Ajustes."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In den Einstellungen ein Sicherungslaufwerk auswählen."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定でバックアップ用ドライブを選んでください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在设置中选择备份硬盘。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escolher um disco de backup nos Ajustes."
+          }
+        }
+      }
+    },
+    "failure.ui.busy": {
+      "extractionState": "manual",
+      "comment": "Error, said in place of the engine's English sentence: another import is running.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An import is already running. Wait for it to finish."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un import est déjà en cours. Attendre la fin de l’import."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya hay una importación en curso. Esperar a que termine."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Import läuft bereits. Bitte warten, bis er abgeschlossen ist."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み込み中です。完了するまでお待ちください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在导入。请等待导入完成。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Já há uma importação em andamento. Aguardar a conclusão."
+          }
+        }
+      }
+    },
+    "failure.ui.cancelled": {
+      "extractionState": "manual",
+      "comment": "Error, said in place of the engine's English sentence: the operation was stopped.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Operation canceled."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opération annulée."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Operación cancelada."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorgang abgebrochen."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "操作をキャンセルしました。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "操作已取消。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Operação cancelada."
+          }
+        }
+      }
+    },
+    "failure.ui.card_missing": {
+      "extractionState": "manual",
+      "comment": "Error, said in place of the engine's English sentence: the card a run needs is not in the reader.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Insert the original card to continue."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réinsérer la carte d’origine pour continuer."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volver a insertar la tarjeta original para continuar."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Fortfahren die ursprüngliche Karte wieder einlegen."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "元のカードを挿入し直してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请重新插入原来的存储卡以继续。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reinserir o cartão original para continuar."
+          }
+        }
+      }
+    },
+    "failure.ui.config": {
+      "extractionState": "manual",
+      "comment": "Error, said in place of the engine's English sentence: something in the settings is wrong.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check the settings before trying again."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vérifier les réglages avant de réessayer."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revisar los ajustes antes de volver a intentarlo."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vor dem nächsten Versuch die Einstellungen prüfen."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定を確認してから、もう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请检查设置后重试。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verificar os ajustes antes de tentar novamente."
+          }
+        }
+      }
+    },
+    "failure.ui.day": {
+      "extractionState": "manual",
+      "comment": "Error, said in place of the engine's English sentence: the day of a project folder is not in its month.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a valid day for this month."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisir un jour valide pour ce mois."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elegir un día válido para este mes."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einen gültigen Tag für diesen Monat auswählen."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この月に存在する日付を選んでください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请选择该月的有效日期。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escolher um dia válido para este mês."
+          }
+        }
+      }
+    },
+    "failure.ui.destination_exists": {
+      "extractionState": "manual",
+      "comment": "Error, said in place of the engine's English sentence: something with that name is already there; nothing was replaced.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An item with this name already exists. Nothing was overwritten."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un élément porte déjà ce nom. Rien n’a été remplacé."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya existe un elemento con este nombre. No se ha sobrescrito nada."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Objekt mit diesem Namen ist bereits vorhanden. Nichts wurde überschrieben."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同じ名前の項目があります。上書きはしていません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已存在同名项目。未覆盖任何内容。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Já existe um item com esse nome. Nada foi sobrescrito."
+          }
+        }
+      }
+    },
+    "failure.ui.destination_full": {
+      "extractionState": "manual",
+      "comment": "Error, said in place of the engine's English sentence: the drive being written to is full.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The destination drive is full. Free up space and try again."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le disque de destination est plein. Libérer de l’espace et réessayer."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El disco de destino está lleno. Liberar espacio y volver a intentarlo."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Ziellaufwerk ist voll. Speicherplatz freigeben und erneut versuchen."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存先ドライブの空き容量がありません。空き容量を増やしてから、もう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目标硬盘已满。请释放空间后重试。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O disco de destino está cheio. Liberar espaço e tentar novamente."
+          }
+        }
+      }
+    },
+    "failure.ui.destination_gone": {
+      "extractionState": "manual",
+      "comment": "Error, said in place of the engine's English sentence: the drive being written to cannot be written to any more.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can’t write to the destination. Check the drive connection and write permissions."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Écriture impossible à destination. Vérifier la connexion du disque et les droits d’écriture."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se puede escribir en el destino. Comprobar la conexión del disco y los permisos de escritura."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schreiben am Zielort nicht möglich. Laufwerksverbindung und Schreibrechte prüfen."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存先に書き込めません。ドライブの接続と書き込み権限を確認してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法写入目标位置。请检查硬盘连接和写入权限。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível gravar no destino. Verificar a conexão do disco e as permissões de gravação."
+          }
+        }
+      }
+    },
+    "failure.ui.details": {
+      "extractionState": "manual",
+      "comment": "Failure screen: the button that unfolds the code and the engine's own English sentence.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Technical details"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Détails techniques"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detalles técnicos"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Technische Details"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "技術情報"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "技术详情"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detalhes técnicos"
+          }
+        }
+      }
+    },
+    "failure.ui.duplicate_drives": {
+      "extractionState": "manual",
+      "comment": "Error, said in place of the engine's English sentence: two connected drives have the name of the drive in Settings.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two drives have the same name. Check which one to use."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deux disques portent le même nom. Vérifier lequel utiliser."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hay dos discos con el mismo nombre. Comprobar cuál usar."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zwei Laufwerke haben denselben Namen. Bitte prüfen, welches verwendet werden soll."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同じ名前のドライブが2台あります。使用するドライブを確認してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有两个同名硬盘。请确认要使用哪一个。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dois discos têm o mesmo nome. Verificar qual usar."
+          }
+        }
+      }
+    },
+    "failure.ui.eject": {
+      "extractionState": "manual",
+      "comment": "Error, said in place of the engine's English sentence: macOS could not eject the card.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t eject the card. Close any files open on it and try again."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible d’éjecter la carte. Fermer les fichiers ouverts sur la carte et réessayer."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo expulsar la tarjeta. Cerrar los archivos abiertos en ella y volver a intentarlo."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Karte konnte nicht ausgeworfen werden. Geöffnete Dateien auf der Karte schließen und erneut versuchen."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カードを取り出せません。カード上で開いているファイルを閉じてから、もう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法推出存储卡。请关闭卡上已打开的文件后重试。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível ejetar o cartão. Fechar os arquivos abertos no cartão e tentar novamente."
+          }
+        }
+      }
+    },
+    "failure.ui.engine_stopped": {
+      "extractionState": "manual",
+      "comment": "Error, said in place of the engine's English sentence: the engine stopped.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The import engine stopped. Reopen Muninn and check the transfer status."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le moteur d’import s’est arrêté. Rouvrir Muninn et vérifier l’état du transfert."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El motor de importación se ha detenido. Volver a abrir Muninn y comprobar el estado de la transferencia."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Importmodul wurde beendet. Muninn erneut öffnen und den Übertragungsstatus prüfen."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み込み処理が停止しました。Muninn を開き直し、転送状況を確認してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入组件已停止。请重新打开 Muninn 并检查传输状态。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O módulo de importação parou. Reabrir o Muninn e verificar o status da transferência."
+          }
+        }
+      }
+    },
+    "failure.ui.file_unknown": {
+      "extractionState": "manual",
+      "comment": "Error, said in place of the engine's English sentence: one file of a run could not be copied, for a reason the window has no sentence for.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file could not be copied or verified."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de copier ou de vérifier le fichier."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo copiar o verificar el archivo."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Datei konnte nicht kopiert oder überprüft werden."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルのコピーまたは検証に失敗しました。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法复制或验证文件。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível copiar ou verificar o arquivo."
+          }
+        }
+      }
+    },
+    "failure.ui.folder_create": {
+      "extractionState": "manual",
+      "comment": "Error, said in place of the engine's English sentence: a project folder could not be made.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t create the folder. Check the drive and write permissions."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de créer le dossier. Vérifier le disque et les droits d’écriture."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo crear la carpeta. Comprobar el disco y los permisos de escritura."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordner konnte nicht erstellt werden. Laufwerk und Schreibrechte prüfen."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フォルダを作成できません。ドライブと書き込み権限を確認してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法创建文件夹。请检查硬盘和写入权限。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível criar a pasta. Verificar o disco e as permissões de gravação."
+          }
+        }
+      }
+    },
+    "failure.ui.month": {
+      "extractionState": "manual",
+      "comment": "Error, said in place of the engine's English sentence: the month of a project folder cannot be read.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the year and month in this format: 2026-12."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saisir l’année et le mois au format 2026-12."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Introducir el año y el mes con el formato 2026-12."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jahr und Monat im Format 2026-12 eingeben."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "年月は 2026-12 の形式で入力してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请按 2026-12 的格式输入年月。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inserir o ano e o mês no formato 2026-12."
+          }
+        }
+      }
+    },
+    "failure.ui.move": {
+      "extractionState": "manual",
+      "comment": "Error, said in place of the engine's English sentence: Muninn could not move itself to Applications.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t move Muninn. Drag it to Applications in Finder."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de déplacer Muninn. Dans le Finder, faire glisser l’app dans Applications."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo mover Muninn. Arrastrar la app a Aplicaciones en el Finder."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn konnte nicht verschoben werden. Die App im Finder in den Ordner „Programme“ ziehen."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn を移動できませんでした。Finder で「アプリケーション」フォルダにドラッグしてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法移动 Muninn。请在访达中将其拖到“应用程序”文件夹。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível mover o Muninn. Arrastar o app para Aplicativos no Finder."
+          }
+        }
+      }
+    },
+    "failure.ui.needs_answer": {
+      "extractionState": "manual",
+      "comment": "Error, said in place of the engine's English sentence: the import cannot start before the questions are answered.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Answer the remaining questions to start the import."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Répondre aux dernières questions pour lancer l’import."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Responder a las preguntas pendientes para iniciar la importación."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Starten des Imports die offenen Fragen beantworten."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "残りの質問に回答すると、読み込みを開始できます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请回答剩余问题以开始导入。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Responder às perguntas pendentes para iniciar a importação."
+          }
+        }
+      }
+    },
+    "failure.ui.no_engine": {
+      "extractionState": "manual",
+      "comment": "Error, said in place of the engine's English sentence: the engine is missing from the app.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn’s import engine is missing. Reinstall the app."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le moteur d’import de Muninn est introuvable. Réinstaller l’app."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Falta el motor de importación de Muninn. Reinstalar la app."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Importmodul von Muninn fehlt. App neu installieren."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn の読み込み用モジュールが見つかりません。アプリを再インストールしてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找不到 Muninn 的导入组件。请重新安装应用。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O módulo de importação do Muninn não foi encontrado. Reinstalar o app."
+          }
+        }
+      }
+    },
+    "failure.ui.no_python": {
+      "extractionState": "manual",
+      "comment": "Error, said in place of the engine's English sentence: no Python 3.11 or later on this Mac.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn couldn’t find Python 3.11 or later on this Mac."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn ne trouve pas Python 3.11 ou version ultérieure sur ce Mac."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn no encuentra Python 3.11 o posterior en este Mac."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn findet auf diesem Mac kein Python ab Version 3.11."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このMacに Python 3.11 以降が見つかりません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn 在这台 Mac 上找不到 Python 3.11 或更高版本。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Muninn não encontrou o Python 3.11 ou posterior neste Mac."
+          }
+        }
+      }
+    },
+    "failure.ui.profile_invalid": {
+      "extractionState": "manual",
+      "comment": "Error, said in place of the engine's English sentence: the profile file cannot be read.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can’t read this profile. Check the file and its format."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de lire ce profil. Vérifier le fichier et son format."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se puede leer este perfil. Comprobar el archivo y su formato."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profil nicht lesbar. Datei und Format prüfen."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プロファイルを読み込めません。ファイルと形式を確認してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取此配置文件。请检查文件及其格式。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível ler este perfil. Verificar o arquivo e o formato."
+          }
+        }
+      }
+    },
+    "failure.ui.profile_missing": {
+      "extractionState": "manual",
+      "comment": "Error, said in place of the engine's English sentence: no profile of that name.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profile not found. Check its name and location."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profil introuvable. Vérifier son nom et son emplacement."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se encontró el perfil. Comprobar el nombre y la ubicación."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profil nicht gefunden. Namen und Speicherort prüfen."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プロファイルが見つかりません。名前と場所を確認してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找不到配置文件。请检查名称和位置。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Perfil não encontrado. Verificar o nome e o local."
+          }
+        }
+      }
+    },
+    "failure.ui.project_disabled": {
+      "extractionState": "manual",
+      "comment": "Error, said in place of the engine's English sentence: project folders are off in Settings.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Project folders are turned off in Settings."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les dossiers de projet sont désactivés dans les Réglages."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las carpetas de proyecto están desactivadas en Ajustes."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projektordner sind in den Einstellungen deaktiviert."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定でプロジェクトフォルダがオフになっています。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "项目文件夹已在设置中停用。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As pastas de projeto estão desativadas nos Ajustes."
+          }
+        }
+      }
+    },
+    "failure.ui.project_invalid": {
+      "extractionState": "manual",
+      "comment": "Error, said in place of the engine's English sentence: the folder given is not a folder of the working drive.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This folder can’t be used. Choose a project folder on the working drive."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce dossier ne convient pas. Choisir un dossier de projet sur le disque de travail."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se puede usar esta carpeta. Elegir una carpeta de proyecto en el disco de trabajo."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Ordner kann nicht verwendet werden. Einen Projektordner auf dem Arbeitslaufwerk auswählen."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このフォルダは使えません。作業用ドライブのプロジェクトフォルダを選んでください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法使用此文件夹。请在工作硬盘上选择项目文件夹。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não é possível usar esta pasta. Escolher uma pasta de projeto no disco de trabalho."
+          }
+        }
+      }
+    },
+    "failure.ui.project_missing": {
+      "extractionState": "manual",
+      "comment": "Error, said in place of the engine's English sentence: there is no folder of that name on the working drive.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folder not found on the working drive. Check the name and location."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dossier introuvable sur le disque de travail. Vérifier son nom et son emplacement."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se encontró la carpeta en el disco de trabajo. Comprobar el nombre y la ubicación."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordner auf dem Arbeitslaufwerk nicht gefunden. Namen und Speicherort prüfen."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "作業用ドライブにフォルダが見つかりません。名前と場所を確認してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工作硬盘上找不到该文件夹。请检查名称和位置。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pasta não encontrada no disco de trabalho. Verificar o nome e o local."
+          }
+        }
+      }
+    },
+    "failure.ui.project_required": {
+      "extractionState": "manual",
+      "comment": "Error, said in place of the engine's English sentence: no project folder was given.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a project folder on the working drive."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisir un dossier de projet sur le disque de travail."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elegir una carpeta de proyecto en el disco de trabajo."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einen Projektordner auf dem Arbeitslaufwerk auswählen."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "作業用ドライブのプロジェクトフォルダを選んでください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在工作硬盘上选择项目文件夹。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escolher uma pasta de projeto no disco de trabalho."
+          }
+        }
+      }
+    },
+    "failure.ui.project_reserved": {
+      "extractionState": "manual",
+      "comment": "Error, said in place of the engine's English sentence: the folder given is one of Muninn's own (an inbox or the card backups).",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn uses this folder. Choose another project folder."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn utilise déjà ce dossier. Choisir un autre dossier de projet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn usa esta carpeta. Elegir otra carpeta de proyecto."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn verwendet diesen Ordner. Einen anderen Projektordner auswählen."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このフォルダは Muninn が使用しています。別のプロジェクトフォルダを選んでください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn 正在使用此文件夹。请选择其他项目文件夹。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Muninn usa esta pasta. Escolher outra pasta de projeto."
+          }
+        }
+      }
+    },
+    "failure.ui.run_missing": {
+      "extractionState": "manual",
+      "comment": "Error, said in place of the engine's English sentence: the run asked for is not in Muninn's history.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn couldn’t find this transfer in its history."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce transfert est introuvable dans l’historique de Muninn."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se encontró esta transferencia en el historial de Muninn."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Übertragung wurde im Verlauf von Muninn nicht gefunden."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn の履歴にこの転送が見つかりません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 Muninn 的历史记录中找不到此次传输。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta transferência não foi encontrada no histórico do Muninn."
+          }
+        }
+      }
+    },
+    "failure.ui.settings_read": {
+      "extractionState": "manual",
+      "comment": "Error, said in place of the engine's English sentence: the settings file cannot be read.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn couldn’t read the settings file."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de lire le fichier de réglages."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo leer el archivo de ajustes."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Einstellungsdatei konnte nicht gelesen werden."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定ファイルを読み込めませんでした。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取设置文件。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível ler o arquivo de ajustes."
+          }
+        }
+      }
+    },
+    "failure.ui.settings_unknown": {
+      "extractionState": "manual",
+      "comment": "Error, said in place of the engine's English sentence: the settings hold names Muninn does not know.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn doesn’t recognize some of these settings."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn ne reconnaît pas certains réglages."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn no reconoce algunos ajustes."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn erkennt einige dieser Einstellungen nicht."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn が認識できない設定があります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn 无法识别部分设置。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Muninn não reconhece alguns desses ajustes."
+          }
+        }
+      }
+    },
+    "failure.ui.source_changed": {
+      "extractionState": "manual",
+      "comment": "Error, said in place of the engine's English sentence: a file changed on the card while it was being copied.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The original file changed. Check it before trying again."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier d’origine a changé. Le vérifier avant de réessayer."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El archivo original ha cambiado. Revisarlo antes de volver a intentarlo."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Originaldatei hat sich geändert. Vor dem nächsten Versuch die Datei prüfen."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "元のファイルが変更されました。ファイルを確認してから、もう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原文件已更改。请检查文件后重试。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O arquivo original mudou. Verificar o arquivo antes de tentar novamente."
+          }
+        }
+      }
+    },
+    "failure.ui.source_gone": {
+      "extractionState": "manual",
+      "comment": "Error, said in place of the engine's English sentence: the card or the folder being read cannot be reached.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can’t access the card or source folder. Check the connection and permissions."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible d’accéder à la carte ou au dossier source. Vérifier la connexion et les autorisations."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se puede acceder a la tarjeta o carpeta de origen. Comprobar la conexión y los permisos."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Zugriff auf die Karte oder den Quellordner. Verbindung und Zugriffsrechte prüfen."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カードまたは読み込み元のフォルダにアクセスできません。接続とアクセス権を確認してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法访问存储卡或源文件夹。请检查连接和访问权限。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível acessar o cartão ou a pasta de origem. Verificar a conexão e as permissões."
+          }
+        }
+      }
+    },
+    "failure.ui.unknown": {
+      "extractionState": "manual",
+      "comment": "Error, said in place of the engine's English sentence: any other error; the technical details below say more.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn couldn’t complete this operation. See the technical details for more information."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn n’a pas pu terminer cette opération. Consulter les détails techniques pour en savoir plus."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn no pudo completar la operación. Consultar los detalles técnicos para obtener más información."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn konnte den Vorgang nicht abschließen. Weitere Informationen stehen in den technischen Details."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "処理を完了できませんでした。詳しくは技術情報をご確認ください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn 无法完成此操作。请查看技术详情。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Muninn não conseguiu concluir a operação. Consultar os detalhes técnicos para saber mais."
+          }
+        }
+      }
+    },
+    "failure.ui.verify_failed": {
+      "extractionState": "manual",
+      "comment": "Error, said in place of the engine's English sentence: a copy read back did not match the card.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verification failed. Keep the original files."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Échec de la vérification. Conservez les fichiers d’origine."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo verificar la copia. Conserva los archivos originales."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Überprüfung fehlgeschlagen. Originaldateien behalten."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "検証に失敗しました。元のファイルは削除しないでください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "验证失败。请保留原文件。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Falha na verificação. Mantenha os arquivos originais."
+          }
+        }
+      }
+    },
+    "failure.ui.volume_mismatch": {
+      "extractionState": "manual",
+      "comment": "Error, said in place of the engine's English sentence: the drive connected under that name is not the one chosen in Settings (another disk).",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The connected drive doesn’t match the one in Settings."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le disque connecté ne correspond pas à celui choisi dans les Réglages."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El disco conectado no coincide con el elegido en Ajustes."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das angeschlossene Laufwerk entspricht nicht dem in den Einstellungen ausgewählten Laufwerk."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接続されたドライブが設定で選択したものと異なります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连接的硬盘与设置中选择的硬盘不符。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O disco conectado não corresponde ao selecionado nos Ajustes."
+          }
+        }
+      }
+    },
+    "failure.ui.volume_not_found": {
+      "extractionState": "manual",
+      "comment": "Error, said in place of the engine's English sentence: a drive of the settings cannot be found, and the window cannot name it.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The drive is unavailable. Check the connection and drive settings."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disque indisponible. Vérifier la connexion et les réglages du disque."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disco no disponible. Comprobar la conexión y los ajustes del disco."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laufwerk nicht verfügbar. Verbindung und Laufwerkseinstellungen prüfen."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ドライブを使用できません。接続と設定を確認してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "硬盘不可用。请检查连接和硬盘设置。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disco indisponível. Verificar a conexão e os ajustes do disco."
+          }
+        }
+      }
+    },
+    "failure.ui.wrong_card": {
+      "extractionState": "manual",
+      "comment": "Error, said in place of the engine's English sentence: another card is in the reader in place of the one a run needs.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is a different card. Insert the original card to continue."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce n’est pas la bonne carte. Réinsérer la carte d’origine pour continuer."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta tarjeta es diferente. Insertar la tarjeta original para continuar."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das ist eine andere Karte. Zum Fortfahren die ursprüngliche Karte einlegen."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "別のカードが挿入されています。元のカードに入れ替えてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前插入的不是原来的存储卡。请换回原卡以继续。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este é outro cartão. Inserir o cartão original para continuar."
+          }
+        }
+      }
+    },
+    "failure.ui.wrong_destination": {
+      "extractionState": "manual",
+      "comment": "Error, said in place of the engine's English sentence: the drive at the run's place is not the one it started on.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reconnect the original destination drive to continue."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reconnecter le disque de destination d’origine pour continuer."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volver a conectar el disco de destino original para continuar."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Fortfahren das ursprüngliche Ziellaufwerk wieder anschließen."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "元の保存先ドライブを接続し直してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请重新连接原来的目标硬盘以继续。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reconectar o disco de destino original para continuar."
+          }
+        }
+      }
+    },
     "home.card": {
       "extractionState": "manual",
       "comment": "The screen with no card in, which shows the inbox on the working drive. A small line at the bottom, beside a small picture of a memory card.",
@@ -7186,19 +9059,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Insérez une carte pour l’importer. Muninn la lit dès qu’elle apparaît."
+            "value": "Insérer une carte pour importer les fichiers. Muninn la lit dès sa détection."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inserta una tarjeta para importarla. Muninn la lee en cuanto aparece."
+            "value": "Insertar una tarjeta para que Muninn la lea automáticamente antes de importar."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Steck eine Karte ein, um sie zu importieren. Muninn liest sie, sobald sie erscheint."
+            "value": "Eine Karte zum Importieren einlegen. Muninn liest sie automatisch ein."
           }
         },
         "ja": {
@@ -7210,13 +9083,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "插入存储卡即可导入。卡一出现，Muninn 就会读取。"
+            "value": "插入存储卡即可准备导入。Muninn 会自动读取存储卡。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Insira um cartão para importar. O Muninn lê o cartão assim que ele aparece."
+            "value": "Inserir um cartão para importar os arquivos. O Muninn lê o cartão assim que o detecta."
           }
         }
       }
@@ -7282,37 +9155,37 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Déplacer ce qui reste dans {from} vers {to}. Rien n’est effacé."
+            "value": "Déplacer les fichiers restants de {from} vers {to}. Aucun fichier ne sera supprimé."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mueve lo que queda en {from} a {to}. No se borra nada."
+            "value": "Mover los archivos restantes de {from} a {to}. No se eliminará ningún archivo."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verschiebt den Rest aus {from} nach {to}. Nichts wird gelöscht."
+            "value": "Verbleibende Dateien aus {from} nach {to} verschieben. Es wird nichts gelöscht."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "{from}に残っているものを{to}に移動します。何も消去されません。"
+            "value": "{from}に残っているファイルを{to}に移動します。ファイルは削除されません。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "把 {from} 中剩下的移到 {to}。不会抹掉任何文件。"
+            "value": "将 {from} 中剩余的文件移至 {to}。不会删除任何文件。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Move o que sobrou em {from} para {to}. Nada é apagado."
+            "value": "Mover os arquivos restantes de {from} para {to}. Nenhum arquivo será apagado."
           }
         }
       }
@@ -7468,7 +9341,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "空のフォルダを隠す"
+            "value": "空のフォルダを非表示"
           }
         },
         "zh-Hans": {
@@ -7510,7 +9383,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Leere Ordner zeigen"
+            "value": "Leere Ordner anzeigen"
           }
         },
         "ja": {
@@ -7708,7 +9581,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "今は隠す"
+            "value": "一時的に非表示"
           }
         },
         "zh-Hans": {
@@ -7954,37 +9827,37 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Créer un dossier vide pour un projet sur votre disque de travail."
+            "value": "Créer un dossier de projet vide sur le disque de travail."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Crea una carpeta vacía para un proyecto en tu disco de trabajo."
+            "value": "Crear una carpeta de proyecto vacía en el disco de trabajo."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Leg auf deinem Arbeitslaufwerk einen leeren Ordner für ein Projekt an."
+            "value": "Einen leeren Projektordner auf dem Arbeitslaufwerk anlegen."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "作業用ドライブに、プロジェクト用の空のフォルダを作ります。"
+            "value": "作業用ドライブに空のプロジェクトフォルダを作成します。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在工作硬盘上为一个项目建一个空文件夹。"
+            "value": "在工作硬盘上新建一个空的项目文件夹。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Crie uma pasta vazia para um projeto no seu disco de trabalho."
+            "value": "Criar uma pasta de projeto vazia no disco de trabalho."
           }
         }
       }
@@ -9176,19 +11049,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisissez un disque."
+            "value": "Choisir un disque."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige un disco."
+            "value": "Elegir un disco."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wähle ein Laufwerk."
+            "value": "Ein Laufwerk auswählen."
           }
         },
         "ja": {
@@ -9206,7 +11079,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Escolha um disco."
+            "value": "Escolher um disco."
           }
         }
       }
@@ -9224,19 +11097,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gardez {current_filename} dedans : c’est le nom actuel du fichier."
+            "value": "Conserver {current_filename} dans le modèle. Ce champ correspond au nom actuel du fichier."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deja {current_filename}: es el nombre actual del archivo."
+            "value": "Mantener {current_filename} en el patrón. Representa el nombre actual del archivo."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lass {current_filename} drin: Das ist der aktuelle Dateiname."
+            "value": "{current_filename} im Muster beibehalten. Der Platzhalter steht für den aktuellen Dateinamen."
           }
         },
         "ja": {
@@ -9254,7 +11127,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mantenha {current_filename}: é o nome atual do arquivo."
+            "value": "Manter {current_filename} no modelo. Esse campo representa o nome atual do arquivo."
           }
         }
       }
@@ -9366,19 +11239,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ajoutez la date, par exemple {yyyy}-{mm}."
+            "value": "Ajouter la date, par exemple {yyyy}-{mm}."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Añade la fecha, por ejemplo {yyyy}-{mm}."
+            "value": "Añadir la fecha, por ejemplo {yyyy}-{mm}."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Füge das Datum hinzu, zum Beispiel {yyyy}-{mm}."
+            "value": "Das Datum hinzufügen, z. B. {yyyy}-{mm}."
           }
         },
         "ja": {
@@ -9396,7 +11269,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adicione a data, por exemplo {yyyy}-{mm}."
+            "value": "Adicionar a data, por exemplo {yyyy}-{mm}."
           }
         }
       }
@@ -9959,37 +11832,37 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Laissez d’abord Muninn lire {drive}"
+            "value": "Muninn doit d’abord lire {drive}"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deja que Muninn lea {drive} primero"
+            "value": "Muninn necesita leer {drive} primero"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lass Muninn zuerst {drive} lesen"
+            "value": "Muninn muss zuerst {drive} einlesen"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "まず{drive}を読み取らせてください"
+            "value": "まず Muninn が{drive}を読み取る必要があります"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "先让 Muninn 读取 {drive}"
+            "value": "Muninn 需要先读取 {drive}"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deixe o Muninn ler o {drive} primeiro"
+            "value": "O Muninn precisa ler {drive} primeiro"
           }
         }
       }
@@ -10038,54 +11911,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "O PTL Muninn está aberto a partir de Aplicativos. Encerre-o e tente de novo."
-          }
-        }
-      }
-    },
-    "move.failed.other": {
-      "extractionState": "manual",
-      "comment": "In amber for any other failure. {reason} is what macOS said, in the language of the Mac.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Muninn could not move itself ({reason}). Drag it to the Applications folder in Finder."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Muninn n’a pas pu se déplacer ({reason}). Faites-le glisser dans le dossier Applications depuis le Finder."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Muninn no pudo moverse ({reason}). Arrástralo a la carpeta Aplicaciones en el Finder."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Muninn konnte sich nicht bewegen ({reason}). Zieh es im Finder in den Ordner „Programme“."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Muninnを移動できませんでした（{reason}）。Finderで「アプリケーション」フォルダへドラッグしてください。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Muninn 无法自行移动（{reason}）。请在“访达”中将它拖到“应用程序”文件夹。"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O Muninn não conseguiu se mover ({reason}). Arraste-o para a pasta Aplicativos no Finder."
           }
         }
       }
@@ -10583,19 +12408,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Muninn la lit dès qu’elle apparaît. Rien n’est copié tant que vous ne l’avez pas décidé."
+            "value": "Muninn lit la carte dès sa détection. Aucun fichier n’est copié sans confirmation."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Muninn la lee en cuanto aparece. No se copia nada hasta que tú lo digas."
+            "value": "Muninn lee la tarjeta en cuanto la detecta. No se copia nada sin confirmación."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Muninn liest sie, sobald sie erscheint. Nichts wird kopiert, bevor du es sagst."
+            "value": "Muninn liest die Karte ein, sobald sie erkannt wird. Erst nach Bestätigung werden Dateien kopiert."
           }
         },
         "ja": {
@@ -10607,13 +12432,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "存储卡一出现，Muninn 就会读取。在你决定之前，不会复制任何内容。"
+            "value": "Muninn 检测到存储卡后会立即读取。确认后才会复制文件。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O Muninn lê o cartão assim que ele aparece. Nada é copiado antes de você decidir."
+            "value": "O Muninn lê o cartão assim que o detecta. Nenhum arquivo é copiado sem confirmação."
           }
         }
       }
@@ -10630,19 +12455,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Insérez une carte"
+            "value": "Insérer une carte"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inserta una tarjeta"
+            "value": "Insertar una tarjeta"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Steck eine Karte ein"
+            "value": "Karte einlegen"
           }
         },
         "ja": {
@@ -10660,7 +12485,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Insira um cartão"
+            "value": "Inserir um cartão"
           }
         }
       }
@@ -11125,13 +12950,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Voulez-vous quand même l’importer ?"
+                  "value": "L’importer quand même ?"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Voulez-vous quand même les importer ?"
+                  "value": "Les importer quand même ?"
                 }
               }
             }
@@ -11143,13 +12968,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "¿Quieres importar este archivo de todos modos?"
+                  "value": "¿Importar este archivo de todos modos?"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "¿Quieres importar estos archivos de todos modos?"
+                  "value": "¿Importar estos archivos de todos modos?"
                 }
               }
             }
@@ -11161,13 +12986,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Möchtest du die Datei trotzdem importieren?"
+                  "value": "Datei trotzdem importieren?"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Möchtest du sie trotzdem importieren?"
+                  "value": "Dateien trotzdem importieren?"
                 }
               }
             }
@@ -11203,13 +13028,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Quer importar este arquivo mesmo assim?"
+                  "value": "Importar este arquivo mesmo assim?"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Quer importar esses arquivos mesmo assim?"
+                  "value": "Importar estes arquivos mesmo assim?"
                 }
               }
             }
@@ -11245,13 +13070,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "La voir par jour et par appareil"
+                  "value": "Afficher par jour et par appareil"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Voir les {n} par jour et par appareil"
+                  "value": "Afficher les {n} par jour et par appareil"
                 }
               }
             }
@@ -12910,19 +14735,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisissez un dossier sur {drive}, en dehors des dossiers d’arrivée et des sauvegardes de cartes."
+            "value": "Choisir un dossier sur {drive}, en dehors des dossiers d’arrivée et des sauvegardes de cartes."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige una carpeta en {drive}, fuera de las carpetas de entrada y de las copias de tarjetas."
+            "value": "Elegir una carpeta en {drive}, fuera de las carpetas de entrada y de las copias de tarjetas."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wähle einen Ordner auf {drive}, außerhalb der Eingänge und der Kartensicherungen."
+            "value": "Einen Ordner auf {drive} außerhalb der Eingänge und Kartensicherungen auswählen."
           }
         },
         "ja": {
@@ -12940,7 +14765,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Escolha uma pasta no {drive}, fora das pastas de entrada e dos backups de cartão."
+            "value": "Escolher uma pasta em {drive}, fora das pastas de entrada e dos backups de cartão."
           }
         }
       }
@@ -14133,19 +15958,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un dossier porte déjà ce nom. Tapez un autre mot : rien n’est remplacé."
+            "value": "Un dossier porte déjà ce nom. Saisir un autre mot. Aucun dossier ne sera remplacé."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ya existe una carpeta con este nombre. Escribe otra palabra: no se reemplaza nada."
+            "value": "Ya existe una carpeta con ese nombre. Escribir otra palabra. No se sustituirá ninguna carpeta."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Es gibt schon einen Ordner mit diesem Namen. Gib ein anderes Wort ein: Nichts wird ersetzt."
+            "value": "Ein Ordner mit diesem Namen ist bereits vorhanden. Ein anderes Wort eingeben. Es wird nichts ersetzt."
           }
         },
         "ja": {
@@ -14163,7 +15988,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Já existe uma pasta com esse nome. Digite outra palavra: nada é substituído."
+            "value": "Já existe uma pasta com esse nome. Digitar outra palavra. Nada será substituído."
           }
         }
       }
@@ -15567,37 +17392,37 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ce qu’il reçoit"
+            "value": "Contenu de la sauvegarde"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qué recibe"
+            "value": "Contenido de la copia de seguridad"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Was es bekommt"
+            "value": "Inhalt der Sicherung"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "保存する内容"
+            "value": "バックアップの内容"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "存放内容"
+            "value": "备份内容"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O que ele recebe"
+            "value": "Conteúdo do backup"
           }
         }
       }
@@ -15985,53 +17810,6 @@
         }
       }
     },
-    "settings.card_opens.failed": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "macOS did not accept it: {reason}"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "macOS ne l’a pas accepté : {reason}"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "macOS no lo aceptó: {reason}"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "macOS hat es nicht angenommen: {reason}"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "macOSに受け付けられませんでした：{reason}"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "macOS 未接受：{reason}"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O macOS não aceitou: {reason}"
-          }
-        }
-      }
-    },
     "settings.card_opens.help": {
       "extractionState": "manual",
       "localizations": {
@@ -16185,19 +17963,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "{drive} n’est pas connecté pour l’instant. Branchez-le, ou choisissez-en un autre."
+            "value": "{drive} est déconnecté. Le reconnecter ou choisir un autre disque."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "{drive} no está conectado ahora. Conéctalo o elige otro."
+            "value": "{drive} no está conectado. Conectarlo o elegir otro disco."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "{drive} ist gerade nicht angeschlossen. Schließ es an oder wähle ein anderes."
+            "value": "{drive} ist nicht verbunden. Laufwerk anschließen oder ein anderes auswählen."
           }
         },
         "ja": {
@@ -16215,7 +17993,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "{drive} não está conectado agora. Conecte-o ou escolha outro."
+            "value": "{drive} está desconectado. Conectar o disco ou escolher outro."
           }
         }
       }
@@ -16326,19 +18104,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisissez le disque sur lequel vous travaillez. Muninn ne peut pas importer sans lui."
+            "value": "Choisir un disque de travail. Il est indispensable à l’import."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige el disco en el que trabajas. Muninn no puede importar sin él."
+            "value": "Elegir el disco de trabajo. Es necesario para importar archivos."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wähle das Laufwerk, auf dem du arbeitest. Ohne es kann Muninn nicht importieren."
+            "value": "Ein Arbeitslaufwerk auswählen. Ohne dieses Laufwerk ist kein Import möglich."
           }
         },
         "ja": {
@@ -16356,7 +18134,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Escolha o disco em que você trabalha. O Muninn não consegue importar sem ele."
+            "value": "Escolher o disco de trabalho. Ele é necessário para importar arquivos."
           }
         }
       }
@@ -16469,19 +18247,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Corrigez ce qui est marqué en orange pour voir où iraient les fichiers."
+            "value": "Corriger les champs en orange pour afficher les dossiers de destination."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Corrige lo marcado en naranja para ver adónde irían los archivos."
+            "value": "Corregir los campos resaltados en naranja para ver las carpetas de destino."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Korrigiere, was orange markiert ist, um zu sehen, wo Dateien landen würden."
+            "value": "Die orange markierten Felder korrigieren, um die Zielordner anzuzeigen."
           }
         },
         "ja": {
@@ -16499,7 +18277,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Corrija o que está marcado em laranja para ver para onde os arquivos iriam."
+            "value": "Corrigir os campos destacados em laranja para ver as pastas de destino."
           }
         }
       }
@@ -16516,19 +18294,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Complétez ce qui est en orange."
+            "value": "Compléter les champs en orange."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rellena lo marcado en naranja."
+            "value": "Completar los campos resaltados en naranja."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fülle aus, was orange markiert ist."
+            "value": "Die orange markierten Felder ausfüllen."
           }
         },
         "ja": {
@@ -16546,7 +18324,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Preencha o que está em laranja."
+            "value": "Preencher os campos destacados em laranja."
           }
         }
       }
@@ -16564,19 +18342,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Masquer cette partie"
+            "value": "Masquer cette section"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ocultar esta parte"
+            "value": "Ocultar esta sección"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diesen Teil ausblenden"
+            "value": "Diesen Abschnitt ausblenden"
           }
         },
         "ja": {
@@ -16594,7 +18372,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ocultar esta parte"
+            "value": "Ocultar esta seção"
           }
         }
       }
@@ -16612,19 +18390,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Afficher cette partie"
+            "value": "Afficher cette section"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostrar esta parte"
+            "value": "Mostrar esta sección"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diesen Teil einblenden"
+            "value": "Diesen Abschnitt einblenden"
           }
         },
         "ja": {
@@ -16642,7 +18420,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostrar esta parte"
+            "value": "Mostrar esta seção"
           }
         }
       }
@@ -16995,7 +18773,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Revoir l’accueil et la configuration"
+            "value": "Revoir l’écran d’accueil et la configuration"
           }
         },
         "es": {
@@ -17013,7 +18791,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ようこそ画面と初期設定をもう一度見る"
+            "value": "ようこそ画面と初期設定をもう一度表示"
           }
         },
         "zh-Hans": {
@@ -17025,7 +18803,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ver as boas-vindas e a configuração de novo"
+            "value": "Rever a tela de boas-vindas e a configuração"
           }
         }
       }
@@ -17235,37 +19013,37 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Renommer les photos et les vidéos à l’import ? Activez-le pour chaque type, puis écrivez comment dans sa case."
+            "value": "Renommer les photos et les vidéos à l’import ? Activer l’option pour chaque type de fichier souhaité, puis saisir le modèle de nom correspondant."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Renombrar las fotos y los vídeos al importar? Actívalo para cada tipo y escribe cómo en su casilla."
+            "value": "¿Cambiar los nombres al importar fotos y vídeos? Activar la opción para cada tipo de archivo y especificar el formato del nombre en el campo correspondiente."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fotos und Videos beim Import umbenennen? Schalte es für jede Art ein und trag dann in ihr Feld ein, wie."
+            "value": "Fotos und Videos beim Import umbenennen? Die Option für den jeweiligen Dateityp aktivieren und das Namensmuster ins zugehörige Feld eingeben."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "読み込み時に写真と動画の名前を変えますか？種類ごとにオンにして、変え方を枠に入力します。"
+            "value": "読み込み時に写真や動画の名前を変更するには、ファイルの種類ごとに設定をオンにし、対応する欄にファイル名の形式を入力してください。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "导入时重命名照片和视频吗？为每一类分别打开开关，然后在框里写明方式。"
+            "value": "要在导入时重命名照片或视频，请分别开启相应选项，再在对应的输入框中填写命名格式。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Renomear fotos e vídeos na importação? Ligue para cada tipo e escreva como na caixa dele."
+            "value": "Renomear fotos e vídeos ao importar? Ativar a opção para cada tipo de arquivo desejado e inserir o padrão de nome no campo correspondente."
           }
         }
       }
@@ -18984,7 +20762,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "3. Ce que prend un import propre"
+            "value": "3. Contenu d’un import propre"
           }
         },
         "es": {
@@ -18996,13 +20774,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "3. Was ein sauberer Import mitnimmt"
+            "value": "3. Umfang eines sauberen Imports"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "3. 整理して読み込みの対象"
+            "value": "3. 「整理して読み込み」の対象"
           }
         },
         "zh-Hans": {
@@ -19014,7 +20792,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "3. O que entra numa importação limpa"
+            "value": "3. O que a importação limpa inclui"
           }
         }
       }
@@ -19655,19 +21433,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Votre disque de travail"
+            "value": "Disque de travail"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tu disco de trabajo"
+            "value": "Disco de trabajo"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dein Arbeitslaufwerk"
+            "value": "Arbeitslaufwerk"
           }
         },
         "ja": {
@@ -19679,13 +21457,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "你的工作硬盘"
+            "value": "工作硬盘"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seu disco de trabalho"
+            "value": "Disco de trabalho"
           }
         }
       }
@@ -19799,19 +21577,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Modifiez votre structure de fichiers et de dossiers. Voici la configuration de Pierre."
+            "value": "Personnaliser l’organisation des fichiers et dossiers à partir de la configuration de Pierre."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Edita tu estructura de archivos y carpetas. Esta es la configuración de Pierre."
+            "value": "Personalizar la estructura de archivos y carpetas a partir de la configuración de Pierre."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Passe deine Datei- und Ordnerstruktur an. Das ist Pierres Einrichtung."
+            "value": "Pierres Ordner- und Dateistruktur als Ausgangspunkt verwenden und anpassen."
           }
         },
         "ja": {
@@ -19829,7 +21607,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Edite sua estrutura de arquivos e pastas. Esta é a configuração do Pierre."
+            "value": "Personalizar a estrutura de arquivos e pastas a partir da configuração do Pierre."
           }
         }
       }
@@ -19847,19 +21625,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Où vous mettez vos photos retenues après le tri."
+            "value": "Dossier des photos retenues après le tri."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Donde pones tus fotos elegidas después de la selección."
+            "value": "Carpeta de las fotos seleccionadas tras la clasificación."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hier kommen deine ausgewählten Fotos nach dem Aussortieren hin."
+            "value": "Ordner für die nach der Sichtung ausgewählten Fotos."
           }
         },
         "ja": {
@@ -19877,7 +21655,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Onde você coloca as fotos escolhidas depois da seleção."
+            "value": "Pasta das fotos selecionadas após a triagem."
           }
         }
       }
@@ -20039,19 +21817,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Où vous mettez vos fichiers vidéo."
+            "value": "Dossier des fichiers vidéo."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Donde pones tus archivos de vídeo."
+            "value": "Carpeta de los archivos de vídeo."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hier kommen deine Videodateien hin."
+            "value": "Ordner für Videodateien."
           }
         },
         "ja": {
@@ -20069,7 +21847,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Onde você coloca seus arquivos de vídeo."
+            "value": "Pasta dos arquivos de vídeo."
           }
         }
       }
@@ -20327,19 +22105,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les nouvelles vidéos attendent ici jusqu’à ce que vous les ayez rangées."
+            "value": "Les nouvelles vidéos restent ici en attendant d’être classées."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los vídeos nuevos esperan aquí hasta que los organices."
+            "value": "Los vídeos nuevos se guardan aquí hasta que se organicen."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Neue Videos warten hier, bis du sie geordnet hast."
+            "value": "Neue Videos bleiben hier, bis sie einsortiert sind."
           }
         },
         "ja": {
@@ -20357,7 +22135,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Os vídeos novos esperam aqui até você organizá-los."
+            "value": "Os novos vídeos ficam aqui até serem organizados."
           }
         }
       }
@@ -20663,37 +22441,37 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Où va un import propre"
+            "value": "Destination de l’import propre"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adónde va una importación limpia"
+            "value": "Destino de la importación limpia"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wohin ein sauberer Import geht"
+            "value": "Ziel des sauberen Imports"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "整理して読み込みの読み込み先"
+            "value": "「整理して読み込み」の保存先"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "整理导入的去向"
+            "value": "整理导入的目标位置"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Para onde vai uma importação limpa"
+            "value": "Destino da importação limpa"
           }
         }
       }
@@ -21137,37 +22915,37 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Étape 1 : choisissez vos disques"
+            "value": "Étape 1 : choisir les disques"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Paso 1: elige tus discos"
+            "value": "Paso 1: elegir los discos"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schritt 1: Wähle deine Laufwerke"
+            "value": "Schritt 1: Laufwerke auswählen"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ステップ1：ドライブを選ぶ"
+            "value": "ステップ1：ドライブを選択"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "第 1 步：选择你的硬盘"
+            "value": "第 1 步：选择硬盘"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Etapa 1: escolha seus discos"
+            "value": "Etapa 1: escolher os discos"
           }
         }
       }
@@ -21185,37 +22963,37 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Étape 2 : choisissez votre structure"
+            "value": "Étape 2 : choisir l’organisation des dossiers"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Paso 2: elige tu estructura"
+            "value": "Paso 2: elegir la estructura de carpetas"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schritt 2: Wähle deine Struktur"
+            "value": "Schritt 2: Ordnerstruktur festlegen"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ステップ2：構成を決める"
+            "value": "ステップ2：フォルダ構成を決める"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "第 2 步：选择你的结构"
+            "value": "第 2 步：设置文件夹结构"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Etapa 2: escolha sua estrutura"
+            "value": "Etapa 2: escolher a estrutura de pastas"
           }
         }
       }
@@ -22467,37 +24245,37 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Importe les nouvelles photos et vidéos de votre carte, et détecte automatiquement ce qui est nouveau et ce qui est ancien."
+            "value": "Muninn repère automatiquement les nouvelles photos et vidéos sur la carte et les importe."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Importa las fotos y los vídeos nuevos de tu tarjeta y detecta automáticamente qué es nuevo y qué es antiguo."
+            "value": "Muninn detecta automáticamente qué fotos y vídeos de la tarjeta son nuevos y los importa."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Importiert neue Fotos und Videos von deiner Karte und erkennt automatisch, was neu und was alt ist."
+            "value": "Muninn erkennt automatisch, welche Fotos und Videos auf der Karte neu sind, und importiert sie."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "カードから新しい写真と動画を読み込み、新しいものと古いものを自動で見分けます。"
+            "value": "カード内の新しい写真と動画を自動で判別して読み込みます。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "从卡里导入新的照片和视频，并自动识别哪些是新的、哪些是旧的。"
+            "value": "Muninn 会自动识别并导入存储卡中的新照片和视频。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Importa as fotos e os vídeos novos do seu cartão e detecta automaticamente o que é novo e o que é antigo."
+            "value": "O Muninn identifica automaticamente quais fotos e vídeos do cartão são novos e os importa."
           }
         }
       }
@@ -22562,19 +24340,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chaque copie est relue et comparée. Muninn vous dit quand une carte peut être formatée sans risque."
+            "value": "Muninn relit et compare chaque copie, puis indique quand la carte peut être formatée sans risque."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cada copia se relee y se compara. Muninn te avisa cuando es seguro formatear una tarjeta."
+            "value": "Muninn vuelve a leer y comparar cada copia e indica cuándo es seguro formatear la tarjeta."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jede Kopie wird zurückgelesen und verglichen. Muninn sagt dir, wann eine Karte sicher formatierbar ist."
+            "value": "Muninn liest jede Kopie erneut ein, vergleicht sie mit dem Original und zeigt an, wann die Karte sicher formatiert werden kann."
           }
         },
         "ja": {
@@ -22592,7 +24370,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cada cópia é relida e comparada. O Muninn avisa quando é seguro formatar um cartão."
+            "value": "O Muninn lê cada cópia novamente, compara com o original e avisa quando é seguro formatar o cartão."
           }
         }
       }
@@ -22657,37 +24435,37 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Si vous le souhaitez, les photos et les vidéos sont renommées automatiquement avant d’aller directement dans vos dossiers."
+            "value": "Si l’option est activée, Muninn renomme automatiquement les photos et vidéos avant de les placer dans les dossiers prévus."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Si quieres, las fotos y los vídeos se renombran automáticamente antes de ir directamente a tus carpetas."
+            "value": "Si se activa esta opción, Muninn cambia automáticamente el nombre de las fotos y los vídeos antes de guardarlos en las carpetas correspondientes."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wenn du möchtest, werden Fotos und Videos automatisch umbenannt, bevor sie direkt in deine Ordner kommen."
+            "value": "Auf Wunsch benennt Muninn Fotos und Videos automatisch um und legt sie direkt in den vorgesehenen Ordnern ab."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "必要なら、写真と動画の名前を自動で変更してから、そのままフォルダに振り分けます。"
+            "value": "設定に応じて、写真や動画の名前を自動で変更してから、指定したフォルダに保存します。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "如果你愿意，照片和视频会先自动重命名，再直接放进你的文件夹。"
+            "value": "启用后，Muninn 会自动重命名照片和视频，再将它们存入指定文件夹。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se quiser, as fotos e os vídeos são renomeados automaticamente antes de irem direto para as suas pastas."
+            "value": "Com essa opção ativada, o Muninn renomeia automaticamente as fotos e os vídeos antes de salvá-los nas pastas configuradas."
           }
         }
       }
@@ -22722,7 +24500,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "名前を付ける"
+            "value": "名前を変更"
           }
         },
         "zh-Hans": {
@@ -22799,13 +24577,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Importez et sauvegardez vos cartes, simplement."
+            "value": "Importer et sauvegarder ses cartes mémoire en toute simplicité."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Importa y respalda tus tarjetas, fácilmente."
+            "value": "Importar y hacer copias de seguridad de tarjetas de memoria es fácil."
           }
         },
         "de": {
@@ -22823,13 +24601,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "轻松导入并备份你的存储卡。"
+            "value": "轻松导入和备份存储卡中的文件。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Importe e faça backup dos cartões sem esforço."
+            "value": "Importar e fazer backup de cartões de memória com facilidade."
           }
         }
       }
@@ -22901,7 +24679,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige una carpeta de proyecto en {drive}."
+            "value": "Elegir una carpeta de proyecto en {drive}."
           }
         },
         "de": {
@@ -22925,7 +24703,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Escolha uma pasta de projeto no {drive}."
+            "value": "Escolher uma pasta de projeto em {drive}."
           }
         }
       }
@@ -23279,37 +25057,37 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Créer un dossier de projet, puis y importer la carte."
+            "value": "Créer un dossier de projet, puis y importer les fichiers."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Crea una carpeta de proyecto y luego importa en ella."
+            "value": "Crear una carpeta de proyecto e importar los archivos en ella."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Einen Projektordner anlegen und dann hineinimportieren."
+            "value": "Einen Projektordner anlegen und die Dateien dort importieren."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "プロジェクトフォルダを作ってから、そこに読み込みます。"
+            "value": "プロジェクトフォルダを作成し、そこにファイルを読み込みます。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "新建项目文件夹，然后导入其中。"
+            "value": "新建项目文件夹并将文件导入其中。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Crie uma pasta de projeto e depois importe nela."
+            "value": "Criar uma pasta de projeto e importar os arquivos para ela."
           }
         }
       }
@@ -23375,37 +25153,37 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Où doit aller cette carte ?"
+            "value": "Où importer le contenu de cette carte ?"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Adónde va esta tarjeta?"
+            "value": "¿Dónde importar el contenido de esta tarjeta?"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wohin soll diese Karte?"
+            "value": "Wohin sollen die Dateien dieser Karte importiert werden?"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "このカードをどこに読み込みますか？"
+            "value": "このカードの読み込み先はどこにしますか？"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这张卡导入到哪里？"
+            "value": "要将这张存储卡中的文件导入哪里？"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Para onde vai este cartão?"
+            "value": "Onde importar os arquivos deste cartão?"
           }
         }
       }

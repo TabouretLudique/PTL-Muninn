@@ -236,6 +236,26 @@ def test_a_drive_that_is_not_connected_is_named_by_its_role(client, tmp_path):
     assert error["details"]["drive"] == "working drive"
 
 
+def test_an_error_says_its_case_as_a_word_the_window_can_translate(client, tmp_path):
+    """`details.ui_reason` names the case where one code covers several; the window
+    says it in its own language and never reads the English sentence."""
+    _ready(client, tmp_path)
+    gone = client.fail("scan", source="vol:NOT-HERE")
+    assert gone["code"] == "error" and gone["details"]["ui_reason"] == "card_missing"
+    assert client.fail("resume", session=404)["details"]["ui_reason"] == "run_missing"
+    unknown = client.fail("set_settings", patch={"folderz": {}})
+    assert unknown["code"] == "config" and unknown["details"]["ui_reason"] == "settings_unknown"
+    wrong = client.fail("set_settings", patch={"names": {"photo": "{nope}"}})
+    assert wrong["code"] == "config" and "ui_reason" not in wrong["details"]
+    # The name lost {current_filename}: the window says it as on the settings screen.
+    assert [(i["field"], i["code"]) for i in wrong["details"]["issues"]] == [("names.photo",
+                                                                            "name")]
+    assert wrong["details"]["problems"] == [i["message"] for i in wrong["details"]["issues"]]
+    # A folder that is not there is not a card to put back: no reason.
+    nowhere = client.fail("scan", root=str(tmp_path / "nowhere"))
+    assert nowhere["code"] == "source_gone" and "ui_reason" not in nowhere["details"]
+
+
 def test_a_plan_with_an_open_question_cannot_run(client, tmp_path):
     work, card = _ready(client, tmp_path)
     (card / "DCIM/100MSDCF/A7V00000.xmp").write_text(

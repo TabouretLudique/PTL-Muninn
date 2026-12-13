@@ -1265,19 +1265,39 @@ enum Snapshots {
                 $0.drives = awayDrives(working: false)
                 $0.message = "GEKO 1-1 is not connected"
                 $0.failureCode = "volume_not_found"
-                $0.failureDrive = "working drive"
+                $0.failureDetails = JSONValue.parse(#"{"drive": "working drive"}"#)
             }),
             ("23-failure-backup-drive-away", model(.failure) {
                 $0.drives = awayDrives(working: true)
                 $0.message = "DRAGON 2-1 is not connected"
                 $0.failureCode = "volume_not_found"
-                $0.failureDrive = "backup drive"
+                $0.failureDetails = JSONValue.parse(#"{"drive": "backup drive"}"#)
             }),
-            // Any other failure: the engine's own sentence, as it says it.
+            // Any other failure: in the chosen language, from its code and case word
+            // (decision 55). Where Settings can set it right, Settings is offered too.
             ("23-failure-other", model(.failure) {
                 $0.message = "Two drives named GEKO 1-1 are connected"
                 $0.failureCode = "volume_mismatch"
-                $0.failureDrive = "working drive"
+                $0.failureDetails = JSONValue.parse(#"{"drive": "working drive", "ui_reason": "duplicate_drives"}"#)
+            }),
+            ("23-failure-wrong-card", model(.failure) {
+                $0.message = "A different card is in the reader. Put the first one back in."
+                $0.failureCode = "source_gone"
+                $0.failureDetails = JSONValue.parse(#"{"source": "vol:C", "ui_reason": "wrong_card"}"#)
+            }),
+            // A failure with no case to tell, its technical details unfolded: the code and
+            // the engine's own words, as they came.
+            ("23-failure-unknown-details", model(.failure) {
+                $0.message = "KeyError: 'dest_root'"
+                $0.failureCode = "internal"
+                $0.failureDetails = JSONValue.parse("{}")
+                $0.technicalDetailsOpen = true
+            }),
+            // No card in play: nothing is said about one.
+            ("23-failure-no-python", model(.failure) {
+                $0.scan = .null
+                $0.message = "Python 3.11 or newer was not found on this Mac."
+                $0.failureCode = "no_python"
             }),
             // "Ask where to import" is on: the project of the last import is chosen already.
             ("44-where-last-project", model(.question) {

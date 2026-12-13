@@ -136,11 +136,14 @@ final class AppModel: ObservableObject {
     }
 
     @Published var screen: Screen = .starting
-    @Published var message = ""                 // the sentence of a failure
-    /// The engine's code for that failure, and for a drive that is not connected which one
-    /// ("working drive", "backup drive"): the screen says it in the chosen language.
+    @Published var message = ""                 // the English sentence of a failure, as it came
+    /// The failure on screen: its code and details, as the engine sent them (the code of
+    /// the window's own errors; empty for one from macOS). The screen says it in the chosen
+    /// language from these (`Failures`); `message` is for "Technical details".
     @Published var failureCode = ""
-    @Published var failureDrive = ""
+    @Published var failureDetails: JSONValue = .null
+    /// "Technical details" unfolded on the failure screen. Folded again at each failure.
+    @Published var technicalDetailsOpen = false
     @Published var drives: [JSONValue] = []
     @Published var volumes: [JSONValue] = []    // every drive connected now
     @Published var settings: JSONValue = .null
@@ -298,6 +301,7 @@ final class AppModel: ObservableObject {
             moveProblem = problem.sentence
         } catch {
             moveProblem = Install.Problem.other(error.localizedDescription).sentence
+            FileHandle.standardError.write(Data("move: \(error.localizedDescription)\n".utf8))
         }
     }
 
@@ -435,7 +439,9 @@ final class AppModel: ObservableObject {
         do {
             if on { try Self.cardWatcher.register() } else { try Self.cardWatcher.unregister() }
         } catch {
-            opensOnCardProblem = error.localizedDescription
+            // macOS says why in its own language: the window says it in the chosen one.
+            FileHandle.standardError.write(Data("opening on a card: \(error.localizedDescription)\n".utf8))
+            opensOnCardProblem = t("failure.ui.auto_open")
         }
         readOpensOnCard()
     }
@@ -522,7 +528,7 @@ final class AppModel: ObservableObject {
                 _ = try await client.call("bind_drives")
                 self.settings = saved["settings"]
             } catch let error as EngineError where error.code == "config" {
-                self.settingsError = Words.sentence(error.message)
+                self.settingsError = Failures.sentence(code: error.code, details: error.details)
                 return
             }
             self.firstSetup = false
@@ -1364,10 +1370,11 @@ final class AppModel: ObservableObject {
             lookAgain()
         } catch {
             // A card that was already pulled out cannot be ejected, and needs no eject.
-            let reason = error.localizedDescription
+            // macOS says why in its own language: the window says it in the chosen one.
+            FileHandle.standardError.write(Data("eject: \(error.localizedDescription)\n".utf8))
             Task {
                 await leaveIfCardGone()
-                if Self.cardScreens.contains(screen) { note = t("eject.failed", ["reason": reason]) }
+                if Self.cardScreens.contains(screen) { note = t("failure.ui.eject") }
             }
         }
     }
@@ -1398,15 +1405,20 @@ final class AppModel: ObservableObject {
         let engine = error as? EngineError
         message = engine?.message ?? error.localizedDescription
         failureCode = engine?.code ?? ""
-        failureDrive = engine?.details["drive"].string ?? ""
+        failureDetails = engine?.details ?? .null
+        technicalDetailsOpen = false
         screen = .failure
     }
+
+    /// The failure on screen in the chosen language, never the English message.
+    var failureSentence: String { Failures.sentence(code: failureCode, details: failureDetails) }
 
     /// A drive of the settings that is not connected, as the failure screen says it: its role
     /// ("working" or "backup") and its name. Nil for any other failure, or a drive with no name.
     var driveAway: (role: String, name: String)? {
-        guard failureCode == "volume_not_found" else { return nil }
-        let role = failureDrive == "backup drive" ? "backup" : failureDrive == "working drive" ? "working" : ""
+        guard failureCode == "volume_not_found", failureDetails["ui_reason"].string.isEmpty else { return nil }
+        let drive = failureDetails["drive"].string
+        let role = drive == "backup drive" ? "backup" : drive == "working drive" ? "working" : ""
         guard !role.isEmpty,
               let drive = drives.first(where: { $0["role"].string == role }),
               !drive["name"].string.isEmpty else { return nil }
@@ -1444,17 +1456,20 @@ enum Sentences {
         return t(key, ["n": item["count"].int, "drive": drive, "backup": backup])
     }
 
-    /// Why a copy stopped before its end.
+    /// Why a copy stopped before its end. A code with no sentence of its own here is said
+    /// as the same error would be on the failure screen.
     static func stop(_ result: JSONValue, drive: String) -> String {
         let key = "stop." + result["reason_code"].string
-        guard L10n.shared.keys.contains(key) else { return Words.sentence(result["reason"].string) }
+        guard L10n.shared.keys.contains(key) else {
+            return Failures.sentence(code: result["reason_code"].string, details: .null)
+        }
         return t(key, ["drive": drive])
     }
 
     /// What is wrong with one setting, from the engine's code.
     static func issue(_ item: JSONValue) -> String {
         let key = "issue." + item["code"].string
-        return L10n.shared.keys.contains(key) ? t(key) : Words.sentence(item["message"].string)
+        return L10n.shared.keys.contains(key) ? t(key) : t("failure.ui.config")
     }
 }
 
