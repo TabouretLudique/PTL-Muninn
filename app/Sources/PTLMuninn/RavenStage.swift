@@ -22,6 +22,11 @@ struct RavenAnchors {
     var backup: Anchor<CGRect>?
     var orbit: Anchor<CGRect>?
     var orbitGlyph = CGSize.zero
+    /// What waits on the home screen, and whether the inbox's tile has its check mark.
+    var inboxMood = InboxMood.clear
+    var inboxBadge = false
+    /// The card's screen says nothing on the card is new.
+    var cardKnown = false
 }
 
 enum RavenPlace {
@@ -29,7 +34,7 @@ enum RavenPlace {
     case logo, header
     /// The card of the done screen, of a new card's screen, of the screen that waits.
     case done, card, waiting
-    /// The inbox's tile, once nothing is left to sort.
+    /// The inbox's tile on the home screen (`ravenInbox` says what waits there too).
     case inbox
     /// The drives' pictures in the safe copies.
     case working, backup
@@ -42,9 +47,16 @@ struct RavenPlacesKey: PreferenceKey {
         value.logo = value.logo ?? next.logo
         value.header = value.header ?? next.header
         value.done = value.done ?? next.done
-        value.card = value.card ?? next.card
+        if value.card == nil {
+            value.card = next.card
+            value.cardKnown = next.cardKnown
+        }
         value.waiting = value.waiting ?? next.waiting
-        value.inbox = value.inbox ?? next.inbox
+        if value.inbox == nil {
+            value.inbox = next.inbox
+            value.inboxMood = next.inboxMood
+            value.inboxBadge = next.inboxBadge
+        }
         value.working = value.working ?? next.working
         value.backup = value.backup ?? next.backup
         if value.orbit == nil {
@@ -72,6 +84,26 @@ extension View {
         }
     }
 
+    /// The inbox's tile, and what waits on the home screen: the raven stands on it and looks
+    /// at what waits. `badge`: the tile has its check mark, which the raven keeps clear of.
+    func ravenInbox(_ mood: InboxMood, badge: Bool) -> some View {
+        transformAnchorPreference(key: RavenPlacesKey.self, value: .bounds) { value, anchor in
+            value.inbox = anchor
+            value.inboxMood = mood
+            value.inboxBadge = badge
+        }
+    }
+
+    /// The card over the title of a card's screen, when it is drawn large enough for a raven
+    /// (`shown`); `known`: nothing on the card is new, the raven knows it.
+    func ravenCard(_ shown: Bool, known: Bool) -> some View {
+        transformAnchorPreference(key: RavenPlacesKey.self, value: .bounds) { value, anchor in
+            guard shown else { return }
+            value.card = anchor
+            value.cardKnown = known
+        }
+    }
+
     /// The flight round a card being read: its frame, and how large its picture is.
     func ravenOrbit(glyph: CGSize) -> some View {
         transformAnchorPreference(key: RavenPlacesKey.self, value: .bounds) { value, anchor in
@@ -94,6 +126,9 @@ struct RavenPlaces: Equatable {
     var backup: CGRect?
     var orbit: CGRect?
     var orbitGlyph = CGSize.zero
+    var inboxMood = InboxMood.clear
+    var inboxBadge = false
+    var cardKnown = false
 
     init() {}
 
@@ -109,6 +144,9 @@ struct RavenPlaces: Equatable {
         backup = anchors.backup.map { proxy[$0] }
         orbit = anchors.orbit.map { proxy[$0] }
         orbitGlyph = anchors.orbitGlyph
+        inboxMood = anchors.inboxMood
+        inboxBadge = anchors.inboxBadge
+        cardKnown = anchors.cardKnown
     }
 
     var ellipse: OrbitPath.Ellipse? { orbit.map { OrbitPath.ellipse(frame: $0, glyph: orbitGlyph) } }
@@ -116,6 +154,13 @@ struct RavenPlaces: Equatable {
     /// Room over a picture for a raven of `unit` standing on it, under the header.
     func roomAbove(_ rect: CGRect, unit: CGFloat) -> Bool {
         rect.minY - Perches.height(unit) - 4 > (header?.maxY ?? 0)
+    }
+
+    /// The largest raven, up to `unit`, with room over `rect`; none under `least`.
+    func unitAbove(_ rect: CGRect, unit: CGFloat, least: CGFloat) -> CGFloat? {
+        let room = (rect.minY - 4 - (header?.maxY ?? 0)) / Perches.height(1)
+        let fits = min(unit, room)
+        return fits >= least ? fits : nil
     }
 }
 
@@ -193,6 +238,13 @@ struct DuetLedger {
 
 /// Which raven moment plays now. It changes only when a moment starts or ends: what moves
 /// in between is worked out at each picture from the time (`compose`).
+///
+/// One Muninn at a time: he is in the logo (his home), on one perch of the screen (the
+/// card, the card that waits, the inbox, the done screen's card), or flying between them.
+/// The higher moment wins and the lower one ends, nothing is queued for later: a card, an
+/// eject, a change of screen first; then what ends a piece of work (a landing, the guardian);
+/// then what you started (a hop, the flight round the picture, the logo); last what the
+/// raven does by itself (a glance, a doze).
 @MainActor
 final class RavenStage: ObservableObject {
     enum Kind: Equatable {
@@ -202,12 +254,16 @@ final class RavenStage: ObservableObject {
         case pair
         /// An ejected card: back into the logo; or only the logo's light, with no raven to fly.
         case home, seal
-        /// The inbox's guardian.
+        /// Out of the logo, where it rested after an eject, to the screen's perch.
+        case emerge
+        /// Nothing left to do on the home screen, by your own hand: once round over the inbox.
         case guardian
-        /// From a perch to the card being read.
+        /// From a perch, the logo or the air to the card being read.
         case reading
-        /// Clicked twice: once round and back.
-        case shy
+        /// From the flight round the card being read onto the card's screen.
+        case settle
+        /// From the edge of its perch, round the picture, to its other side.
+        case edge
         /// The logo's raven, clicked.
         case logo
     }
@@ -222,22 +278,70 @@ final class RavenStage: ObservableObject {
         var from = CGPoint.zero
         var home: HomeFlight?
         var reading: ReadingFlight?
-        var shy: ShyFlight?
+        var departure: LogoDeparture?
+        /// The raven as it was when this began (the edge, the guardian, the card's screen):
+        /// which way it faced, and whether it stood.
+        var start: RavenPose?
+        var startMirrored = false
+        var startStanding = true
+        /// The edge flight: which edge (-1 the left, 1 the right), how long it looks over it.
+        var edge: CGFloat = 0
+        var peek = 0.36
         /// Huginn's first time or a later one, until the window shows him.
         var duet: DuetLedger.Choice?
 
-        /// Celebrations and flights come before play.
-        var rank: Int { kind == .shy || kind == .logo ? 1 : 2 }
+        /// What ends a piece of work comes before play.
+        var rank: Int { kind == .edge || kind == .logo ? 1 : 2 }
         /// What it draws takes the place of the raven at rest.
         var replacesRest: Bool { kind != .logo && kind != .seal }
     }
 
-    enum MomentKind: Equatable { case hop, glance, doze, rouse }
+    enum MomentKind: Equatable {
+        /// Clicked: up and down where it stands (a perch with no room along it), or along
+        /// its edge.
+        case hop, sidehop
+        /// By itself: a look at the card, at a card it knows, into the inbox, toward the
+        /// projects' list, a tilt of the head.
+        case glance, recognize, peer, list, muse
+        /// "Hide for now" with more to do; the logo clicked while it stands elsewhere.
+        case nod, regard
+        case doze, rouse
+    }
 
     struct Moment {
         var kind: MomentKind
         var since: Double
         var length: Double
+        /// A hop along the edge: how far, how long in the air, which way it faced before
+        /// (when it turns round); `quiet`: back toward the middle by itself.
+        var dx: CGFloat = 0
+        var air = 0.0
+        var turnFrom: Bool?
+        var quiet = false
+        /// The pose it was in when this cut another moment short.
+        var from: RavenPose?
+
+        /// Started by you: nothing the raven does by itself replaces it.
+        var yours: Bool {
+            switch kind {
+            case .hop, .nod, .regard, .rouse: return true
+            case .sidehop: return !quiet
+            default: return false
+            }
+        }
+        /// When a hop's feet are down again: a click then is a new hop.
+        var landed: Double { kind == .sidehop ? PerchMoments.hopPush + air + 0.2 : length }
+    }
+
+    /// Where on its perch the raven stands on this visit, which way it faces, and the hops
+    /// it made: the way they went, how many in a row, when the last one landed.
+    struct Spot: Equatable {
+        var kind: PerchKind?
+        var shift: CGFloat = 0
+        var mirrored = false
+        var way: CGFloat = 0
+        var streak = 0
+        var landed = 0.0
     }
 
     @Published private(set) var act: Act?
@@ -248,11 +352,11 @@ final class RavenStage: ObservableObject {
     /// The head is still turning after the mouse: pictures are drawn only then, not while
     /// the mouse rests near the raven.
     @Published private(set) var following = false
-    /// For this visit of the screen: Huginn and Muninn stand on the done screen, the
-    /// guardian on the inbox, the raven went home into the logo.
+    /// For this visit of the screen: Huginn and Muninn stand on the done screen.
     @Published private(set) var pairStands = false
-    @Published private(set) var guardianStands = false
-    @Published private(set) var homeVisit = false
+    /// After an eject the raven rests in the logo: no raven stands on a perch meanwhile.
+    @Published private(set) var inLogo = false
+    @Published private(set) var spot = Spot()
 
     /// The window can be seen and is in front: moments that move may play.
     var shown = true
@@ -267,6 +371,11 @@ final class RavenStage: ObservableObject {
     var ledger = DuetLedger()
     /// How often a feather comes loose as the raven takes off.
     var featherChance = 0.05
+
+    /// How long the raven rests in the logo after an eject, from when the flight home ends;
+    /// and after a change of screen meanwhile.
+    static let logoRest = 2.85
+    static let logoRestAgain = 1.0
 
     /// What the layer saw last, and on which screen.
     private(set) var seen = RavenPlaces()
@@ -290,7 +399,9 @@ final class RavenStage: ObservableObject {
     private var sleepDelay: Double?
     private var nextGlance: Double?
     private var glances = 0
-    private var lastTap: Double?
+    private var returnAt: Double?
+    private var departureDue: Double?
+    private var logoWait = RavenStage.logoRest
     private var cursor: CGPoint?
     private var curiousSince = 0.0
     private var lastMove = 0.0
@@ -331,18 +442,26 @@ final class RavenStage: ObservableObject {
         let old = seesNew ? left! : (screen: screen, places: seen, outcome: outcome)
         left = nil
         let leaving = before == old.screen ? muninnNow(t, old.places, screen: old.screen, outcome: old.outcome) : nil
+        let leftPerch = before == old.screen && !inLogo ? perch(old.places, screen: old.screen) : nil
         let leftHuginn = pairStands && before == .done ? old.places.backup.map { huginnRest($0) } : nil
         let leftCard = before == .done ? old.places.done : before == .card ? old.places.card : nil
         let leftOutcome = old.outcome
+        // The raven flying round the card being read, as it is now.
+        let orbiting = before == .reading ? old.places.ellipse.flatMap { e in
+            orbitNow(t).map { OrbitPath.pose(time: $0, e) } } : nil
+        let wasInLogo = inLogo
         newVisit()
         screen = now
         outcome = change.outcome
         guard canMove else {
-            if change.ejected { homeVisit = true }
+            // Nothing flies: the raven simply stands where the screen has a place for it.
+            inLogo = false
+            departureDue = nil
             arm()
             return
         }
         if before == .running, now == .done, let from = change.spot {
+            inLogo = false
             var choice: DuetLedger.Choice?
             if change.duetEligible {
                 choice = ledger.decide(eligible: true, roll: dice.next(), now: Date())
@@ -356,8 +475,11 @@ final class RavenStage: ObservableObject {
                 start(Act(kind: .landing, screen: now, since: t, length: landingLength(change.outcome), from: from))
             }
         } else if now == .noCard, change.ejected {
-            homeVisit = true
-            if let leaving {
+            // Home into the logo; it comes out again a little later (`arm`).
+            inLogo = true
+            departureDue = nil
+            logoWait = Self.logoRest
+            if let leaving, !leaving.pose.isLogo {
                 var start = HomeFlight.Start(pose: leaving.pose, mirrored: leaving.mirrored,
                                              perched: leaving.standing)
                 if let card = leftCard {
@@ -376,26 +498,101 @@ final class RavenStage: ObservableObject {
             } else {
                 start(Act(kind: .seal, screen: now, since: t, length: SealGlow.length))
             }
-        } else if now == .reading, before == .noCard, let leaving, leaving.standing {
-            let flight = ReadingFlight(start: .init(pose: leaving.pose, mirrored: leaving.mirrored,
-                                                    asleep: leaving.asleep))
-            var act = Act(kind: .reading, screen: now, since: t, length: flight.length)
-            act.reading = flight
+        } else if now == .reading, let leaving, !leaving.pose.isLogo, before == .noCard || wasInLogo {
+            inLogo = false
+            var from = ReadingFlight.Start(pose: leaving.pose, mirrored: leaving.mirrored, asleep: leaving.asleep)
+            if !leaving.standing {
+                from.from = .flying
+            } else if let perch = leftPerch, perch.kind == .inbox {
+                // Off the inbox: it leaves from there, and the tile goes from under it.
+                from.relocate = false
+                from.ghost = StageGhost(rect: perch.rect, picture: .inbox(full: old.places.inboxMood == .photos,
+                                                                          badge: perch.badge),
+                                        opacity: 1, scale: 1)
+            }
+            startReading(from, at: t)
+        } else if now == .reading, wasInLogo {
+            inLogo = false
+            startReading(ReadingFlight.Start(pose: RavenPose(), from: .logo), at: t)
+        } else if before == .reading, now == .card, let orbiting {
+            // Off the flight round the card, onto the card of its screen (home instead if the
+            // screen has no room for him: `saw`).
+            var act = Act(kind: .settle, screen: now, since: t, length: OrbitLanding.length)
+            act.start = orbiting
             start(act)
-            maybeFeather(born: t + flight.wakeEnd + 0.42, at: leaving.pose.center, rise: -32)
+            if seesNew, perch(seen, screen: now) == nil, seen.logo != nil { goHome(from: orbiting, since: t) }
+        } else if before == .reading, let orbiting {
+            // The card read, and a question or a message instead of its screen, or the card
+            // pulled out: from the flight round the card, home into the logo. No light: that
+            // is for an eject.
+            goHome(from: orbiting, since: t)
+        } else if wasInLogo {
+            // Still at home in the logo: out a moment after the new screen is there.
+            logoWait = Self.logoRestAgain
+            departureDue = nil
         }
         arm()
     }
 
-    /// "Clear the rest" or "Hide for now" left nothing to sort: the guardian comes.
-    func inboxCleared(caughtUp: Bool) {
-        guard screen == .noCard, caughtUp else { return }
-        if let act, act.rank >= 2 { return }
-        guardianStands = true
-        moment = nil
-        asleep = false
-        guard canMove else { return }
-        start(Act(kind: .guardian, screen: screen, since: now(), length: GuardianFlight.length))
+    /// From the air home into the logo, with no light; he comes out again once the screen
+    /// has a perch for him.
+    private func goHome(from pose: RavenPose, since t: Double) {
+        inLogo = true
+        departureDue = nil
+        logoWait = Self.logoRest
+        let flight = HomeFlight(start: .init(pose: pose, perched: false, glow: false))
+        var act = Act(kind: .home, screen: screen, since: t, length: flight.length)
+        act.home = flight
+        start(act)
+    }
+
+    private func startReading(_ from: ReadingFlight.Start, at t: Double) {
+        let flight = ReadingFlight(start: from)
+        var act = Act(kind: .reading, screen: screen, since: t, length: flight.length)
+        act.reading = flight
+        start(act)
+        if from.from == .perched {
+            maybeFeather(born: t + flight.wakeEnd + 0.42, at: from.pose.center, rise: -32)
+        }
+    }
+
+    /// "Clear the rest" or "Hide for now" answered. `finished`: nothing waits any more on
+    /// the home screen, in the inbox, its clips or a project: the guardian comes. Otherwise,
+    /// after "Hide for now" (`hid`), a nod.
+    func inboxCleared(finished: Bool, hid: Bool) {
+        guard screen == .noCard else { return }
+        expire()
+        let t = now()
+        lastActivity = t
+        if finished {
+            if let act, act.rank >= 2, act.kind != .guardian { return }
+            guard canMove else { return }
+            if inLogo {
+                startDeparture(celebrate: true)
+                return
+            }
+            guard let rest = restMuninn(seen, screen: screen), rest.kind == .inbox,
+                  let now = muninnNow(t) else { return }
+            asleep = false
+            spot = Spot(kind: .inbox)
+            var act = Act(kind: .guardian, screen: screen, since: t, length: 0)
+            act.start = now.pose
+            act.startMirrored = now.mirrored
+            act.startStanding = now.standing
+            act.length = PerchLoop(start: now.pose, startMirrored: now.mirrored, standing: now.standing,
+                                   feet: .zero, unit: rest.sprite.pose.size).length
+            start(act)
+            if now.standing { maybeFeather(born: t + 0.42, at: now.pose.center, rise: -30) }
+        } else if hid {
+            guard canMove, act == nil, restMuninn(seen, screen: screen) != nil else { return }
+            if asleep {
+                rouse()
+                return
+            }
+            // Never queued: a nod already playing, or a hop, is left alone.
+            if let moment, moment.yours { return }
+            startMoment(.nod, PerchMoments.nodLength)
+        }
     }
 
     /// The window shows, or no longer: what moves stops, and nothing waits to play later.
@@ -410,6 +607,8 @@ final class RavenStage: ObservableObject {
             following = false
             quiet?.cancel()
             cursor = nil
+            departureDue = nil
+            logoWait = Self.logoRestAgain
         }
         arm()
     }
@@ -425,6 +624,9 @@ final class RavenStage: ObservableObject {
             following = false
             quiet?.cancel()
             asleep = false
+            // No rest in the logo: the raven simply stands on the screen's perch.
+            inLogo = false
+            departureDue = nil
         }
         arm()
     }
@@ -432,12 +634,37 @@ final class RavenStage: ObservableObject {
     /// The layer laid the window out again: a raven may now have somewhere to stand.
     func saw(_ places: RavenPlaces, screen now: AppModel.Screen, outcome: DoneOutcome? = nil) {
         let before = seen
+        let perchBefore = perch(before, screen: screen)?.kind
         if now != screen { left = (screen, seen, self.outcome) }
         seen = places
+        let changed = now != screen
         screen = now
         if let outcome { self.outcome = outcome }
         settleDuet()
-        if (before.waiting == nil) != (places.waiting == nil) || (before.card == nil) != (places.card == nil) {
+        let perchNow = perch(places, screen: now)?.kind
+        // Coming down onto the card's screen, and the screen, laid out, has no room for him
+        // (a small window): home into the logo instead.
+        if let act, act.kind == .settle, act.screen == now, perchNow == nil, places.logo != nil, let from = act.start {
+            goHome(from: from, since: act.since)
+        }
+        // A new picture to stand on: the long wait before sleep starts from now.
+        if perchNow != perchBefore { lastActivity = self.now() }
+        if !changed, perchNow != perchBefore {
+            // Another picture to stand on (the inbox for the card that waits): from its
+            // own place, and whatever it was doing on the other one ends.
+            spot = Spot()
+            if moment != nil {
+                momentEnds?.cancel()
+                moment = nil
+            }
+            asleep = false
+            glances = 0
+            nextGlance = nil
+            sleepDelay = nil
+            returnAt = nil
+            arm()
+        } else if (before.waiting == nil) != (places.waiting == nil) || (before.card == nil) != (places.card == nil)
+                    || (before.inbox == nil) != (places.inbox == nil) || before.cardKnown != places.cardKnown {
             arm()
         }
     }
@@ -466,11 +693,11 @@ final class RavenStage: ObservableObject {
         lastActivity = t
         guard canMove, !inFilm else { return }
         guard let point, act == nil || act?.replacesRest == false, !asleep, !pairStands,
-              let rest = restMuninn(seen, screen: screen), !rest.sprite.mirrored else {
+              let rest = restMuninn(seen, screen: screen) else {
             leaveCursor()
             return
         }
-        let head = Perches.head(rest.sprite.pose, mirrored: false)
+        let head = Perches.head(rest.sprite.pose, mirrored: rest.sprite.mirrored)
         if hypot(point.x - head.x, point.y - head.y) <= 90 {
             cursor = point
             if !curious {
@@ -518,33 +745,131 @@ final class RavenStage: ObservableObject {
         }
     }
 
-    /// A click on the raven that stands: surprised, it hops; clicked again soon after, it
-    /// takes off, goes once round and comes back. Asleep, it wakes.
-    func ravenTapped() {
-        guard canMove, act == nil else { return }
+    /// A click on the raven that stands, at `point`: surprised, it hops along its edge, away
+    /// from the click; clicked again, it hops on the same way, a little farther each time,
+    /// to the edge; clicked at the edge, it looks down over it and flies round its picture
+    /// to the other side. Asleep, it wakes. A click while it is in the air does nothing.
+    func ravenTapped(at point: CGPoint? = nil) {
+        expire()
+        guard canMove, act == nil, !pairStands else { return }
         let t = now()
         lastActivity = t
         if asleep {
-            asleep = false
-            sleepDelay = nil
-            startMoment(.rouse, PerchMoments.rouseLength)
-            arm()
+            rouse()
             return
         }
-        if let last = lastTap, t - last < 2.6, moment?.kind != .doze {
-            lastTap = nil
-            moment = nil
-            startShy()
-        } else {
-            lastTap = t
-            startMoment(.hop, PerchMoments.hopLength)
+        if let m = moment, m.yours, t - m.since < m.landed { return }
+        guard let rest = restMuninn(seen, screen: screen), let perch = rest.perch else { return }
+        let here = spot.kind == perch.kind ? spot : Spot(kind: perch.kind)
+        let x = perch.feet(here.shift).x
+        let span = perch.span
+        let width = span.upperBound - span.lowerBound
+        let base = min(12, max(4, width * 0.2))
+        func room(_ way: CGFloat) -> CGFloat { way < 0 ? x - span.lowerBound : span.upperBound - x }
+        let edgeAt = max(1.5, 0.3 * base)
+        // The way: as the hops before went, if they were just now; or away from the click.
+        var way = here.way
+        var streak = here.streak
+        if way == 0 || t - here.landed > 3.5 {
+            streak = 0
+            let body = Perches.body(rest.sprite.pose, mirrored: rest.sprite.mirrored)
+            way = point.map { $0.x > body.midX ? -1 : 1 } ?? (dice.next() < 0.5 ? -1 : 1)
+            // Nowhere to go that way: the other way, while there is room there.
+            if room(way) < edgeAt, room(-way) >= edgeAt { way = -way }
         }
+        if room(way) < edgeAt {
+            if room(-way) < edgeAt {
+                // A perch with no room along it: up and down where it stands.
+                lastTapHop(rest)
+                return
+            }
+            startEdge(rest, perch: perch, way: way)
+            return
+        }
+        let far = base * min(1 + 0.3 * CGFloat(streak), 1.8) * CGFloat(dice.uniform(0.88, 1.12))
+        let dx = way * min(far, room(way))
+        let air = PerchMoments.hopAir(dx, jitter: dice.uniform(-0.03, 0.03))
+        let mirrored = way > 0
+        let from = moment.map { momentPose(rest.sprite.pose, $0, t - $0.since, mirrored: rest.sprite.mirrored) }
+        spot = Spot(kind: perch.kind, shift: perch.clamped(here.shift + dx), mirrored: mirrored, way: way,
+                    streak: streak + 1, landed: t + PerchMoments.hopPush + air)
+        returnAt = nil
+        var m = Moment(kind: .sidehop, since: t, length: PerchMoments.hopLength(air: air), dx: dx, air: air)
+        m.turnFrom = here.mirrored != mirrored ? here.mirrored : nil
+        m.from = from
+        startMoment(m)
     }
 
-    /// A click on the logo's raven: it comes alive a moment, then is the logo again.
+    /// Up and down where it stands: a perch too narrow to hop along.
+    private func lastTapHop(_ rest: Rest) {
+        startMoment(Moment(kind: .hop, since: now(), length: PerchMoments.hopLength))
+    }
+
+    /// At the edge: it looks over it, takes off, flies round its picture and lands on its
+    /// other side, facing the middle.
+    private func startEdge(_ rest: Rest, perch: Perch, way: CGFloat) {
+        let t = now()
+        let span = perch.span
+        let width = span.upperBound - span.lowerBound
+        // The other side: a quarter of the way in from its end, give or take.
+        let k = CGFloat(dice.uniform(0.18, 0.32))
+        let to = way > 0 ? span.lowerBound + width * k : span.upperBound - width * k
+        let landMirrored = way > 0
+        var act = Act(kind: .edge, screen: screen, since: t, length: 0)
+        act.start = rest.sprite.pose
+        act.startMirrored = rest.sprite.mirrored
+        act.edge = way
+        act.peek = 0.15 + dice.uniform(0.15, 0.25)
+        act.length = EdgeFlight(start: rest.sprite.pose, startMirrored: rest.sprite.mirrored, feet: .zero,
+                                landMirrored: landMirrored, edge: way, peek: act.peek).length
+        spot = Spot(kind: perch.kind, shift: perch.clamped(to - perch.home.x), mirrored: landMirrored)
+        returnAt = nil
+        start(act)
+        maybeFeather(born: t + act.peek + 0.42, at: rest.sprite.pose.center, rise: -24)
+    }
+
+    /// Back toward the middle of its perch, by itself, a while after the last hop.
+    private func hopHome(_ rest: Rest) {
+        guard let perch = rest.perch, spot.kind == perch.kind else { return }
+        let t = now()
+        let dx = max(-14, min(14, -spot.shift))
+        let air = PerchMoments.hopAir(dx, jitter: 0)
+        let mirrored = dx > 0
+        let before = spot.mirrored
+        spot = Spot(kind: perch.kind, shift: perch.clamped(spot.shift + dx), mirrored: mirrored,
+                    landed: t + PerchMoments.hopPush + air)
+        var m = Moment(kind: .sidehop, since: t, length: PerchMoments.hopLength(air: air), dx: dx, air: air)
+        m.turnFrom = before != mirrored ? before : nil
+        m.quiet = true
+        startMoment(m)
+    }
+
+    private func rouse() {
+        asleep = false
+        sleepDelay = nil
+        startMoment(.rouse, PerchMoments.rouseLength)
+    }
+
+    /// A click on the logo. Resting in it after an eject: the raven comes out now, to the
+    /// screen's perch. Standing elsewhere: it looks toward the logo a moment, and no other
+    /// raven comes. Otherwise, when no raven flies on the screen: the logo's raven comes
+    /// alive a moment, then is the logo again.
     func logoTapped() {
-        guard canMove, act == nil, moment == nil, seen.logo != nil else { return }
+        expire()
+        guard canMove, act == nil, seen.logo != nil else { return }
         lastActivity = now()
+        if inLogo, perch(seen, screen: screen) != nil {
+            startDeparture()
+            return
+        }
+        if !inLogo, restMuninn(seen, screen: screen) != nil {
+            if asleep { return }
+            if let moment, moment.yours { return }
+            startMoment(.regard, PerchMoments.regardLength)
+            return
+        }
+        // A raven flies on these screens already: the logo stays the logo.
+        if [.running, .comparing, .reading].contains(screen) || moment != nil { return }
         start(Act(kind: .logo, screen: screen, since: now(), length: LogoPlay.length))
     }
 
@@ -554,10 +879,26 @@ final class RavenStage: ObservableObject {
         (outcome.celebrates ? 1.3 : 1.0) + 1.15
     }
 
+    /// Out of the logo, to the screen's perch: after the rest that follows an eject, at a
+    /// click on the logo, or (`celebrate`) when your own action just left nothing to do.
+    private func startDeparture(celebrate: Bool = false) {
+        guard inLogo, let perch = perch(seen, screen: screen) else { return }
+        inLogo = false
+        departureDue = nil
+        spot = Spot(kind: perch.kind)
+        let departure = LogoDeparture(feet: perch.home, unit: perch.unit,
+                                      after: LogoDeparture.after(perch.kind, mood: seen.inboxMood),
+                                      celebrate: celebrate)
+        var act = Act(kind: .emerge, screen: screen, since: now(), length: departure.length)
+        act.departure = departure
+        start(act)
+    }
+
     private func start(_ act: Act) {
         ends?.cancel()
         moment = nil
         momentEnds?.cancel()
+        timer?.cancel()
         curious = false
         following = false
         quiet?.cancel()
@@ -581,26 +922,21 @@ final class RavenStage: ObservableObject {
     }
 
     private func startMoment(_ kind: MomentKind, _ length: Double) {
+        startMoment(Moment(kind: kind, since: now(), length: length))
+    }
+
+    private func startMoment(_ m: Moment) {
         momentEnds?.cancel()
-        let m = Moment(kind: kind, since: now(), length: length)
+        timer?.cancel()
         moment = m
         guard !inFilm else { return }
         momentEnds = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: UInt64(length * 1_000_000_000))
+            try? await Task.sleep(nanoseconds: UInt64(m.length * 1_000_000_000))
             guard let self, !Task.isCancelled, self.moment?.since == m.since else { return }
             self.moment = nil
-            if kind == .doze { self.asleep = true }
+            if m.kind == .doze { self.asleep = true }
             self.arm()
         }
-    }
-
-    private func startShy() {
-        guard let rest = restMuninn(seen, screen: screen) else { return }
-        let flight = ShyFlight(start: .init(pose: rest.sprite.pose, mirrored: rest.sprite.mirrored))
-        var act = Act(kind: .shy, screen: screen, since: now(), length: flight.length)
-        act.shy = flight
-        start(act)
-        maybeFeather(born: act.since + 0.42, at: rest.sprite.pose.center, rise: -28)
     }
 
     /// Now and then a feather comes loose as the raven takes off.
@@ -623,6 +959,7 @@ final class RavenStage: ObservableObject {
         }
     }
 
+    /// A new screen: nothing of the last one goes on. Where it rests (the logo) stays.
     private func newVisit() {
         cancelAct()
         momentEnds?.cancel()
@@ -633,38 +970,73 @@ final class RavenStage: ObservableObject {
         quiet?.cancel()
         cursor = nil
         pairStands = false
-        guardianStands = false
-        homeVisit = false
+        spot = Spot()
         glances = 0
         nextGlance = nil
         sleepDelay = nil
-        lastTap = nil
+        returnAt = nil
         lastActivity = now()
     }
 
-    // ---- one-shot wake-ups: falling asleep, a glance at the card ------------------------------
+    // ---- one-shot wake-ups: out of the logo, a glance, a doze, back to the middle ------------
 
-    /// The next thing the raven at rest does by itself, if any: one wake-up, cancelled and
-    /// set again whenever something changes. Nothing ticks in between.
+    /// What the raven does next by itself.
+    enum Wake: Equatable {
+        /// Out of the logo, to the screen's perch.
+        case depart
+        /// A look at the card, into the inbox, toward the projects; a tilt of the head.
+        case glance
+        case doze
+        /// Back toward the middle of its perch.
+        case back
+    }
+
+    /// The next thing the raven does by itself, and when; nothing while something plays.
+    func nextWake() -> (at: Double, what: Wake)? {
+        expire()
+        guard canMove, act == nil, moment == nil else { return nil }
+        let t = now()
+        if inLogo {
+            // Out of the logo once the screen has a perch, a while after the flight home.
+            guard perch(seen, screen: screen) != nil else { return nil }
+            if departureDue == nil { departureDue = t + logoWait }
+            return (departureDue!, .depart)
+        }
+        guard !pairStands, let rest = restMuninn(seen, screen: screen) else { return nil }
+        var next: (at: Double, what: Wake)?
+        func sooner(_ at: Double, _ what: Wake) {
+            if next == nil || at < next!.at { next = (at, what) }
+        }
+        let kind = rest.kind
+        if kind == .waiting || kind == .inbox, !asleep {
+            if sleepDelay == nil { sleepDelay = kind == .waiting ? dice.uniform(60, 90) : dice.uniform(100, 160) }
+            sooner(lastActivity + sleepDelay!, .doze)
+        }
+        if kind == .card || kind == .inbox, glances < 3, !asleep {
+            if nextGlance == nil {
+                let first = glances == 0
+                nextGlance = t + (kind == .card ? (first && seen.cardKnown ? dice.uniform(1.2, 2.4)
+                                                   : first ? dice.uniform(25, 45) : dice.uniform(40, 70))
+                                                : first ? dice.uniform(20, 40) : dice.uniform(45, 90))
+            }
+            sooner(nextGlance!, .glance)
+        }
+        if spot.kind == kind, abs(spot.shift) > 1, !asleep {
+            if returnAt == nil { returnAt = max(t, spot.landed) + dice.uniform(25, 40) }
+            sooner(returnAt!, .back)
+        }
+        return next
+    }
+
+    /// One wake-up for the next thing, cancelled and set again whenever something changes.
+    /// Nothing ticks in between.
     private func arm() {
         timer?.cancel()
         timer = nil
-        guard !inFilm, canMove, act == nil, moment == nil, let rest = restMuninn(seen, screen: screen) else {
-            return
-        }
-        let t = now()
-        var due: Double?
-        if rest.kind == .waiting, !asleep {
-            if sleepDelay == nil { sleepDelay = dice.uniform(60, 90) }
-            due = lastActivity + sleepDelay!
-        }
-        if rest.kind == .card, glances < 3 {
-            if nextGlance == nil { nextGlance = t + (glances == 0 ? dice.uniform(25, 45) : dice.uniform(40, 70)) }
-            due = min(due ?? .infinity, nextGlance!)
-        }
-        guard let due else { return }
+        guard !inFilm, let next = nextWake() else { return }
+        let wait = next.at - now()
         timer = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: UInt64(max(due - t, 0.05) * 1_000_000_000))
+            try? await Task.sleep(nanoseconds: UInt64(max(wait, 0.05) * 1_000_000_000))
             guard let self, !Task.isCancelled else { return }
             self.wake()
         }
@@ -672,18 +1044,48 @@ final class RavenStage: ObservableObject {
 
     private func wake() {
         let t = now()
-        guard canMove, act == nil, moment == nil, let rest = restMuninn(seen, screen: screen) else { return arm() }
-        if rest.kind == .waiting, !asleep, let delay = sleepDelay, t - lastActivity >= delay - 0.05 {
+        guard let next = nextWake() else { return }
+        guard t >= next.at - 0.05 else { return arm() }
+        switch next.what {
+        case .depart:
+            startDeparture()
+        case .doze:
             startMoment(.doze, PerchMoments.dozeLength)
-            return
-        }
-        if rest.kind == .card, let next = nextGlance, t >= next - 0.05, glances < 3 {
+        case .back:
+            returnAt = nil
+            if let rest = restMuninn(seen, screen: screen) { hopHome(rest) }
+        case .glance:
+            guard let rest = restMuninn(seen, screen: screen) else { return arm() }
             glances += 1
             nextGlance = nil
-            startMoment(.glance, PerchMoments.glanceLength)
-            return
+            if rest.kind == .card {
+                if seen.cardKnown, glances == 1 {
+                    startMoment(.recognize, PerchMoments.recognizeLength)
+                } else {
+                    startMoment(.glance, PerchMoments.glanceLength)
+                }
+            } else {
+                switch seen.inboxMood {
+                case .photos: startMoment(.peer, PerchMoments.peerLength)
+                case .projects: startMoment(.list, PerchMoments.listLength)
+                case .clear: startMoment(.muse, PerchMoments.museLength)
+                }
+            }
         }
-        arm()
+    }
+
+    /// In films nothing waits on a timer: what is over is cleared when something new comes.
+    private func expire() {
+        guard inFilm else { return }
+        let t = now()
+        if let act, t - act.since >= act.length {
+            self.act = nil
+            lastActivity = act.since + act.length
+        }
+        if let m = moment, t - m.since >= m.length {
+            moment = nil
+            if m.kind == .doze { asleep = true }
+        }
     }
 
     // ---- what the window shows ------------------------------------------------------------
@@ -691,30 +1093,43 @@ final class RavenStage: ObservableObject {
     struct Rest {
         var sprite: RavenSprite
         var kind: PerchKind
+        /// The picture it stands on (not for the pair, who stay where they landed).
+        var perch: Perch?
     }
 
-    /// The raven standing on this screen, as it stands at rest, if one does.
-    func restMuninn(_ p: RavenPlaces, screen: AppModel.Screen) -> Rest? {
+    /// The picture a raven stands on, on this screen, when it has room to.
+    func perch(_ p: RavenPlaces, screen: AppModel.Screen) -> Perch? {
         switch screen {
         case .done:
             guard let card = p.done else { return nil }
-            if pairStands { return Rest(sprite: .facing(PairFlight.muninnRest(card: card), mirrored: true), kind: .done) }
-            return Rest(sprite: .facing(Perches.rest(.done, card), mirrored: false), kind: .done)
+            return Perch(kind: .done, rect: card, unit: Perches.unit(.done, card))
         case .noCard:
-            if guardianStands, let tile = p.inbox {
-                return Rest(sprite: .facing(Perches.rest(.inbox, tile), mirrored: false), kind: .inbox)
+            if let tile = p.inbox {
+                guard let unit = p.unitAbove(tile, unit: Perches.inboxUnit, least: 0.05) else { return nil }
+                return Perch(kind: .inbox, rect: tile, unit: unit, badge: p.inboxBadge)
             }
-            if !guardianStands, !homeVisit, let card = p.waiting,
-               p.roomAbove(card, unit: Perches.waitingUnit) {
-                return Rest(sprite: .facing(Perches.rest(.waiting, card), mirrored: false), kind: .waiting)
+            if let card = p.waiting, p.roomAbove(card, unit: Perches.waitingUnit) {
+                return Perch(kind: .waiting, rect: card, unit: Perches.waitingUnit)
             }
             return nil
         case .card:
             guard let card = p.card, p.roomAbove(card, unit: Perches.cardUnit) else { return nil }
-            return Rest(sprite: .facing(Perches.rest(.card, card), mirrored: false), kind: .card)
+            return Perch(kind: .card, rect: card, unit: Perches.cardUnit)
         default:
             return nil
         }
+    }
+
+    /// The raven standing on this screen, as it stands at rest, if one does.
+    func restMuninn(_ p: RavenPlaces, screen: AppModel.Screen) -> Rest? {
+        if inLogo { return nil }
+        if screen == .done, pairStands, let card = p.done {
+            return Rest(sprite: .facing(PairFlight.muninnRest(card: card), mirrored: true), kind: .done)
+        }
+        guard let perch = perch(p, screen: screen) else { return nil }
+        let at = spot.kind == perch.kind ? spot : Spot()
+        return Rest(sprite: .facing(perch.rest(shift: at.shift, mirrored: at.mirrored), mirrored: at.mirrored),
+                    kind: perch.kind, perch: perch)
     }
 
     private func huginnRest(_ backup: CGRect) -> RavenSprite {
@@ -735,7 +1150,11 @@ final class RavenStage: ObservableObject {
         let frame = compose(t, p, screen: screen, outcome: outcome)
         guard let sprite = frame.sprites.last(where: { $0.tint == .muninn && $0.opacity > 0.5 }) else { return nil }
         let p = sprite.pose
-        return Seen(pose: p, mirrored: sprite.mirrored, standing: p.profile > 0.9 && p.fold > 0.9 && p.perched > 0.9,
+        // A raven turning round is taken as it will stand.
+        let mirrored = sprite.squash < 0 ? !sprite.mirrored : sprite.mirrored
+        var pose = p
+        if sprite.squash < 0 { pose.center.x = Perches.centerX(feet: sprite.pivot, unit: p.size, mirrored: mirrored) }
+        return Seen(pose: pose, mirrored: mirrored, standing: p.profile > 0.9 && p.fold > 0.9 && p.perched > 0.9,
                     asleep: asleep)
     }
 
@@ -745,10 +1164,14 @@ final class RavenStage: ObservableObject {
         return t - act.since < act.length
     }
 
-    private func orbitTime(_ t: Double, act: Act) -> Double {
+    /// Where the flight round the card being read is on its own clock.
+    private func orbitNow(_ t: Double) -> Double? {
         if let film = filmOrbitTime { return film }
-        if let clock = orbitClock { return clock.time(at: t) }
-        return t - act.since
+        return orbitClock?.time(at: t)
+    }
+
+    private func orbitTime(_ t: Double, act: Act) -> Double {
+        orbitNow(t) ?? (t - act.since)
     }
 
     /// Everything the stage draws at `t`.
@@ -789,24 +1212,69 @@ final class RavenStage: ObservableObject {
             flight.frame(at, logo: logo, into: &frame)
         case .seal:
             SealGlow.frame(at, into: &frame)
+        case .emerge:
+            guard let logo = p.logo, var flight = act.departure, let perch = perch(p, screen: screen) else {
+                return false
+            }
+            flight.feet = perch.home
+            flight.unit = perch.unit
+            frame.emptyLogo = flight.emptyLogo(at)
+            frame.sprites.append(.facing(flight.pose(at, logo: logo), mirrored: false))
         case .guardian:
-            guard let tile = p.inbox else { return false }
-            frame.sprites.append(.facing(GuardianFlight.landing(tile: tile, window: p.window).pose(at), mirrored: false))
+            guard let start = act.start, let perch = perch(p, screen: screen), perch.kind == .inbox else { return false }
+            let loop = PerchLoop(start: start, startMirrored: act.startMirrored, standing: act.startStanding,
+                                 feet: perch.home, unit: perch.unit)
+            frame.sprites.append(loop.sprite(at))
         case .reading:
             guard let orbit = p.ellipse, let ring = p.orbit, let started = act.reading else { return false }
             let glyph = p.orbitGlyph
             let flight = started.perched(on: CGRect(x: ring.midX - glyph.width / 2, y: ring.midY - glyph.height / 2,
                                                     width: glyph.width, height: glyph.height))
-            let pose = flight.pose(at, orbit: orbit, orbitTime: orbitTime(t, act: act))
-            frame.sprites.append(.facing(pose, mirrored: flight.start.mirrored && at < flight.takeoffEnd))
-        case .shy:
-            guard let flight = act.shy else { return false }
+            let pose = flight.pose(at, orbit: orbit, orbitTime: orbitTime(t, act: act), logo: p.logo)
+            flight.frame(at, into: &frame)
+            frame.sprites.append(.facing(pose, mirrored: flight.start.mirrored && at < flight.takeoffEnd
+                                            && flight.start.from == .perched))
+        case .settle:
+            guard let from = act.start, let perch = perch(p, screen: screen) else { return false }
+            frame.sprites.append(.facing(OrbitLanding(from: from).pose(at, feet: perch.home, unit: perch.unit),
+                                         mirrored: false))
+        case .edge:
+            guard let start = act.start, let rest = restMuninn(p, screen: screen) else { return false }
+            let flight = EdgeFlight(start: start, startMirrored: act.startMirrored,
+                                    feet: CGPoint(x: Perches.feetX(rest.sprite.pose, mirrored: rest.sprite.mirrored),
+                                                  y: rest.perch?.home.y ?? start.center.y),
+                                    landMirrored: rest.sprite.mirrored, edge: act.edge, peek: act.peek)
             frame.sprites.append(flight.sprite(at))
         case .logo:
             guard let logo = p.logo else { return false }
             LogoPlay.frame(at, logo: logo, into: &frame)
         }
         return true
+    }
+
+    /// The pose of a moment, `mt` seconds in, from the raven at rest.
+    private func momentPose(_ base: RavenPose, _ m: Moment, _ mt: Double, mirrored: Bool) -> RavenPose {
+        switch m.kind {
+        case .hop: return PerchMoments.hop(base, mt, height: min(12, max(6, 110 * base.size)))
+        case .sidehop: return PerchMoments.sidehop(base, mt, dx: m.dx, air: m.air, quiet: m.quiet)
+        case .glance: return PerchMoments.glance(base, mt)
+        case .recognize: return PerchMoments.recognize(base, mt)
+        case .peer: return PerchMoments.peer(base, mt)
+        case .list: return PerchMoments.list(base, mt)
+        case .muse: return PerchMoments.muse(base, mt)
+        case .nod: return PerchMoments.nod(base, mt)
+        case .regard:
+            // Toward the logo, up and to the left: in profile if it faces that way, or a
+            // look up over its shoulder.
+            var p = base
+            let k = PerchMoments.regard(mt)
+            p.look = Motion.mix(base.look, mirrored ? 0.8 : 0.12, k)
+            p.tilt = base.tilt + (mirrored ? 0.2 : 0.3) * k
+            p.blink = 1 - 0.92 * sin(.pi * Motion.e(mt, 0.95, 0.15))
+            return p
+        case .doze: return PerchMoments.doze(base, mt)
+        case .rouse: return PerchMoments.rouse(base, mt)
+        }
     }
 
     /// The raven at rest, with what it is doing now: asleep, a hop, a glance, looking at
@@ -818,18 +1286,15 @@ final class RavenStage: ObservableObject {
         if asleep { pose = PerchMoments.asleep(base) }
         if let m = moment {
             let mt = t - m.since
-            switch m.kind {
-            case .hop: pose = PerchMoments.hop(base, mt, height: min(12, max(6, 110 * base.size)))
-            case .glance: pose = PerchMoments.glance(base, mt)
-            case .doze: pose = PerchMoments.doze(base, mt)
-            case .rouse: pose = PerchMoments.rouse(base, mt)
-            }
+            pose = momentPose(base, m, mt, mirrored: sprite.mirrored)
+            if let from = m.from { pose = RavenPose.blend(from, pose, Motion.e(mt, 0, 0.14)) }
         }
-        if curious, !asleep, !sprite.mirrored, moment == nil {
-            let head = Perches.head(base, mirrored: false)
+        if curious, !asleep, moment == nil {
+            let head = Perches.head(base, mirrored: sprite.mirrored)
             var target = Follower.State()
             if let cursor {
-                let dx = cursor.x - head.x, dy = cursor.y - head.y
+                // Facing right, what is ahead of it is on the other side.
+                let dx = (cursor.x - head.x) * (sprite.mirrored ? -1 : 1), dy = cursor.y - head.y
                 if dx < -6 { target.look = -0.62 * min(1, (-dx - 6) / 64) }
                 if dx > 6 {
                     target.gaze = -min(1, (dx - 6) / 50)
@@ -844,6 +1309,19 @@ final class RavenStage: ObservableObject {
             if let at = tiltAt { pose.tilt += 0.2 * sin(.pi * Motion.e(t, at, 0.8)) }
         }
         sprite.pose = pose
+        // A hop that turns it round: in the air it turns, drawn narrower and then the other
+        // way, round the middle of its feet.
+        if let m = moment, m.kind == .sidehop, let old = m.turnFrom, old != sprite.mirrored {
+            let k = (t - m.since - PerchMoments.hopPush) / PerchMoments.turnTime
+            if k < 1 {
+                let feet = Perches.feetX(pose, mirrored: sprite.mirrored)
+                var turned = pose
+                turned.center.x = Perches.centerX(feet: feet, unit: pose.size, mirrored: old)
+                sprite = .facing(turned, mirrored: old)
+                sprite.squash = cos(.pi * min(max(k, 0), 1))
+                sprite.pivot = feet
+            }
+        }
         return sprite
     }
 
@@ -871,14 +1349,35 @@ final class RavenStage: ObservableObject {
         a.reading = reading
         switch kind {
         case .pair: a.length = PairFlight.length; pairStands = true
-        case .home: a.length = home?.length ?? 2
-        case .seal: a.length = SealGlow.length
-        case .guardian: a.length = GuardianFlight.length; guardianStands = true
-        case .reading: a.length = reading?.length ?? 1
+        case .home: a.length = home?.length ?? 2; inLogo = true
+        case .seal: a.length = SealGlow.length; inLogo = true
+        case .reading: a.length = reading?.length ?? 1; inLogo = false
         case .logo: a.length = LogoPlay.length
-        case .landing, .shy: break
+        case .landing, .emerge, .guardian, .settle, .edge: break
         }
-        if kind == .home || kind == .seal { homeVisit = true }
+        act = a
+    }
+
+    /// Out of the logo, by hand, from `since`.
+    func filmDeparture(since: Double, celebrate: Bool = false) {
+        guard let perch = perch(seen, screen: screen) else { return }
+        inLogo = false
+        spot = Spot(kind: perch.kind)
+        let departure = LogoDeparture(feet: perch.home, unit: perch.unit,
+                                      after: LogoDeparture.after(perch.kind, mood: seen.inboxMood),
+                                      celebrate: celebrate)
+        var a = Act(kind: .emerge, screen: screen, since: since, length: departure.length)
+        a.departure = departure
+        act = a
+    }
+
+    /// The raven resting in the logo, or not.
+    func filmInLogo(_ on: Bool) { inLogo = on }
+
+    /// From the flight round the card onto the card's screen, by hand.
+    func filmSettle(since: Double, from: RavenPose) {
+        var a = Act(kind: .settle, screen: screen, since: since, length: OrbitLanding.length)
+        a.start = from
         act = a
     }
 
@@ -892,7 +1391,14 @@ final class RavenStage: ObservableObject {
     func film(_ kind: MomentKind) {
         let length: Double = switch kind {
         case .hop: PerchMoments.hopLength
+        case .sidehop: PerchMoments.hopLength(air: 0.3)
         case .glance: PerchMoments.glanceLength
+        case .recognize: PerchMoments.recognizeLength
+        case .peer: PerchMoments.peerLength
+        case .list: PerchMoments.listLength
+        case .muse: PerchMoments.museLength
+        case .nod: PerchMoments.nodLength
+        case .regard: PerchMoments.regardLength
         case .doze: PerchMoments.dozeLength
         case .rouse: PerchMoments.rouseLength
         }
@@ -911,7 +1417,21 @@ final class RavenStage: ObservableObject {
         if point == nil { curious = point != nil || follow.moving }
     }
 
-    func filmShy() { startShy() }
+    /// A click on the raven, as the window would send it, at the film's time: the moment or
+    /// the flight it starts plays on the film's clock.
+    func filmTap(at point: CGPoint?) {
+        let wasFilm = filmTime
+        ravenTapped(at: point)
+        filmTime = wasFilm
+    }
+
+    func filmLogoTap() { logoTapped() }
+
+    /// What the raven would do by itself now, done at the film's time if it is due.
+    func filmWake() { wake() }
+
+    func filmCleared(finished: Bool, hid: Bool) { inboxCleared(finished: finished, hid: hid) }
+
     func filmSeen(_ places: RavenPlaces, screen: AppModel.Screen, outcome: DoneOutcome) {
         seen = places
         self.screen = screen
@@ -981,16 +1501,18 @@ struct RavenLayer: View {
                 ZStack(alignment: .topLeading) {
                     if let ghost = frame.ghost {
                         Group {
-                            if let outcome = ghost.outcome {
-                                DoneCard(outcome: outcome, height: ghost.card.height)
-                            } else {
-                                CardGlyph(color: Theme.amber)
+                            switch ghost.picture {
+                            case .done(let outcome): DoneCard(outcome: outcome, height: ghost.rect.height)
+                            case .card: CardGlyph(color: Theme.amber)
+                            case .inbox(let full, let badge):
+                                IconTile(symbol: full ? "tray.full" : "tray", size: ghost.rect.width,
+                                         badge: badge ? "checkmark" : nil)
                             }
                         }
-                        .frame(width: ghost.card.width, height: ghost.card.height)
+                        .frame(width: ghost.rect.width, height: ghost.rect.height)
                         .scaleEffect(ghost.scale)
                         .opacity(ghost.opacity)
-                        .position(x: ghost.card.midX, y: ghost.card.midY)
+                        .position(x: ghost.rect.midX, y: ghost.rect.midY)
                     }
                     Canvas { context, _ in
                         RavenMeter.mark()
@@ -1005,7 +1527,7 @@ struct RavenLayer: View {
                     .contentShape(Ellipse())
                     .frame(width: target.width, height: target.height)
                     .position(x: target.midX, y: target.midY)
-                    .onTapGesture { stage.ravenTapped() }
+                    .onTapGesture(coordinateSpace: .named(RootView.space)) { stage.ravenTapped(at: $0) }
             }
         }
         .frame(width: places.window.width, height: places.window.height, alignment: .topLeading)

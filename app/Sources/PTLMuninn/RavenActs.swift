@@ -69,7 +69,7 @@ struct StageFrame {
     /// A ring that spreads once from a drive's picture, 0 to 1.
     var ripples: [(center: CGPoint, progress: Double)] = []
     /// The card the raven stood on, going away once the card is ejected.
-    var ghost: (card: CGRect, outcome: DoneOutcome?, opacity: Double, scale: Double)?
+    var ghost: StageGhost?
     /// The logo's card without its raven, over the header's logo (0 none, 1 all of it).
     var emptyLogo = 0.0
     /// A golden light going once round the logo's card, 0 to 1.
@@ -184,7 +184,7 @@ enum PerchKind: Equatable {
     case card
     /// The grey card of the screen that waits for one.
     case waiting
-    /// The inbox's tile, once nothing is left to sort.
+    /// The inbox's tile on the home screen.
     case inbox
 }
 
@@ -298,6 +298,8 @@ struct HomeFlight {
         var outcome: DoneOutcome?
         /// Huginn, on the backup drive: he settles back into it.
         var huginn: RavenSprite?
+        /// The light round the logo's card: only for an eject, which it confirms.
+        var glow = true
     }
 
     var start: Start
@@ -371,7 +373,10 @@ struct HomeFlight {
     func frame(_ t: Double, logo: CGRect, into frame: inout StageFrame) {
         if let card = start.card {
             let away = Motion.e(t, 0.2, 0.45)
-            if away < 1 { frame.ghost = (card, start.outcome, 1 - away, 1 - 0.12 * away) }
+            if away < 1 {
+                frame.ghost = StageGhost(rect: card, picture: start.outcome.map { .done($0) } ?? .card,
+                                         opacity: 1 - away, scale: 1 - 0.12 * away)
+            }
         }
         if var huginn = start.huginn {
             let k = Motion.e(t, 0.05, 0.35)
@@ -389,7 +394,7 @@ struct HomeFlight {
         // is the same either way, so it is drawn as it came until it is nearly home.
         frame.sprites.append(.facing(pose, mirrored: start.mirrored && t < flightEnd - 0.3, opacity: shown))
         let g = (t - (sealEnd - 0.12)) / 0.5
-        if g > 0, g < 1 { frame.glow = g }
+        if start.glow, g > 0, g < 1 { frame.glow = g }
     }
 }
 
@@ -400,22 +405,6 @@ enum SealGlow {
         let g = t / 0.55
         if g > 0, g < 1 { frame.glow = g }
     }
-}
-
-// ---- the inbox's guardian ---------------------------------------------------------------------
-
-/// Nothing is left to sort, by your own hand: the raven flies in from the right, once round
-/// a small circle over the inbox's tile, and lands on its top edge, folds its wings, looks at
-/// you, tilts its head, blinks, and stays.
-enum GuardianFlight {
-    static func landing(tile: CGRect, window: CGSize) -> RavenLanding {
-        RavenLanding(from: CGPoint(x: window.width + 26, y: max(tile.minY - 110, 24)),
-                     feet: Perches.feet(.inbox, tile), unit: Perches.inboxUnit,
-                     mood: RavenLanding.Mood(dip: 16, tilt: 0.26, circle: 24, nod: 1), arrive: 0.95,
-                     startUnit: 0.095, launch: CGVector(dx: -90, dy: 6), approach: CGVector(dx: 96, dy: -84))
-    }
-
-    static let length = 0.95 + 1.15
 }
 
 // ---- Huginn and Muninn ----------------------------------------------------------------------
@@ -658,26 +647,43 @@ enum OrbitPath {
 /// being read, and becomes the raven that flies round it (`RavenOrbit` waits for it). The
 /// card is read from the first moment: only the picture waits.
 struct ReadingFlight {
+    /// Where it leaves from: standing on a picture, already flying, or out of the logo,
+    /// where it rested after an eject.
+    enum From: Equatable { case perched, flying, logo }
+
     struct Start {
         var pose: RavenPose
         var mirrored = false
         var asleep = false
+        var from = From.perched
+        /// The picture it stood on goes with the screen that waits: it stands, as it stood,
+        /// on the card being read. Off the inbox, it leaves from where the inbox was, and
+        /// the inbox's tile goes from under it.
+        var relocate = true
+        var ghost: StageGhost?
     }
 
     var start: Start
 
-    var wakeEnd: Double { start.asleep ? 0.75 : 0 }
-    var takeoffEnd: Double { wakeEnd + Takeoff.length }
-    var length: Double { takeoffEnd + 0.75 }
+    var wakeEnd: Double { start.from == .perched && start.asleep ? 0.75 : 0 }
+    var takeoffEnd: Double {
+        switch start.from {
+        case .perched: return wakeEnd + Takeoff.length
+        case .flying: return 0
+        case .logo: return LogoDeparture.wake
+        }
+    }
+    var length: Double { takeoffEnd + (start.from == .perched ? 0.75 : 0.85) }
 
     private func wings(_ t: Double) -> Double { RavenWings.steady(t + 0.4) }
 
     /// The screen that waits is gone the moment the card goes in: the raven stands, as it
     /// stood, on the top edge of the card being read, and wakes and leaves from there.
     func perched(on card: CGRect) -> ReadingFlight {
+        guard start.from == .perched, start.relocate else { return self }
         var flight = self
         let p = start.pose
-        let feet = CGPoint(x: p.center.x + RavenRig.feetMiddle * p.size,
+        let feet = CGPoint(x: Perches.feetX(p, mirrored: start.mirrored),
                            y: p.center.y + (RavenRig.feetDepth - p.dip) * p.size)
         let to = RavenLanding.feet(on: card)
         flight.start.pose.center.x += to.x - feet.x
@@ -698,8 +704,11 @@ struct ReadingFlight {
         return p
     }
 
-    /// `orbitTime`: where the flight round the card is on its own clock, now.
-    func pose(_ t: Double, orbit: OrbitPath.Ellipse, orbitTime: Double) -> RavenPose {
+    /// `orbitTime`: where the flight round the card is on its own clock, now. `logo`: the
+    /// header's logo, for a raven that leaves from it.
+    func pose(_ t: Double, orbit: OrbitPath.Ellipse, orbitTime: Double, logo: CGRect? = nil) -> RavenPose {
+        let rune = logo.map { LogoGeometry.rune(in: $0) } ?? start.pose
+        if start.from == .logo, t < takeoffEnd { return LogoDeparture.opening(rune, t) }
         if t < wakeEnd {
             var p = start.pose
             p.tuck = start.pose.tuck * (1 - Motion.e(t, 0, 0.3))
@@ -717,12 +726,24 @@ struct ReadingFlight {
         // Where the raven round the card will be when this flight ends: it meets it there.
         let end = OrbitPath.pose(time: orbitTime + length - t, orbit)
         let rise = CGVector(dx: (end.center.x - start.pose.center.x) * 0.08, dy: -32)
-        if t < takeoffEnd {
+        if start.from == .perched, t < takeoffEnd {
             return Takeoff.pose(awake, t - wakeEnd, rise: rise, wings: { wings($0 + wakeEnd) })
         }
-        let off = Takeoff.pose(awake, Takeoff.length, rise: rise, wings: { wings($0 + wakeEnd) })
+        let off: RavenPose
+        let away: CGVector
+        switch start.from {
+        case .perched:
+            off = Takeoff.pose(awake, Takeoff.length, rise: rise, wings: { wings($0 + wakeEnd) })
+            away = Motion.unit(rise)
+        case .flying:
+            off = start.pose
+            away = Motion.along(start.pose.heading, 1)
+        case .logo:
+            off = LogoDeparture.opening(rune, takeoffEnd)
+            away = Motion.unit(CGVector(dx: 0.8, dy: 0.6))
+        }
         let span = length - takeoffEnd
-        let p1 = Motion.offset(off.center, Motion.unit(rise), 60)
+        let p1 = Motion.offset(off.center, away, 60)
         let arriving = Motion.along(end.heading, 1)
         let p2 = Motion.offset(end.center, arriving, -70)
         func at(_ time: Double) -> CGPoint {
@@ -735,6 +756,10 @@ struct ReadingFlight {
                                  heading: way.heading, time: 0, bank: way.bank)
         p.sweep = wings(t)
         p.sweepTips = wings(t - RavenWings.lag)
+        // Out of the logo or already in the air: from the pose it was in, not at once.
+        if start.from != .perched {
+            p = RavenPose.blend(off, p, Motion.e(t, takeoffEnd, 0.2))
+        }
         // The last moment: onto the orbit's own raven, exactly.
         let onto = OrbitPath.pose(time: orbitTime, orbit)
         let k = Motion.e(t, length - 0.35, 0.35)
@@ -746,68 +771,23 @@ struct ReadingFlight {
         p.sweepTips = Motion.mix(p.sweepTips, onto.sweepTips, k)
         return p
     }
-}
 
-// ---- shy ------------------------------------------------------------------------------------
-
-/// Clicked twice: the raven takes off, flies once round a small, flat circle seen in
-/// perspective, down in front of its picture and back (larger on the near side, never
-/// higher than it took off, so the words above stay clear), lands where it stood, then
-/// tilts its head at you.
-struct ShyFlight {
-    struct Start {
-        var pose: RavenPose
-        var mirrored = false
+    /// What else goes with it: the logo empty while the raven leaves it, the inbox's tile
+    /// going from under its feet.
+    func frame(_ t: Double, into frame: inout StageFrame) {
+        if start.from == .logo {
+            frame.emptyLogo = Motion.e(t, 0, 0.06) * (1 - Motion.e(t, takeoffEnd + 0.25, 0.3))
+        }
+        if var ghost = start.ghost {
+            // Gone as his feet leave it: it stands over the card being read.
+            let away = Motion.e(t, wakeEnd + 0.1, 0.3)
+            if away < 1 {
+                ghost.opacity *= 1 - away
+                ghost.scale *= 1 - 0.1 * away
+                frame.ghost = ghost
+            }
+        }
     }
-
-    var start: Start
-
-    static let loopTime = 0.85, arrive = 0.6
-    var loopStart: Double { Takeoff.length }
-    var landingStart: Double { loopStart + Self.loopTime }
-    var length: Double { landingStart + Self.arrive + 1.15 }
-
-    private func wings(_ t: Double) -> Double { RavenWings.steady(t + 0.4) }
-    /// It drops off its perch a little, so its wings stay clear of the words above.
-    private var rise: CGVector { CGVector(dx: 0, dy: 8) }
-    private var radius: Double { max(26, 380 * start.pose.size) }
-
-    private var rest: RavenPose { start.pose }
-
-    func pose(_ t: Double) -> RavenPose {
-        if t < loopStart { return Takeoff.pose(rest, t, rise: rise, wings: wings) }
-        let off = Takeoff.pose(rest, Takeoff.length, rise: rise, wings: wings)
-        // From where it took off, the circle's highest and farthest point: to the left,
-        // down in front of its picture, and back up. Never higher than the takeoff.
-        let rx = radius * 1.2, ry = radius * 0.46
-        let middle = CGPoint(x: off.center.x, y: off.center.y + ry)
-        func phi(_ time: Double) -> Double {
-            -.pi / 2 - 2 * .pi * min(max((time - loopStart) / Self.loopTime, 0), 1)
-        }
-        func at(_ time: Double) -> CGPoint {
-            let a = phi(time)
-            return CGPoint(x: middle.x + rx * cos(a), y: middle.y + ry * sin(a))
-        }
-        if t < landingStart {
-            let way = Motion.flown(at, at: t)
-            let unit = off.size * (1 + 0.05 * (sin(phi(t)) + 1))
-            var p = RavenPose.flying(way.center, unit: unit, heading: way.heading, time: 0, bank: way.bank)
-            p.sweep = wings(t)
-            p.sweepTips = wings(t - RavenWings.lag)
-            return p
-        }
-        let landing = RavenLanding(from: at(landingStart), feet: CGPoint(
-                                       x: start.pose.center.x + RavenRig.feetMiddle * start.pose.size,
-                                       y: start.pose.center.y + RavenRig.feetDepth * start.pose.size),
-                                   unit: start.pose.size, mood: RavenLanding.Mood(dip: 12, tilt: 0.28, circle: 0, nod: 1),
-                                   arrive: Self.arrive, startUnit: off.size, launch: CGVector(dx: 0, dy: -8),
-                                   approach: CGVector(dx: start.mirrored ? -40 : 40, dy: -10),
-                                   wingTime: landingStart + 0.4)
-        return landing.pose(t - landingStart)
-    }
-
-    /// Facing as it stood all the way: from above, it is the same either way.
-    func sprite(_ t: Double) -> RavenSprite { .facing(pose(t), mirrored: start.mirrored) }
 }
 
 // ---- the logo comes alive ----------------------------------------------------------------------

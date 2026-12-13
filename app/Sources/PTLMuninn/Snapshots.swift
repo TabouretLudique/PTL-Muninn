@@ -305,7 +305,7 @@ enum Snapshots {
         try? data.write(to: url)
     }
 
-    private static let ffmpeg = ["/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg"]
+    static let ffmpeg = ["/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg"]
         .first { FileManager.default.isExecutableFile(atPath: $0) }
 
     /// Draws `frames` pictures and puts them together. With ffmpeg the colours are chosen once

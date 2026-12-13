@@ -160,8 +160,11 @@ final class AppModel: ObservableObject {
     /// goes back into the logo. A card pulled out, or an eject that failed, does not count.
     @Published private(set) var ejected = 0
     /// One more each time "Clear the rest" or "Hide for now" was done: the raven may come
-    /// to guard an inbox with nothing left to sort.
+    /// to guard an inbox with nothing left to sort, or nod at a project put aside.
     @Published private(set) var inboxCleared = 0
+    /// Which of the two it was, the last time.
+    private(set) var lastSorting = Sorting.clear
+    enum Sorting { case clear, hide }
     @Published var result: JSONValue = .null
     /// The run on screen was started from the plan in `plan`, not picked up again.
     @Published var runIsOfPlan = false
@@ -680,6 +683,11 @@ final class AppModel: ObservableObject {
     /// The inbox, with no card in, says all caught up.
     var inboxCaughtUp: Bool { screen == .noCard && overview.inboxCaughtUp }
 
+    /// With no card in, nothing waits on the home screen: not in the inbox, its clips or a
+    /// project. After an import into projects only, the inbox was never sorted: this is
+    /// still the end of the work there.
+    var homeClear: Bool { screen == .noCard && overview.homeClear }
+
     /// The window came back to the front, after a cull in another app: look again now.
     func lookAgain() {
         guard screen == .noCard, !working, !looking, let client else { return }
@@ -706,6 +714,7 @@ final class AppModel: ObservableObject {
             self.homeNote = t("home.cleared", [
                 "n": out["moved"].int,
                 "folder": URL(fileURLWithPath: out["to"].string).lastPathComponent])
+            self.lastSorting = .clear
             self.inboxCleared += 1
         }
     }
@@ -1025,6 +1034,7 @@ final class AppModel: ObservableObject {
             _ = try await client.call("project_done", ["folder": row["folder"].string, "done": true])
             await self.loadOverview(client)
             self.doneProject = row
+            self.lastSorting = .hide
             self.inboxCleared += 1
         }
     }

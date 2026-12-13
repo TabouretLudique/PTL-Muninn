@@ -104,10 +104,13 @@ struct RootView: View {
                 duetEligible: fromCopy && DuetCheck.eligible(runs: [model.before, model.result], safe: model.safe),
                 outcome: model.doneOutcome))
         }
-        // "Clear the rest" or "Hide for now" answered: nothing left to sort brings the guardian.
-        // Told once the change of screen that came with it was told, whatever their order.
+        // "Clear the rest" or "Hide for now" answered: nothing left to do brings the guardian,
+        // a project put aside with more to do a nod. Told once the change of screen that came
+        // with it was told, whatever their order.
         .onChange(of: model.inboxCleared) { _, _ in
-            DispatchQueue.main.async { stage.inboxCleared(caughtUp: model.inboxCaughtUp) }
+            DispatchQueue.main.async {
+                stage.inboxCleared(finished: model.homeClear, hid: model.lastSorting == .hide)
+            }
         }
         .onAppear {
             stage.ejectsSeen = model.ejected
@@ -806,17 +809,14 @@ struct CardScreen: View {
     }
 
     var body: some View {
-        if nothingNew {
+        // The card above the title, as large as the window allows: smaller in a small
+        // window, and left out before anything would have to scroll. With nothing new on
+        // it, the same card: the raven stands on it as on a card it knows.
+        ViewThatFits(in: .vertical) {
+            page(card: 44)
+            page(card: 34)
+            page(card: 26)
             page(card: nil)
-        } else {
-            // The card above the title, as large as the window allows: smaller in a small
-            // window, and left out before anything would have to scroll.
-            ViewThatFits(in: .vertical) {
-                page(card: 44)
-                page(card: 34)
-                page(card: 26)
-                page(card: nil)
-            }
         }
     }
 
@@ -828,7 +828,7 @@ struct CardScreen: View {
         return Page(title: nothingNew ? t("card.title.nothing") : t("card.title.new"), subtitle: subtitle,
              mark: card.map { height in
                  AnyView(CardGlyph(color: Theme.amber).frame(width: height * 580 / 780, height: height)
-                    .ravenPlace(height >= 40 ? .card : nil)
+                    .ravenCard(height >= 40, known: nothingNew)
                     .accessibilityHidden(true))
              },
              lead: nothingNew ? AnyView(CheckMark()) : nil) {

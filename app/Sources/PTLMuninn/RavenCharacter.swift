@@ -35,6 +35,10 @@ struct RavenSprite {
     var tint: RavenRig.Tint = .muninn
     var mirrored = false
     var opacity = 1.0
+    /// Turning round where it stands: drawn this much as wide (to -1, the other way round),
+    /// round the window's `pivot` across.
+    var squash = 1.0
+    var pivot: CGFloat = 0
 
     /// `pose` as the window sees it, drawn facing right when `mirrored`.
     static func facing(_ pose: RavenPose, mirrored: Bool, tint: RavenRig.Tint = .muninn,
@@ -51,6 +55,11 @@ struct RavenSprite {
         guard opacity > 0.001 else { return }
         var context = context
         if opacity < 1 { context.opacity = opacity }
+        if squash != 1 {
+            context.translateBy(x: pivot, y: 0)
+            context.scaleBy(x: squash, y: 1)
+            context.translateBy(x: -pivot, y: 0)
+        }
         if mirrored {
             context.translateBy(x: 2 * pose.center.x, y: 0)
             context.scaleBy(x: -1, y: 1)

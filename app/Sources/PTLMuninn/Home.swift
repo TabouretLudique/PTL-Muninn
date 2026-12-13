@@ -27,10 +27,20 @@ extension JSONValue {
 
     /// Nothing waits in the inbox, in its clips or in a project, and photos were sorted
     /// there: what the inbox's title calls all caught up.
-    var inboxCaughtUp: Bool {
+    var inboxCaughtUp: Bool { homeClear && inboxSorted }
+
+    /// Nothing waits in the inbox, in its clips or in a project, sorted there or not.
+    var homeClear: Bool {
         guard self["working"]["connected"].bool else { return false }
         return inboxFolder("to_cull")["photos"].int == 0 && inboxFolder("to_import")["photos"].int == 0
-            && self["videos_inbox"]["videos"].int == 0 && self["projects"].array.isEmpty && inboxSorted
+            && self["videos_inbox"]["videos"].int == 0 && self["projects"].array.isEmpty
+    }
+
+    /// What waits, as the raven on the inbox sees it: photos or clips first, then projects.
+    var inboxMood: InboxMood {
+        if inboxFolder("to_cull")["photos"].int + inboxFolder("to_import")["photos"].int
+            + self["videos_inbox"]["videos"].int > 0 { return .photos }
+        return self["projects"].array.isEmpty ? .clear : .projects
     }
 
     /// One folder of the inbox, as the overview lists it: `to_cull`, `to_import`, `to_delete`.
@@ -126,9 +136,10 @@ struct HomeScreen: View {
                             ? t("home.subtitle.both", ["inbox": photosInbox, "videos": videosInbox, "drive": drive])
                         : t("home.subtitle", ["inbox": photosOnly ? photosInbox : videosInbox,
                                               "drive": drive]) + dates,
+                    // The raven's perch, whatever waits: it looks at what does.
                     mark: AnyView(IconTile(symbol: waits ? "tray.full" : "tray", size: 64,
                                            badge: waits ? nil : "checkmark")
-                        .ravenPlace(caughtUp ? .inbox : nil))) {
+                        .ravenInbox(o.inboxMood, badge: !waits))) {
             Fits {
                 VStack(alignment: .leading, spacing: 12) {
                     if !projects.isEmpty {
