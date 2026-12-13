@@ -504,6 +504,54 @@ enum RavenRig {
     private static let eye = (x: -30.0, y: -8.0, depth: 38.0)
     /// The beak's width at its base, either side of the middle.
     private static let beakWidth = 23.0
+    /// How far the beak's tip dips seen from the front, for each unit of its length, so
+    /// from the front it hangs a little below its base, as a raven's does.
+    private static let beakDip = 0.18
+    /// How much darker than the amber the beak is once the head is turned to you: a
+    /// little, so it stays part of the face.
+    private static let beakShade = 0.6
+
+    /// The beak as a solid, cut across into slices from its base (the face) to its tip:
+    /// where each slice is along the head, its top on the culmen and its bottom on the
+    /// lower mandible, exactly as the head's outline has them, and its width either side of
+    /// the middle, narrowing to the tip.
+    private static let beakSlices: [(x: Double, top: Double, bottom: Double, width: Double)] = {
+        func sampled(_ q: [CGPoint]) -> [CGPoint] {
+            (0...240).map { i in
+                let t = Double(i) / 240, u = 1 - t
+                let a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t
+                return CGPoint(x: a * q[0].x + b * q[1].x + c * q[2].x + d * q[3].x,
+                               y: a * q[0].y + b * q[1].y + c * q[2].y + d * q[3].y)
+            }
+        }
+        // Both run along x one way only, so each has one height at each x.
+        let culmen = sampled([sideHead[18], sideHead[19], sideHead[20], sideHead[21]])
+        let mandible = sampled([sideHead[0], sideHead[1], sideHead[2], sideHead[3]])
+        func height(_ curve: [CGPoint], at x: Double) -> Double {
+            for (p, q) in zip(curve, curve.dropFirst()) where (p.x - x) * (q.x - x) <= 0 && p.x != q.x {
+                return p.y + (q.y - p.y) * (x - p.x) / (q.x - p.x)
+            }
+            return abs(curve[0].x - x) < abs(curve[curve.count - 1].x - x) ? curve[0].y : curve[curve.count - 1].y
+        }
+        let base = sideHead[3].x, tip = sideHead[0].x, count = 40
+        return (0..<count).map { k in
+            let s = Double(k) / Double(count - 1)
+            let x = base + (tip - base) * s
+            return (x, height(culmen, at: x), height(mandible, at: x), beakWidth * pow(1 - s, 0.7))
+        }
+    }()
+
+    /// A slice of the beak seen from its tip: points round it, each how far to the side
+    /// (its width 1) and how far down it (0 its top, 1 its bottom). Rounded at the top,
+    /// broadest a little below it, narrowing to a flat bottom, so from the front the beak
+    /// is broad where it meets the face and tapers down to its tip.
+    private static let beakSection: [(side: Double, down: Double)] = {
+        func width(_ t: Double) -> Double {
+            t <= 0.2 ? pow(t / 0.2, 0.4) : 1 - 0.62 * pow((t - 0.2) / 0.8, 1.5)
+        }
+        let downs = [0.005, 0.02, 0.05, 0.1, 0.2, 0.35, 0.5, 0.65, 0.8, 1]
+        return [(0, 0)] + downs.flatMap { t in [(width(t), t), (-width(t), t)] }
+    }()
     /// How far the head settles into the shoulders, down and back, once turned to you.
     private static let settle = CGVector(dx: 6, dy: 14)
 
@@ -665,6 +713,8 @@ enum RavenRig {
         var front = [place.path(tail), place.path(bodyOutline), place.path(Outline(head.prefix(topHead.count)))]
         if let skull = side.skull { front.append(place.circle(skull.center, skull.radius)) }
         if let neck = side.neck { front.append(place.path(neck)) }
+        // The beak, once it is drawn on its own: filled after the eyes, in its own colour.
+        let beak = side.beak.map { (path: place.path($0.outline), shade: $0.shade) }
 
         // The far wing, behind. Seen from the side, a thin gap of the background parts it
         // from the body and the head in front, so a wing crossing behind the head never
@@ -675,7 +725,9 @@ enum RavenRig {
             context.drawLayer { layer in
                 layer.fill(place.path(far), with: amber)
                 layer.blendMode = .destinationOut
-                for part in front { layer.stroke(part, with: .color(.black), lineWidth: gap) }
+                for part in front + (beak.map { [$0.path] } ?? []) {
+                    layer.stroke(part, with: .color(.black), lineWidth: gap)
+                }
             }
         } else {
             context.fill(place.path(far), with: amber)
@@ -701,11 +753,9 @@ enum RavenRig {
                              with: dark)
             }
         }
-        // The beak, once the head turns toward you: then it is in front of the face, a
+        // The beak, once the head turns toward you: one shape in front of the face, a
         // little darker, so it can be seen there.
-        if let beak = side.beak {
-            for piece in beak.pieces { context.fill(place.path(piece), with: .color(darker(beak.shade))) }
-        }
+        if let beak { context.fill(beak.path, with: .color(darker(beak.shade))) }
     }
 
     // ---- the side of the head ----
@@ -714,7 +764,7 @@ enum RavenRig {
         var head: Outline
         var eyes: [(center: CGPoint, width: Double)]
         var skull: (center: CGPoint, radius: CGFloat)?
-        var beak: (pieces: [Outline], shade: Double)?
+        var beak: (outline: Outline, shade: Double)?
         var neck: Outline?
     }
 
@@ -722,7 +772,9 @@ enum RavenRig {
     /// face to the front) and tilted: the beak shortens toward you, the near eye moves
     /// across the face and the far eye comes round from behind the beak, both whole once
     /// the face is to the front. It settles a little into the shoulders as it turns; the
-    /// neck's base stays with the body, and the neck part fills between them.
+    /// neck's base stays with the body, and the neck part fills between them. Once it
+    /// turns, the beak is its own shape: the outline of the head closes across its base,
+    /// inside it, so only the one beak is ever seen.
     private static func sideView(_ pose: RavenPose) -> SideView {
         let yaw = pose.look * .pi / 2
         let cy = cos(yaw), sy = sin(yaw)
@@ -750,6 +802,18 @@ enum RavenRig {
         func facing(_ p: CGPoint) -> CGPoint {
             let x = (p.x - c.x) * grown, y = (p.y - c.y) * grown
             return CGPoint(x: c.x + x * ct - y * st + down.dx, y: c.y + x * st + y * ct + down.dy)
+        }
+
+        // A point of the beak, turned whole with the head: its length shortens as `turned`
+        // shortens it, and from the front it dips a little toward you.
+        let base = sideHead[3].x, dip = beakDip * sy * sy
+        func onBeak(_ p: CGPoint, depth: Double = 0) -> (x: Double, y: Double) {
+            let x = p.x - c.x
+            let ahead = RavenPose.ease((-x - 0.8 * r) / (0.8 * r))
+            return (x * (cy + (beakCos - cy) * ahead) + depth * sy, p.y - c.y + max(base - p.x, 0) * dip)
+        }
+        func placed(_ p: (x: Double, y: Double)) -> CGPoint {
+            CGPoint(x: c.x + p.x * ct - p.y * st + down.dx, y: c.y + p.x * st + p.y * ct + down.dy)
         }
 
         var view = SideView(head: sideHead.map { turned($0) }, eyes: [])
@@ -785,21 +849,43 @@ enum RavenRig {
         }
         if pose.look > 0.001 {
             view.skull = (CGPoint(x: c.x + down.dx, y: c.y + down.dy), skullRadius * CGFloat(grown))
-            // The beak along its middle (the same curves as the head's), and its base, as
-            // wide as the beak, seen more as the head turns.
-            let tip = sideHead[0], gape = sideHead[3], brow = sideHead[18]
-            let middle: Outline = [brow, sideHead[19], sideHead[20], tip, sideHead[1], sideHead[2], gape]
-                + straight(gape, brow)
-            let base = CGPoint(x: (brow.x + gape.x) / 2 + 6, y: (brow.y + gape.y) / 2)
-            let width: Outline = [turned(brow, whole: true)]
-                + straight(turned(brow, whole: true), turned(base, depth: beakWidth, whole: true))
-                + straight(turned(base, depth: beakWidth, whole: true), turned(gape, whole: true))
-                + straight(turned(gape, whole: true), turned(base, depth: -beakWidth, whole: true))
-                + straight(turned(base, depth: -beakWidth, whole: true), turned(brow, whole: true))
-            view.beak = ([middle.map { turned($0, whole: true) }, width],
-                         RavenPose.ease((pose.look - 0.1) / 0.5))
+            // The head closes across the base of the beak, a little inside it, and the beak
+            // is drawn on its own over it: its outline, and so the beak, is the same at the
+            // turn's first moment as in profile.
+            let gape = sideHead[3], brow = sideHead[18]
+            let inside = CGPoint(x: base - 10, y: (gape.y + brow.y) / 2)
+            let closing = [inside] + straight(inside, gape) + [brow] + straight(brow, inside)
+            for (i, p) in zip([0, 1, 2, 3, 18, 19, 20, 21], closing) { view.head[i] = placed(onBeak(p)) }
+            // The beak: every slice, turned, and all of them together. The beak is round
+            // everywhere (its outline from the side bows outward all round), so what is seen
+            // of it is the outline round them all.
+            let corners = hull(beakSlices.flatMap { s -> [(x: Double, y: Double)] in
+                let top = onBeak(CGPoint(x: s.x, y: s.top)), bottom = onBeak(CGPoint(x: s.x, y: s.bottom))
+                return beakSection.map { (top.x + $0.side * s.width * sy, top.y + $0.down * (bottom.y - top.y)) }
+            }).map(placed)
+            let outline = [corners[0]] + zip(corners, corners.dropFirst()).flatMap { straight($0, $1) }
+            view.beak = (outline, beakShade * RavenPose.ease((pose.look - 0.1) / 0.5))
         }
         return view
+    }
+
+    /// The outline round `points`, the smallest that holds them all, in order round it.
+    private static func hull(_ points: [(x: Double, y: Double)]) -> [(x: Double, y: Double)] {
+        let sorted = points.sorted { $0.x != $1.x ? $0.x < $1.x : $0.y < $1.y }
+        guard sorted.count > 2 else { return sorted }
+        func cross(_ o: (x: Double, y: Double), _ a: (x: Double, y: Double), _ b: (x: Double, y: Double)) -> Double {
+            (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x)
+        }
+        var lower: [(x: Double, y: Double)] = [], upper: [(x: Double, y: Double)] = []
+        for p in sorted {
+            while lower.count >= 2 && cross(lower[lower.count - 2], lower[lower.count - 1], p) <= 0 { lower.removeLast() }
+            lower.append(p)
+        }
+        for p in sorted.reversed() {
+            while upper.count >= 2 && cross(upper[upper.count - 2], upper[upper.count - 1], p) <= 0 { upper.removeLast() }
+            upper.append(p)
+        }
+        return Array(lower.dropLast()) + Array(upper.dropLast())
     }
 
     // ---- the wings and the tail ----

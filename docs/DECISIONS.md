@@ -1097,6 +1097,22 @@ shortens a little later than the skull turns, so at three quarters it still
 shows while the far eye comes into view. At the real size the head and the
 eyes read right, so they kept their size and place.
 
+**The beak, on the third review.** Pierre: "make the perched raven's beak read
+as one continuous shape throughout the turn. The amber head outline currently
+still contains the profile beak while a separate darker beak is drawn over
+it", so an amber tip stuck out from under the darker one at three quarters.
+"Keep the long profile beak. As the head turns, foreshorten that same shape
+smoothly. Facing forward, give it a broader upper base and a tapered lower tip
+with a slight downward hook. Avoid a symmetrical diamond." So once the head
+turns, the head's outline closes across the base of the beak, inside it, and
+the beak is drawn on its own: a solid made of slices taken from the profile
+beak itself, each slice rounded at the top and broadest just below it, turned
+with the head, and seen as the outline round all of them. One outline, so
+there is never a second edge; from the side it is exactly the profile beak.
+From the front its tip dips a little toward you, so it hangs below its broad
+base like a raven's. Its darker amber is 60 percent of the way to the
+feather's, so it stays part of the face.
+
 **Light on the battery.** One function of the time gives every value, on the
 Mac's monotonic clock, starting at 0 each time the welcome is shown. It is
 redrawn at most 60 times a second while the raven moves, not at all during
