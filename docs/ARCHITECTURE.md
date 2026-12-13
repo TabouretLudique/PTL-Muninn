@@ -298,6 +298,7 @@ built from the engine's codes and counts.
 | `SettingsScreen.swift` | the two drives, what the backup drive gets (the card as it is, or each import in the same folders) and when it is copied, the words between braces, the file names (per kind, a switch "Rename on import" and, while it is on, the box to type how with the engine's example under it), the tree of the working drive (the words between braces inside its box, folders typed in place, the engine's example under each pattern, the choice of camera folders, the Videos Inbox, the project folder with its two folders, the folders added to every new one, the words of your own, "In a project, photos go to" (`ProjectPhotos`) and the choice of having project folders at all), what a clean import takes (with "Ask where to import") (what makes a photo a rated or marked one, older photos and videos, the XML files of clips, under a line that says a field backup takes the whole card), the language |
 | `Raven.swift` | the raven, the card and the drive drawn from the icon's outlines: the short flight on the starting screen, the progress bar of a copy (`RavenBar`, drawn by `BarPicture`, following the engine through `BarFlight`), and the turn round the card or the drive while it is read (`RavenOrbit`); the last two draw the welcome's raven |
 | `Pacing.swift` | made-up words of the engine in the rhythm of a real copy (`EngineFeed`), for the films and `--pacing`, the trial that measures how evenly the moving ravens are drawn |
+| `Landing.swift` | the landing page's pictures and films (`--landing`), with their made-up card and drives |
 | `RavenCharacter.swift` | the welcome's raven for the other screens: `RavenFigure` and `RavenSprite` draw a `RavenPose` anywhere (Muninn's amber or Huginn's honey gold, facing either way), `RavenPose.flying` and `.perched` make its poses, `RavenWings` its beats and glides; what became of the card (`DoneOutcome`), the card of the done screen with its badge (`DoneMark`, `DoneCard`), and the raven's flight from one place to a perch (`RavenLanding`) |
 | `RavenStage.swift` | the director: which raven moment plays now (`RavenStage`), where the screens' cards, drives, inbox and logo are (`.ravenPlace`, `RavenPlaces`), Huginn's memory (`DuetCheck`, `DuetLedger`), and the one layer over the window that draws every raven but the welcome's, the bar's and the reading circle's (`RavenLayer`) |
 | `RavenActs.swift` | the moments themselves, each a pure function of time: perches, takeoff, home to the rune (`HomeFlight`, `SealGlow`, `LogoGeometry`), Huginn and Muninn (`PairFlight`), the flight to the card being read from a perch, the air or the logo (`ReadingFlight`, `OrbitPath`), the logo's play, the perched moments (hop, glance, sleep, waking) and the feather (`FeatherFall`) |
@@ -733,6 +734,12 @@ the app quits, as Sparkle always does.
   `docs/screens/` holds the last set. Look at them
   after any change to a screen, and in each language once it is translated:
   this is how to see that a longer sentence still fits.
+- `PTLMuninn --landing <folder>` draws the pictures and films of the landing page with
+  the window's own screens and raven, and made-up answers that name no real drive: a
+  "Photo SSD", a "Backup SSD", a Sony card of 412 photos and 18 clips, Lisbon and Moorea
+  (`Landing.swift`). The films come out as numbered pictures, 30 a second, in
+  `frames/`, for MP4 and WebM files; `MUNINN_LANDING_ONLY=hero,inbox` makes only those.
+  English unless `--language` is given. It reads no card and writes only in `<folder>`.
 - `PTLMuninn --failure-check` gives every error case (a code, its details) to
   `Failures` and checks the sentence it picks, then says each in the seven
   languages with no value left out. It opens no window and writes nothing.

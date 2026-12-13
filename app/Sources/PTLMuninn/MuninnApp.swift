@@ -22,10 +22,16 @@ enum Main {
             NSApplication.shared.run()
         }
         if args.contains("--snapshot") || args.contains("--film") || args.contains("--selftest")
-            || args.contains("--pacing") {
+            || args.contains("--pacing") || args.contains("--landing") {
             // Pictures and trials leave no trace in what the app remembers.
             L10n.shared.remember = false
             if let language = value("--language") { L10n.shared.language = language }
+        }
+        if let folder = value("--landing") {
+            // The landing page is in English unless a language is asked for.
+            if value("--language") == nil { L10n.shared.language = "en" }
+            MainActor.assumeIsolated { Snapshots.landing(into: folder) }
+            exit(0)
         }
         if let folder = value("--snapshot") {
             MainActor.assumeIsolated { Snapshots.render(into: folder) }
