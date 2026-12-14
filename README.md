@@ -41,7 +41,7 @@ card yet" until it can prove otherwise.
   by their content, not their name, so a renamed file is still known.
 - **Two ways to bring a card in:**
   - **Clean import.** New photos go to `Photos Inbox/To Cull`, renamed with
-    their date (`20261204-DSC01234.ARW`). If you already rated photos in the
+    their date (`20261204-IMG_1234.DNG`). If you already rated photos in the
     camera, those can go straight to `To Import`. Videos go to
     `Videos Inbox/To Organize/<day>/<camera>`. Sidecar files (XMP, WAV and
     others) travel with their photo or clip.
@@ -121,13 +121,13 @@ With the default settings (every name below can be changed):
 ```
 Working drive
 ├── Photos Inbox
-│   ├── To Cull              new photos, renamed: 20261204-DSC01234.ARW
+│   ├── To Cull              new photos, renamed: 20261204-IMG_1234.DNG
 │   ├── To Import            photos you already rated or marked in the camera
 │   └── To delete            what "Clear the rest" moved out of To Cull
 ├── Videos Inbox
 │   └── To Organize
 │       └── 2026-12-04
-│           └── ILCE-7M4     one folder per camera
+│           └── CAM-B200     one folder per camera
 ├── Card Backups
 │   └── 2026-12-04 Camera card   a field backup: the card as it is
 └── 2026-12-00-Lisbon            a project folder, made only when you ask

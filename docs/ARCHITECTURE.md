@@ -71,7 +71,7 @@ name patterns are not in the tree: a file gets its name whichever folder it
 goes to, so they have their own part above it ("1. File names"), each with the
 engine's example for a file of a given day. A camera's folder is drawn as
 "Camera A" or "Camera B" with the name the engine gives it as the example: the
-name is what the camera writes in its files (ILCE-7M4 for a Sony A7 IV), and
+name is what the camera writes in its files (a model code, such as CAM-B200), and
 Muninn keeps no list of the names cameras are sold under.
 
 Marked photos of a card already culled go straight into the To Import folder
@@ -740,7 +740,8 @@ the app quits, as Sparkle always does.
   this is how to see that a longer sentence still fits.
 - `PTLMuninn --landing <folder>` draws the pictures and films of the landing page with
   the window's own screens and raven, and made-up answers that name no real drive: a
-  "Photo SSD", a "Backup SSD", a Sony card of 412 photos and 18 clips, Lisbon and Moorea
+  "Working SSD" ("SSD de travail" in French), a "Backup SSD", a "Camera card" of 412
+  photos and 18 clips, Lisbon and Moorea
   (`Landing.swift`). The films come out as numbered pictures, 30 a second, in
   `frames/`, for MP4 and WebM files; `MUNINN_LANDING_ONLY=hero,inbox` makes only those.
   English unless `--language` is given. It reads no card and writes only in `<folder>`.

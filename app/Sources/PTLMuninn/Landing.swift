@@ -4,7 +4,7 @@ import SwiftUI
 /// The pictures and films of Muninn's landing page: the window's own screens and raven, drawn
 /// with the made-up answers of a card any photographer could have, never a drive or a
 /// folder of ours: a card from 4 December 2026 with 412 photos and 18 clips, a
-/// "Photo SSD" and a "Backup SSD", the projects Lisbon and Moorea. Nothing is read or
+/// "Working SSD" and a "Backup SSD", the projects Lisbon and Moorea. Nothing is read or
 /// written but `folder`. `PTLMuninn --landing <folder>`; MUNINN_LANDING_ONLY="hero,inbox"
 /// makes only those. Films are written as numbered pictures, 30 a second, in
 /// `<folder>/frames/<name>/`, to be made into MP4 and WebM files.
@@ -284,7 +284,9 @@ extension Snapshots {
 /// The landing page's card and drives: made up, the same in every picture and film.
 @MainActor
 private enum Shoot {
-    static let working = "Photo SSD", backup = "Backup SSD"
+    /// Not "Photo SSD": Muninn is not for photos only (Pierre). In French "SSD de travail".
+    static var working: String { L10n.shared.language == "fr" ? "SSD de travail" : "Working SSD" }
+    static let backup = "Backup SSD"
     static let workingFree = 1_620_000_000_000, backupFree = 1_310_000_000_000
     /// A card named "Camera card" (no brand on the page: Pierre), which the engine calls by
     /// its own name: 412 raw photos and 18 clips from 4 December 2026, each clip with its
@@ -499,7 +501,7 @@ private enum Shoot {
             ? Int(said / photoShare * Double(photos))
             : photos + Int((said - photoShare) / (1 - photoShare) * Double(clips))
         let file = files < photos
-            ? String(format: "DCIM/100MSDCF/DSC0%04d.ARW", 4211 + files)
+            ? String(format: "DCIM/100PHOTO/IMG_%04d.DNG", 4211 + files)
             : String(format: "PRIVATE/M4ROOT/CLIP/C%04d.MP4", 37 + min(files - photos, clips - 1))
         return progress(phase(t), file: file, files: files, total: importFiles,
                         bytes: Int(said * Double(importBytes)), of: importBytes)
@@ -514,7 +516,7 @@ private enum Shoot {
             : photos + Int((said - photoShare) / (1 - photoShare) * Double(2 * clips))
         let clip = 37 + min((files - photos) / 2, clips - 1)
         let file = files < photos
-            ? String(format: "DCIM/100MSDCF/DSC0%04d.ARW", 4211 + files)
+            ? String(format: "DCIM/100PHOTO/IMG_%04d.DNG", 4211 + files)
             : String(format: (files - photos) % 2 == 0 ? "PRIVATE/M4ROOT/CLIP/C%04d.MP4"
                                                        : "PRIVATE/M4ROOT/CLIP/C%04dM01.XML", clip)
         return progress(phase(t), file: file, files: files, total: cardFiles,

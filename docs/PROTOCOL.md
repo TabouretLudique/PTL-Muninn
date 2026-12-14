@@ -435,7 +435,7 @@ it is) or `import` (the import's folders). The copy is a plan with
 Progress events while it runs:
 
 ```json
-{"session": 3, "phase": "copy", "file": "DCIM/100MSDCF/A7V00012.ARW",
+{"session": 3, "phase": "copy", "file": "DCIM/100PHOTO/IMG_0012.DNG",
  "files_done": 11, "files_total": 150, "bytes_done": 371000000, "bytes_total": 2500000000}
 ```
 

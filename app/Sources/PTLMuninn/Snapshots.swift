@@ -159,7 +159,7 @@ enum Snapshots {
             // The loop starts as the copy passes the middle and takes 1.8 seconds.
             let turn = min(max(Double(k - run / 2) / (BarFlight.loopTime * Double(fps)), 0), 1)
             copying.progress = JSONValue.parse("""
-                {"phase": "\(phase)", "file": "DCIM/100MSDCF/A7V0\(8650 + (k / 48) * 151).ARW",
+                {"phase": "\(phase)", "file": "DCIM/100PHOTO/IMG_\(8650 + (k / 48) * 151).DNG",
                  "files_done": \(Int(done * 517)), "files_total": 517,
                  "bytes_done": \(Int(done * total)), "bytes_total": \(Int(total))}
                 """)
@@ -172,7 +172,7 @@ enum Snapshots {
             gif(out.appendingPathComponent("comparing.gif"), 80) { i in
                 comparing.progress = JSONValue.parse("""
                     {"phase": "verify", "done": \(52 + i), "total": 146,
-                     "file": "DCIM/100MSDCF/A7V0\(4211 + i).ARW"}
+                     "file": "DCIM/100PHOTO/IMG_\(4211 + i).DNG"}
                     """)
                 return RootView(model: comparing, still: seconds(i), fixed: RootView.usual)
             }
@@ -186,7 +186,7 @@ enum Snapshots {
             func end(_ i: Int) -> RootView {
                 let done = min(0.9 + Double(i) / 18 * 0.1, 1)
                 ending.progress = JSONValue.parse("""
-                    {"phase": "copy", "file": "DCIM/100MSDCF/A7V0912\(i % 10).ARW",
+                    {"phase": "copy", "file": "DCIM/100PHOTO/IMG_912\(i % 10).DNG",
                      "files_done": \(Int(done * 517)), "files_total": 517,
                      "bytes_done": \(Int(done * total)), "bytes_total": \(Int(total))}
                     """)
@@ -459,7 +459,7 @@ enum Snapshots {
     private static let cardCopied = JSONValue.parse("""
         {"id": 4, "kind": "field_backup", "to": "backup", "state": "completed", "files": 1216,
          "done": 1216, "failed": 0, "left": 0, "card_copy": null,
-         "folders": [{"root": "/Volumes/DRAGON 2-1", "path": "Card Backups/2026-12-04 Sony card",
+         "folders": [{"root": "/Volumes/DRAGON 2-1", "path": "Card Backups/2026-12-04 Camera card",
                       "photos": 1037, "videos": 1, "files": 1216}]}
         """)
 
@@ -499,7 +499,7 @@ enum Snapshots {
     }
 
     private static let scan = JSONValue.parse("""
-        {"scan_id": "scan-1", "label": "Sony card", "files": 1216, "photos": 1037, "videos": 1,
+        {"scan_id": "scan-1", "label": "Camera card", "files": 1216, "photos": 1037, "videos": 1,
          "bytes": 33507695816, "from": "2025-11-27", "to": "2026-12-04",
          "source": {"root": "/Volumes/Untitled"}}
         """)
@@ -552,11 +552,11 @@ enum Snapshots {
 
     private static let layout = """
         {"day": "2026-12-04", "day_folder": "2026-12-04",
-         "photo": "Photos Inbox/To Cull/20261204-DSC00001.ARW",
-         "pick": "Photos Inbox/To Import/20261204-DSC00002.ARW",
-         "video": "Videos Inbox/To Organize/2026-12-04/ILCE-7M4/20261204-C0001.MP4",
-         "action_video": "Videos Inbox/To Organize/2026-12-04/GoPro/20261204-GX010001.MP4",
-         "card_backup": "Card Backups/2026-12-04 Sony card",
+         "photo": "Photos Inbox/To Cull/20261204-IMG_0001.DNG",
+         "pick": "Photos Inbox/To Import/20261204-IMG_0002.DNG",
+         "video": "Videos Inbox/To Organize/2026-12-04/CAM-B200/20261204-CLIP0001.MP4",
+         "action_video": "Videos Inbox/To Organize/2026-12-04/ACTION-1/20261204-ACTN0001.MP4",
+         "card_backup": "Card Backups/2026-12-04 Camera card",
          "project_folders": true, "project_folder": "2026-12-00-Lisbon",
          "project_subfolders": ["2026-12-00-Lisbon/Photos/RAW", "2026-12-00-Lisbon/Videos"]}
         """
@@ -891,11 +891,11 @@ enum Snapshots {
                     """))
                 $0.shown = JSONValue.parse("""
                     {"layout": {"day": "2026-12-04", "day_folder": "20261204",
-                                "photo": "Inbox/Unsorted/2026-12-04_DSC00001.ARW",
-                                "pick": "Inbox/To Import/2026-12-04_DSC00002.ARW",
-                                "video": "Footage Inbox/Unsorted/20261204/C0001.MP4",
-                                "action_video": "Footage Inbox/Unsorted/20261204/GX010001.MP4",
-                                "card_backup": "Card Backups/2026-12-04 Sony card",
+                                "photo": "Inbox/Unsorted/2026-12-04_IMG_0001.DNG",
+                                "pick": "Inbox/To Import/2026-12-04_IMG_0002.DNG",
+                                "video": "Footage Inbox/Unsorted/20261204/CLIP0001.MP4",
+                                "action_video": "Footage Inbox/Unsorted/20261204/ACTN0001.MP4",
+                                "card_backup": "Card Backups/2026-12-04 Camera card",
                                 "project_folders": false, "project_folder": "",
                                 "project_subfolders": []},
                      "issues": [],
@@ -959,7 +959,7 @@ enum Snapshots {
             // A day opened: its files by name, those not there and those already in.
             ("12-older-photos-day-files", model(.question) {
                 $0.daysOpen = true
-                $0.dayFiles = ["2026-02-08 DSC-RX1RM3"]
+                $0.dayFiles = ["2026-02-08 CAM-A100"]
                 $0.plan = older
             }),
             ("13-already-culled", model(.question) {
@@ -984,34 +984,34 @@ enum Snapshots {
     /// The days of the older photos, with the files of each as a camera names them:
     /// day, camera, on the card, already on the working drive, older.
     private static let olderDays: [(String, String, Int, Int, Int)] = [
-        ("2025-11-27", "DSC-RX1RM3", 7, 2, 5),
-        ("2026-01-11", "DSC-RX1RM3", 3, 1, 2),
-        ("2026-01-24", "DSC-RX1RM3", 8, 1, 7),
-        ("2026-02-08", "DSC-RX1RM3", 51, 18, 33),
-        ("2026-03-29", "DSC-RX1RM3", 8, 1, 7),
-        ("2026-04-12", "DSC-RX1RM3", 9, 3, 6),
-        ("2026-04-13", "DSC-RX1RM3", 1, 0, 1),
-        ("2026-05-02", "DSC-RX1RM3", 17, 7, 10),
-        ("2026-07-04", "DSC-RX1RM3", 1, 0, 1),
-        ("2026-07-18", "DSC-RX1RM3", 26, 9, 17),
-        ("2026-07-19", "DSC-RX1RM3", 49, 25, 24),
-        ("2026-08-23", "ILCE-7M5", 8, 7, 1),
-        ("2026-09-06", "ILCE-7M5", 28, 0, 28),
-        ("2026-09-20", "ILCE-7M5", 48, 6, 42),
-        ("2026-10-03", "ILCE-7M5", 45, 13, 32),
-        ("2026-10-17", "ILCE-7M5", 46, 12, 34),
-        ("2026-10-25", "ILCE-7M5", 195, 27, 155)]
+        ("2025-11-27", "CAM-A100", 7, 2, 5),
+        ("2026-01-11", "CAM-A100", 3, 1, 2),
+        ("2026-01-24", "CAM-A100", 8, 1, 7),
+        ("2026-02-08", "CAM-A100", 51, 18, 33),
+        ("2026-03-29", "CAM-A100", 8, 1, 7),
+        ("2026-04-12", "CAM-A100", 9, 3, 6),
+        ("2026-04-13", "CAM-A100", 1, 0, 1),
+        ("2026-05-02", "CAM-A100", 17, 7, 10),
+        ("2026-07-04", "CAM-A100", 1, 0, 1),
+        ("2026-07-18", "CAM-A100", 26, 9, 17),
+        ("2026-07-19", "CAM-A100", 49, 25, 24),
+        ("2026-08-23", "CAM-B200", 8, 7, 1),
+        ("2026-09-06", "CAM-B200", 28, 0, 28),
+        ("2026-09-20", "CAM-B200", 48, 6, 42),
+        ("2026-10-03", "CAM-B200", 45, 13, 32),
+        ("2026-10-17", "CAM-B200", 46, 12, 34),
+        ("2026-10-25", "CAM-B200", 195, 27, 155)]
 
     private static let older: JSONValue = {
-        var number = ["DSC-RX1RM3": 1204, "ILCE-7M5": 3310]
+        var number = ["CAM-A100": 1204, "CAM-B200": 3310]
         let days = olderDays.map { day, camera, onCard, already, older -> String in
-            let prefix = camera == "ILCE-7M5" ? "A7V0" : "DSC0"
+            let prefix = camera == "CAM-B200" ? "IMG_" : "PIC_"
             var start = number[camera] ?? 1
             // The kept ones spread over the day, the others are the older ones.
             let kept = Set((0..<already).map { $0 * onCard / max(already, 1) })
             var olderFiles: [String] = [], keptFiles: [String] = []
             for i in 0..<onCard {
-                let name = "\"DCIM/100MSDCF/\(prefix)\(String(format: "%04d", start % 10000)).ARW\""
+                let name = "\"DCIM/100PHOTO/\(prefix)\(String(format: "%04d", start % 10000)).DNG\""
                 start += 1
                 if kept.contains(i) { keptFiles.append(name) } else { olderFiles.append(name) }
             }
@@ -1030,10 +1030,10 @@ enum Snapshots {
     /// A file that could not be copied, as the engine names it: the `i`th of a few, with the
     /// engine's word for why and its own sentence.
     private static func failure(_ i: Int, _ code: String) -> String {
-        let name = String(format: "A7V%05d.ARW", 2 + i * 37)
-        let reason = code == "read_failed" ? "[Errno 5] Input/output error: '/Volumes/Untitled/DCIM/100MSDCF/\(name)'"
+        let name = String(format: "IMG_%04d.DNG", 2 + i * 37)
+        let reason = code == "read_failed" ? "[Errno 5] Input/output error: '/Volumes/Untitled/DCIM/100PHOTO/\(name)'"
             : "[Errno 28] No space left on device"
-        return #"{"file": "\#(name)", "path": "DCIM/100MSDCF/\#(name)", "code": "\#(code)", "reason": "\#(reason)"}"#
+        return #"{"file": "\#(name)", "path": "DCIM/100PHOTO/\#(name)", "code": "\#(code)", "reason": "\#(reason)"}"#
     }
 
     /// An import where `n` files could not be copied: they are named, with why.
@@ -1079,7 +1079,7 @@ enum Snapshots {
             ("16-copying", model(.running) {
                 $0.runIsOfPlan = true
                 $0.progress = JSONValue.parse("""
-                    {"phase": "check", "file": "DCIM/100MSDCF/A7V08712.ARW", "files_done": 161,
+                    {"phase": "check", "file": "DCIM/100PHOTO/IMG_8712.DNG", "files_done": 161,
                      "files_total": 517, "bytes_done": 3897000000, "bytes_total": 11001827488}
                     """)
             }),
@@ -1094,7 +1094,7 @@ enum Snapshots {
                      "summary": {"photos": 1037, "videos": 1, "files": 1216}}
                     """)
                 $0.progress = JSONValue.parse("""
-                    {"phase": "copy", "file": "DCIM/100MSDCF/A7V08431.ARW", "files_done": 402,
+                    {"phase": "copy", "file": "DCIM/100PHOTO/IMG_8431.DNG", "files_done": 402,
                      "files_total": 1216, "bytes_done": 11080000000, "bytes_total": 33507695816}
                     """)
             }),
@@ -1172,7 +1172,7 @@ enum Snapshots {
                 $0.result = JSONValue.parse("""
                     {"id": 4, "kind": "field_backup", "to": "backup", "state": "completed_with_errors",
                      "files": 1216, "done": 1214, "failed": 2, "left": 2, "card_copy": null,
-                     "folders": [{"root": "/Volumes/DRAGON 2-1", "path": "Card Backups/2026-12-04 Sony card",
+                     "folders": [{"root": "/Volumes/DRAGON 2-1", "path": "Card Backups/2026-12-04 Camera card",
                                   "photos": 1035, "videos": 1, "files": 1214}],
                      "failures": [\(failure(1, "write_failed")), \(failure(2, "write_failed"))]}
                     """)
@@ -1188,7 +1188,7 @@ enum Snapshots {
                 $0.result = JSONValue.parse("""
                     {"id": 4, "kind": "field_backup", "to": "working", "state": "completed", "files": 1216,
                      "done": 1216, "failed": 0, "left": 0, "card_copy": \(cardCopy()),
-                     "folders": [{"root": "/Volumes/GEKO 1-1", "path": "Card Backups/2026-12-04 Sony card",
+                     "folders": [{"root": "/Volumes/GEKO 1-1", "path": "Card Backups/2026-12-04 Camera card",
                                   "photos": 1037, "videos": 1, "files": 1216}]}
                     """)
                 $0.safe = safe(1, """
@@ -1252,7 +1252,7 @@ enum Snapshots {
                     [{"code": "quick_look", "count": 146}]
                     """, places: places(of: 633, backup: (true, 0), working: 487))
                 $0.progress = JSONValue.parse("""
-                    {"phase": "verify", "done": 52, "total": 146, "file": "DCIM/100MSDCF/A7V04211.ARW"}
+                    {"phase": "verify", "done": 52, "total": 146, "file": "DCIM/100PHOTO/IMG_4211.DNG"}
                     """)
             }),
             // After it: they count, and a line says what was found.

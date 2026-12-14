@@ -589,7 +589,7 @@ extension Snapshots {
                     let x = min(max(said, 0), 1) * 0.995 + (k >= 1 ? 0.005 : 0)
                     let step = Int((t - copyStart) / 0.6) % 3
                     copying.progress = JSONValue.parse("""
-                        {"phase": "\(["copy", "check", "name"][step])", "file": "DCIM/100MSDCF/A7V0\(8650 + Int(x * 517)).ARW",
+                        {"phase": "\(["copy", "check", "name"][step])", "file": "DCIM/100PHOTO/IMG_\(8650 + Int(x * 517)).DNG",
                          "files_done": \(Int(x * 517)), "files_total": 517,
                          "bytes_done": \(Int(x * 11_001_827_488)), "bytes_total": 11001827488}
                         """)
@@ -640,7 +640,7 @@ extension Snapshots {
         return { t, s in
             let done = min(0.95 + t / 0.5 * 0.05, 1)
             ending.progress = JSONValue.parse("""
-                {"phase": "copy", "file": "DCIM/100MSDCF/A7V0912\(Int(t * 20) % 10).ARW",
+                {"phase": "copy", "file": "DCIM/100PHOTO/IMG_912\(Int(t * 20) % 10).DNG",
                  "files_done": \(Int(done * 517)), "files_total": 517,
                  "bytes_done": \(Int(done * total)), "bytes_total": \(Int(total))}
                 """)

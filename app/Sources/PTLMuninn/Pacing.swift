@@ -49,7 +49,7 @@ struct EngineFeed {
         var done = 0.0, filesDone = 0, now = 0.0, said = -1.0
         var pending = waits.sorted { $0.at < $1.at }
         var began = false
-        func name(_ i: Int) -> String { String(format: "DCIM/100MSDCF/A7V0%04d.ARW", 4200 + i) }
+        func name(_ i: Int) -> String { String(format: "DCIM/100PHOTO/IMG_%04d.DNG", 4200 + i) }
         func say(_ phase: String, _ i: Int, _ extra: Double) {
             guard began, now - said >= every else { return }
             said = now
