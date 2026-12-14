@@ -491,11 +491,18 @@ enum SelfTest {
         return 0
     }
 
-    /// The answers a trial gives: not culled, older photos left out.
+    /// The answers a trial gives: where the window chose already (or `--into <folder>`,
+    /// "" for the main inbox), not culled, older photos left out.
     private static func answer(_ model: AppModel) -> Bool {
         let need = model.need
         say("question: \(need["type"].string) \(need["month"].string)")
         switch need["type"].string {
+        case "where":
+            let args = CommandLine.arguments
+            let given = args.firstIndex(of: "--into").flatMap { $0 + 1 < args.count ? args[$0 + 1] : nil }
+            let folder = given ?? model.whereChoice
+            say("  into: \(folder.isEmpty ? "the main inbox" : folder)")
+            model.answerWhere(folder)
         case "already_culled": model.answerCulled(CommandLine.arguments.contains("--culled"))
         case "old_photos":
             say("  \(need["count"].int) earlier shots over \(need["days"].array.count) day rows, "
