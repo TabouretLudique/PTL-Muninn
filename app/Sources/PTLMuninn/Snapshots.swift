@@ -967,6 +967,17 @@ enum Snapshots {
                     [{"type": "already_culled", "picks": 5}]
                     """)
             }),
+            // Into a project: its own Photos Inbox has the same two folders (decision 57).
+            ("13-already-culled-into-project", model(.question) {
+                let asked = plan("""
+                    [{"type": "already_culled", "picks": 5}]
+                    """)
+                var whole = asked.any as? [String: Any] ?? [:]
+                var summary = whole["summary"] as? [String: Any] ?? [:]
+                summary["into"] = lisbon.any
+                whole["summary"] = summary
+                $0.plan = JSONValue(whole)
+            }),
         ] + rest() + home()
     }
 
@@ -1350,7 +1361,7 @@ enum Snapshots {
                     {"id": 5, "kind": "clean_import", "to": "working", "into": "2026-12-11-Lisbon",
                      "state": "completed", "files": 517, "done": 517, "failed": 0, "left": 0,
                      "card_copy": \(cardCopy()),
-                     "folders": [{"root": "/Volumes/GEKO 1-1", "path": "2026-12-11-Lisbon/Photos Inbox",
+                     "folders": [{"root": "/Volumes/GEKO 1-1", "path": "2026-12-11-Lisbon/Photos Inbox/To Cull",
                                   "photos": 486, "videos": 0, "files": 516},
                                  {"root": "/Volumes/GEKO 1-1", "path": "2026-12-11-Lisbon/Lisbon Videos",
                                   "photos": 0, "videos": 1, "files": 1}]}
@@ -1450,19 +1461,19 @@ enum Snapshots {
     /// Project folders as the engine lists them for "Which project?".
     private static let projectList = JSONValue.parse("""
         [{"folder": "2026-12-11-Lisbon", "name": "2026-12-11-Lisbon", "layout": "template",
-          "photos": "Photos Inbox", "videos": "Lisbon Videos", "new": [],
+          "photos": "Photos Inbox/To Cull", "inbox": "Photos Inbox", "videos": "Lisbon Videos", "new": [],
           "last_import": "\(ISO8601DateFormatter().string(from: Date()))"},
          {"folder": "2026-12-04-Porto", "name": "2026-12-04-Porto", "layout": "template",
-          "photos": "Photos Inbox", "videos": "Porto Videos", "new": [],
+          "photos": "Photos Inbox/To Cull", "inbox": "Photos Inbox", "videos": "Porto Videos", "new": [],
           "last_import": "2026-12-04T18:20:00+00:00"},
          {"folder": "2026-11-28-Sintra", "name": "2026-11-28-Sintra", "layout": "template",
-          "photos": "Photos Inbox", "videos": "Sintra Videos", "new": [],
+          "photos": "Photos Inbox/To Cull", "inbox": "Photos Inbox", "videos": "Sintra Videos", "new": [],
           "last_import": "2026-11-28T20:00:00+00:00"},
          {"folder": "2026-11-15-Madeira", "name": "2026-11-15-Madeira", "layout": "template",
-          "photos": "Photos Inbox", "videos": "Madeira Videos", "new": ["Photos Inbox"], "last_import": ""},
+          "photos": "Photos Inbox/To Cull", "inbox": "Photos Inbox", "videos": "Madeira Videos", "new": ["Photos Inbox/To Cull"], "last_import": ""},
          {"folder": "Client reels", "name": "Client reels", "layout": "other",
-          "photos": "Photos Inbox", "videos": "Videos Inbox",
-          "new": ["Photos Inbox", "Videos Inbox"], "last_import": ""}]
+          "photos": "Photos Inbox/To Cull", "inbox": "Photos Inbox", "videos": "Videos Inbox",
+          "new": ["Photos Inbox/To Cull", "Videos Inbox"], "last_import": ""}]
         """).array
 
     private static var lisbon: JSONValue { projectList[0] }
@@ -1471,6 +1482,7 @@ enum Snapshots {
     private static var lisbonStraight: JSONValue {
         var project = lisbon.any as? [String: Any] ?? [:]
         project["photos"] = "Photos/Lisbon RAW"
+        project["inbox"] = ""
         return JSONValue(project)
     }
 

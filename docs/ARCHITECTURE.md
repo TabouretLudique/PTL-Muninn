@@ -255,7 +255,8 @@ With `import.ask_where` on (decision 45; the default since decision 56),
 `""` for the main inbox or a folder of the working drive, checked by
 `Engine._inside_drive` (on the drive, there, not the inboxes or the card
 backups). `Engine._target` says where the photos and the clips go in it: a
-`Photos Inbox` at its top for the photos, or the project's photo folder
+`Photos Inbox` at its top for the photos, with the To Cull and To Import
+folders of the main inbox (decision 57), or the project's photo folder
 (`folders.lightroom`) when `import.project_photos` is `photo_folder` and the
 project has both its folders (decision 46), and the folder of
 `folders.project_videos` for the clips, or a `Videos Inbox` at its top. Both
@@ -264,9 +265,11 @@ are found inside the project by the same patterns that find project folders
 as everywhere: a name already taken gets another, nothing is replaced. The
 menu is a row of the folder tree in the settings (`ProjectPhotos`, kind
 `.photos`). `build_plan`
-takes those two paths (`into`) and `_plan_clean_import` sends every photo and
-clip there, with no question about culling; the rest of the plan, the copy
-and the checks are the same.
+takes those paths (`into`): `_plan_clean_import` files the photos in the
+project's Photos Inbox (`into["inbox"]`) exactly as in the main one, with the
+same question about culling, or sends them all to the photo folder with no
+question when `into["inbox"]` is None, and sends the clips to their folder;
+the rest of the plan, the copy and the checks are the same.
 
 The ledger keeps where each run went in the run's options (`sessions.options`,
 `into`). `Engine.projects` lists the project folders (those of the settings,

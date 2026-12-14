@@ -3,9 +3,10 @@
 On by default since decision 56. Off, nothing is asked and everything goes to the
 inboxes. On, each clean import asks for the inboxes or a project folder of the working
 drive, unless project folders are off. The
-photos then wait in a Photos Inbox inside the project; with "import.project_photos" set
-to "photo_folder" they go straight into its photo folder (decision 46), where Muninn
-only adds files. The clips go into its video folder, or a Videos Inbox for a folder laid
+photos then wait in a Photos Inbox inside the project, in the same To Cull and To Import
+folders as the main inbox (decision 57); with "import.project_photos" set to
+"photo_folder" they go straight into its photo folder (decision 46), where Muninn only
+adds files. The clips go into its video folder, or a Videos Inbox for a folder laid
 out another way. Nothing outside the chosen folder is written, nothing there is
 replaced or removed, and "Safe to format" keeps its one rule.
 """
@@ -89,21 +90,53 @@ def test_into_a_project_folder_the_photos_wait_in_its_inbox_and_the_clips_go_to_
     _card(asking)
     asking.engine.project_folder("Lisbon", "2026-12", create=True)
     plan = _plan(asking, into=LISBON)
-    # Into a project, whether the card was culled changes nothing: it is not asked.
-    assert plan.ready and plan.needs == []
-    assert plan.summary["into"]["photos"] == "Photos Inbox"
+    # The project's inbox works like the main one: a card with marked photos is asked
+    # whether it was culled (decision 57).
+    assert [n["type"] for n in plan.needs] == ["already_culled"]
+    assert plan.summary["into"]["photos"] == "Photos Inbox/To Cull"
+    assert plan.summary["into"]["inbox"] == "Photos Inbox"
     assert plan.summary["into"]["videos"] == "Videos"
-    assert plan.summary["into"]["new"] == ["Photos Inbox"]
+    assert plan.summary["into"]["new"] == ["Photos Inbox/To Cull"]
+    plan = _plan(asking, into=LISBON, already_culled=False)
+    assert plan.ready and plan.summary["to_cull"] == 2 and plan.summary["to_import"] == 0
     result = asking.engine.run(plan)
     assert result["state"] == "completed" and result["into"] == LISBON
     # "Open in Finder" on the done screen: the project's photos first, then its clips.
     assert [(f["path"], f["photos"], f["videos"]) for f in result["folders"]] == [
-        (f"{LISBON}/Photos Inbox", 2, 0), (f"{LISBON}/Videos", 0, 1)]
+        (f"{LISBON}/Photos Inbox/To Cull", 2, 0), (f"{LISBON}/Videos", 0, 1)]
     assert asking.files_under(asking.work) == [
-        f"{LISBON}/Photos Inbox/20261204-A7V00001.ARW", f"{LISBON}/Photos Inbox/20261204-A7V00002.ARW",
+        f"{LISBON}/Photos Inbox/To Cull/20261204-A7V00001.ARW",
+        f"{LISBON}/Photos Inbox/To Cull/20261204-A7V00002.ARW",
         f"{LISBON}/Videos/20261204-C0001.MP4"]
-    # The Lightroom folder of the project is left as it was made: empty.
+    # The Lightroom folder of the project is left as it was made: empty. Nothing went
+    # into the main inbox.
     assert list((asking.work / LISBON / "Photos/RAW").iterdir()) == []
+
+
+def test_a_culled_card_into_a_project_puts_its_marked_photos_in_the_project_to_import(asking):
+    # Decision 57: the same folders as the main inbox, inside the project.
+    _card(asking)
+    asking.engine.project_folder("Lisbon", "2026-12", create=True)
+    plan = _plan(asking, into=LISBON, already_culled=True)
+    assert plan.ready and plan.summary["to_cull"] == 1 and plan.summary["to_import"] == 1
+    result = asking.engine.run(plan)
+    assert [(f["path"], f["photos"], f["videos"]) for f in result["folders"]] == [
+        (f"{LISBON}/Photos Inbox/To Cull", 1, 0), (f"{LISBON}/Photos Inbox/To Import", 1, 0),
+        (f"{LISBON}/Videos", 0, 1)]
+    assert asking.files_under(asking.work) == [
+        f"{LISBON}/Photos Inbox/To Cull/20261204-A7V00002.ARW",
+        f"{LISBON}/Photos Inbox/To Import/20261204-A7V00001.ARW",
+        f"{LISBON}/Videos/20261204-C0001.MP4"]
+
+
+def test_a_card_with_no_marks_into_a_project_is_not_asked_whether_it_was_culled(asking):
+    asking.card.photo("A7V00001.ARW")
+    asking.engine.project_folder("Lisbon", "2026-12", create=True)
+    plan = _plan(asking, into=LISBON)
+    assert plan.ready and plan.needs == []
+    asking.engine.run(plan)
+    assert asking.files_under(asking.work) == [
+        f"{LISBON}/Photos Inbox/To Cull/20261204-A7V00001.ARW"]
 
 
 def test_a_folder_laid_out_another_way_gets_an_inbox_for_each_kind(asking):
@@ -111,13 +144,15 @@ def test_a_folder_laid_out_another_way_gets_an_inbox_for_each_kind(asking):
     (asking.work / "Client reels").mkdir(parents=True)
     shown = asking.engine.projects(str(asking.work / "Client reels"))["projects"][0]
     assert shown == {"folder": "Client reels", "name": "Client reels", "layout": "other",
-                     "photos": "Photos Inbox", "videos": "Videos Inbox",
-                     "new": ["Photos Inbox", "Videos Inbox"], "last_import": ""}
+                     "photos": "Photos Inbox/To Cull", "inbox": "Photos Inbox",
+                     "videos": "Videos Inbox",
+                     "new": ["Photos Inbox/To Cull", "Videos Inbox"], "last_import": ""}
     assert asking.files_under(asking.work) == []          # describing it made nothing
-    asking.engine.run(_plan(asking, into=str(asking.work / "Client reels")))
+    asking.engine.run(_plan(asking, into=str(asking.work / "Client reels"),
+                            already_culled=False))
     assert asking.files_under(asking.work) == [
-        "Client reels/Photos Inbox/20261204-A7V00001.ARW",
-        "Client reels/Photos Inbox/20261204-A7V00002.ARW",
+        "Client reels/Photos Inbox/To Cull/20261204-A7V00001.ARW",
+        "Client reels/Photos Inbox/To Cull/20261204-A7V00002.ARW",
         "Client reels/Videos Inbox/20261204-C0001.MP4"]
 
 
@@ -132,11 +167,11 @@ def test_the_folders_of_a_template_are_found_whatever_words_filled_them(tmp_path
         assert made["name"] == "261211_Lisbon_Belem"
         target = world.engine.projects(made["name"])["projects"][0]
         assert (target["layout"], target["photos"], target["videos"]) == (
-            "template", "Photos Inbox", "Lisbon Videos")
-        world.engine.run(_plan(world, into=made["name"]))
+            "template", "Photos Inbox/To Cull", "Lisbon Videos")
+        world.engine.run(_plan(world, into=made["name"], already_culled=False))
         assert world.files_under(world.work / made["name"]) == [
-            "Lisbon Videos/20261204-C0001.MP4", "Photos Inbox/20261204-A7V00001.ARW",
-            "Photos Inbox/20261204-A7V00002.ARW"]
+            "Lisbon Videos/20261204-C0001.MP4", "Photos Inbox/To Cull/20261204-A7V00001.ARW",
+            "Photos Inbox/To Cull/20261204-A7V00002.ARW"]
     finally:
         world.engine.close()
 
@@ -155,7 +190,7 @@ def test_a_folder_that_is_not_a_project_is_refused_and_nothing_is_written(asking
 def test_the_last_choice_is_offered_first_and_a_card_is_never_copied_twice(asking):
     _card(asking)
     asking.engine.project_folder("Lisbon", "2026-12", create=True)
-    asking.engine.run(_plan(asking, into=LISBON))
+    asking.engine.run(_plan(asking, into=LISBON, already_culled=False))
     need = _plan(asking).needs[0]
     assert need["choice"] == LISBON and need["project"]["folder"] == LISBON
     assert need["project"]["last_import"]
@@ -171,7 +206,7 @@ def test_the_last_choice_is_offered_first_and_a_card_is_never_copied_twice(askin
 def test_a_project_row_stays_until_mark_as_done_and_comes_back_with_the_next_import(asking):
     _card(asking)
     asking.engine.project_folder("Lisbon", "2026-12", create=True)
-    asking.engine.run(_plan(asking, into=LISBON))
+    asking.engine.run(_plan(asking, into=LISBON, already_culled=False))
     rows = asking.engine.overview(look=False)["projects"]
     assert [(r["folder"], r["photos"], r["videos"]) for r in rows] == [(LISBON, 2, 1)]
     # The import into a project is not one of the inbox: "how far the cull is" ignores it.
@@ -188,13 +223,14 @@ def test_a_project_row_stays_until_mark_as_done_and_comes_back_with_the_next_imp
     asking.engine.run(_plan(asking, into=LISBON))
     rows = asking.engine.overview(look=False)["projects"]
     assert [(r["folder"], r["photos"], r["videos"]) for r in rows] == [(LISBON, 1, 0)]
-    assert asking.files_under(asking.work / LISBON / "Photos Inbox")[-1] == "20261204-A7V00003.ARW"
+    assert asking.files_under(asking.work / LISBON / "Photos Inbox")[-1] == \
+        "To Cull/20261204-A7V00003.ARW"
 
 
 def test_safe_to_format_keeps_its_rule_wherever_the_files_landed(asking):
     _card(asking)
     asking.engine.project_folder("Lisbon", "2026-12", create=True)
-    asking.engine.run(_plan(asking, into=LISBON))
+    asking.engine.run(_plan(asking, into=LISBON, already_culled=False))
     scan = asking.engine.scan(asking.card_root)
     assert asking.engine.safe_to_format(scan)["safe"] is False    # one checked copy
     asking.copy_card()
@@ -207,12 +243,12 @@ def test_a_file_already_in_the_project_folder_is_never_replaced(asking):
     _card(asking)
     asking.engine.project_folder("Lisbon", "2026-12", create=True)
     (asking.work / LISBON / "Photos/RAW" / "kept.ARW").write_bytes(b"culled before")
-    raw = asking.work / LISBON / "Photos Inbox"
-    raw.mkdir()
+    raw = asking.work / LISBON / "Photos Inbox/To Cull"
+    raw.mkdir(parents=True)
     mine = raw / "20261204-A7V00001.ARW"
     mine.write_bytes(b"a photo that was there before")
     before = sorted(p.name for p in raw.iterdir())
-    result = asking.engine.run(_plan(asking, into=LISBON))
+    result = asking.engine.run(_plan(asking, into=LISBON, already_culled=False))
     assert result["state"] in ("completed", "completed_with_errors")
     assert mine.read_bytes() == b"a photo that was there before"
     after = sorted(p.name for p in raw.iterdir())
@@ -295,5 +331,14 @@ def test_photo_folder_chosen_a_folder_laid_out_another_way_still_gets_a_photos_i
     _card(straight)
     (straight.work / "Client reels").mkdir()
     target = straight.engine.projects("Client reels")["projects"][0]
-    assert (target["layout"], target["photos"], target["videos"]) == (
-        "other", "Photos Inbox", "Videos Inbox")
+    assert (target["layout"], target["photos"], target["inbox"], target["videos"]) == (
+        "other", "Photos Inbox/To Cull", "Photos Inbox", "Videos Inbox")
+    # A Photos Inbox works the same everywhere: the culled question is asked.
+    assert [n["type"] for n in _plan(straight, into="Client reels").needs] == ["already_culled"]
+
+
+def test_photo_folder_chosen_the_culled_question_is_not_asked(straight):
+    _card(straight)
+    straight.engine.project_folder("Lisbon", "2026-12", create=True)
+    plan = _plan(straight, into=LISBON)
+    assert plan.ready and plan.needs == [] and plan.summary["into"]["inbox"] == ""

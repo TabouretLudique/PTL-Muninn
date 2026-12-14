@@ -435,10 +435,13 @@ def _plan_clean_import(plan: Plan, files: list[SourceFile], settings: Settings, 
         drafts.append((members, [s for m in members for s in sidecars.get(m.rel, [])], items,
                        marks))
 
-    # Into a project, every photo goes to the project's folder and is culled there: which
-    # ones are marked changes nothing, so it is not asked.
+    # Where the photos wait to be culled: the main inbox, or the Photos Inbox inside the
+    # project an import goes into, with the same To Cull and To Import folders (decision
+    # 57). None: into a project's photo folder (decision 46), where marks change nothing,
+    # so whether the card was culled is not asked.
+    photo_inbox = (into.get("inbox") or None) if into else inbox
     ask_culled = (settings["import"]["ask_already_culled"] and options.already_culled is None
-                  and pick_groups > 0 and not into)
+                  and pick_groups > 0 and photo_inbox is not None)
     culled = bool(options.already_culled)
 
     for members, side, items, marks in drafts:
@@ -447,16 +450,16 @@ def _plan_clean_import(plan: Plan, files: list[SourceFile], settings: Settings, 
         if to_copy:
             ymd = _ymd(lead)
             is_pick = items[lead.rel].is_pick
-            if into:
-                folder = into["photos"] if lead.kind == KIND_PHOTO else into["videos"]
-            elif lead.kind == KIND_PHOTO:
+            if lead.kind == KIND_PHOTO and photo_inbox is not None:
                 if culled and is_pick and settings["import"]["picks_by_month"]:
-                    folder = (*inbox, *settings.folder("to_import"),
+                    folder = (*photo_inbox, *settings.folder("to_import"),
                               _month_name(settings, ymd, today))
                 elif culled and is_pick:
-                    folder = (*inbox, *settings.folder("to_import"))
+                    folder = (*photo_inbox, *settings.folder("to_import"))
                 else:
-                    folder = (*inbox, *settings.folder("to_cull"))
+                    folder = (*photo_inbox, *settings.folder("to_cull"))
+            elif into:
+                folder = into["photos"] if lead.kind == KIND_PHOTO else into["videos"]
             else:
                 folder = _video_folder(settings, ymd, lead)
             _name_group(lead, to_copy, side, items, folder, ymd, settings, namer, ledger)
@@ -477,8 +480,8 @@ def _plan_clean_import(plan: Plan, files: list[SourceFile], settings: Settings, 
                               "from": days[0] if days else "", "to": days[-1] if days else "",
                               "days": _old_days(plan.items),
                               "known_on_drive": ledger.count_on_drive(volume_key)})
-    plan.summary = _summary(plan, pick_groups, sum(1 for f in files if f.kind == KIND_AUX), inbox,
-                            settings, sidecars)
+    plan.summary = _summary(plan, pick_groups, sum(1 for f in files if f.kind == KIND_AUX),
+                            photo_inbox or inbox, settings, sidecars)
     plan.summary["unrecognised"] = sum(1 for f in files if f.unrecognised)
 
 

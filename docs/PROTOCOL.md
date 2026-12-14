@@ -595,19 +595,25 @@ import first asks `where`, before anything else about the photos. `choice` is
 what to offer first: `""` for the inboxes, or the folder of the last import
 when it went into a project. `project` is the last project imported into, as
 `projects` describes it, or null. Answered with `options.into`; whatever the
-answer, it is offered first the next time. Into a project, `already_culled` is
-never asked: every photo goes to the same folder and is culled there.
+answer, it is offered first the next time. Into a project's `Photos Inbox`,
+`already_culled` is asked as in the main inbox, after `where` (decision 57);
+into its photo folder (`import.project_photos` = `photo_folder`) it is never
+asked: every photo goes to the same folder.
 
-`projects` `{folder}` → `{root, projects: [{folder, name, layout, photos, videos, new, last_import}]}`
+`projects` `{folder}` → `{root, projects: [{folder, name, layout, photos, inbox, videos, new, last_import}]}`
 
 The project folders of the working drive, for a screen that picks one: those
 the name of the settings gives, and any other folder an import went into, the
 last imported into first, then the newest made. `folder` is a path inside the
 drive, `name` its last part. `photos` and `videos` say where an import puts
 them, as paths inside that folder. The photos wait in a `Photos Inbox` at its
-top (`folders.inbox`). With `import.project_photos` set to `photo_folder`, they
-go straight into the project's photo folder (`folders.lightroom`) when the
-project has both its folders: Muninn only adds files there, under a name that
+top (`folders.inbox`), in the same `To Cull` and `To Import` folders as the
+main inbox (decision 57): `photos` is its To Cull folder
+(`"Photos Inbox/To Cull"`), `inbox` the Photos Inbox itself, and the marked
+photos of a card said to be culled go to its To Import folder. With
+`import.project_photos` set to `photo_folder`, they go straight into the
+project's photo folder (`folders.lightroom`) when the project has both its
+folders, and `inbox` is `""`: Muninn only adds files there, under a name that
 is free, and never replaces or removes one. The clips go into the project's
 video folder (`folders.project_videos`), or a `Videos Inbox` at its top
 (`folders.videos_inbox`). Both folders are found whatever words filled them. `layout` is

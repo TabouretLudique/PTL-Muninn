@@ -19391,43 +19391,43 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "For an import you send into a project (“{switch}”). The photos wait in {inbox} inside it until you cull them. Videos always go straight into {videos}."
+            "value": "For an import you send into a project (“{switch}”). The photos wait in {inbox} inside it, in {to_cull} and {to_import} as in the main inbox, until you cull them. Videos always go straight into {videos}."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pour un import envoyé dans un projet (« {switch} »). Les photos attendent dans {inbox}, à l’intérieur, jusqu’à ce que vous les triiez. Les vidéos vont toujours directement dans {videos}."
+            "value": "Pour un import envoyé dans un projet (« {switch} »). Les photos attendent dans {inbox}, à l’intérieur, dans {to_cull} et {to_import} comme dans le dossier d’arrivée principal, jusqu’à ce que vous les triiez. Les vidéos vont toujours directement dans {videos}."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Para una importación que envías a un proyecto («{switch}»). Las fotos esperan en {inbox}, dentro de él, hasta que las selecciones. Los vídeos siempre van directamente a {videos}."
+            "value": "Para una importación que envías a un proyecto («{switch}»). Las fotos esperan en {inbox}, dentro de él, en {to_cull} y {to_import} como en la carpeta de entrada principal, hasta que las selecciones. Los vídeos siempre van directamente a {videos}."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Für einen Import, den du in ein Projekt schickst („{switch}“). Die Fotos warten darin in {inbox}, bis du sie aussortierst. Videos kommen immer direkt nach {videos}."
+            "value": "Für einen Import, den du in ein Projekt schickst („{switch}“). Die Fotos warten darin in {inbox}, in {to_cull} und {to_import} wie im allgemeinen Eingang, bis du sie aussortierst. Videos kommen immer direkt nach {videos}."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "プロジェクトに読み込むとき（「{switch}」）の設定です。写真は選別するまでプロジェクト内の{inbox}で待ちます。動画は常に{videos}に直接入ります。"
+            "value": "プロジェクトに読み込むとき（「{switch}」）の設定です。写真は選別するまで、メインのインボックスと同じようにプロジェクト内の{inbox}の{to_cull}と{to_import}で待ちます。動画は常に{videos}に直接入ります。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "适用于导入到项目的情况（“{switch}”）。照片先放在项目内的 {inbox} 里，等你选片。视频始终直接进入 {videos}。"
+            "value": "适用于导入到项目的情况（“{switch}”）。照片先放在项目内的 {inbox} 里，和主收件箱一样分在 {to_cull} 和 {to_import} 中，等你选片。视频始终直接进入 {videos}。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Para uma importação que você envia a um projeto (“{switch}”). As fotos esperam em {inbox}, dentro dele, até você selecioná-las. Os vídeos sempre vão direto para {videos}."
+            "value": "Para uma importação que você envia a um projeto (“{switch}”). As fotos esperam em {inbox}, dentro dele, em {to_cull} e {to_import} como na pasta de entrada principal, até você selecioná-las. Os vídeos sempre vão direto para {videos}."
           }
         }
       }

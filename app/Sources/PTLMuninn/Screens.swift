@@ -1057,12 +1057,18 @@ struct QuestionScreen: View {
     }
 }
 
-/// "Already culled this card?": two answers, each drawn as where the new photos go.
+/// "Already culled this card?": two answers, each drawn as where the new photos go. Into
+/// a project, its own Photos Inbox has the same two folders (decision 57).
 struct CulledQuestion: View {
     @ObservedObject var model: AppModel
 
     var body: some View {
         let folders = model.settings["folders"]
+        let into = model.plan["summary"]["into"]
+        let inbox = into.isNull ? folders["inbox"].string
+            : readable(into["folder"].string + "/" + into["inbox"].string)
+        let clips = into.isNull ? folders["videos_inbox"].string
+            : readable(into["folder"].string + "/" + into["videos"].string)
         let kinds = model.plan["summary"]["by_kind"]
         let all = kinds["photo"]["new"].int, marked = kinds["photo"]["with_marks"].int
         let videos = kinds["video"]["new"].int
@@ -1074,7 +1080,7 @@ struct CulledQuestion: View {
              mark: AnyView(Stars())) {
             // As on the Option B board: one answer per row, each with where the photos go.
             VStack(spacing: 12) {
-                Caption(symbol: "tray", text: t("culled.caption", ["inbox": folders["inbox"].string]))
+                Caption(symbol: "tray", text: t("culled.caption", ["inbox": inbox]))
                     .padding(.top, 10).padding(.bottom, 2)
                 RowAnswer(model: model, tag: "no", title: t("common.not_yet"),
                           routes: [Route(count: all, folder: toCull)],
@@ -1091,7 +1097,7 @@ struct CulledQuestion: View {
                 }
                 if videos > 0 {
                     SignLine(symbol: "video", text: t("culled.videos", [
-                        "n": videos, "inbox": folders["videos_inbox"].string]))
+                        "n": videos, "inbox": clips]))
                         .padding(.top, 6)
                 }
             }

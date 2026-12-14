@@ -324,14 +324,17 @@ class Engine:
             target = self._target(root, folder, {})
             into = {"folder": folder,
                     "photos": (*folder.split("/"), *target["photos"].split("/")),
-                    "videos": (*folder.split("/"), *target["videos"].split("/"))}
+                    "videos": (*folder.split("/"), *target["videos"].split("/")),
+                    "inbox": ((*folder.split("/"), *target["inbox"].split("/"))
+                              if target["inbox"] else None)}
         plan = build_plan(scan.source, scan.files, self.settings, self.ledger, self.adapter,
                           root, vol, options, self.today(), into, place_of)
         if into:
             plan.summary["into"] = target
         if options.mode == MODE_CLEAN and options.into is None and self.settings.asks_where():
             # "Ask where to import": the inboxes or a project, before anything else
-            # about the photos (into a project, whether the card was culled is not asked).
+            # about the photos (whether the card was culled is asked after it, for the
+            # main inbox or the project's own: decision 57).
             plan.needs.insert(0, self._where_need(root))
         if vol is not None and vol.read_only:
             plan.needs.append({"type": "destination_read_only"})
@@ -1657,24 +1660,28 @@ class Engine:
     def _target(self, root: Path, folder: str, imports: dict) -> dict:
         """Where an import into that folder puts its photos and its clips, as paths inside
         the folder. The photos wait in a Photos Inbox at its top (``folders.inbox``),
-        to be culled from there; with ``import.project_photos`` set to "photo_folder"
-        they go straight into the project's photo folder (``folders.lightroom``), the
-        one exception to decision 9 (decision 46): the copy only ever adds a file there,
-        under a name that is free. The clips go into the project's video folder
-        (``folders.project_videos``), or a Videos Inbox at its top for a folder laid out
-        another way. Both are found whatever words filled their names. ``layout`` is
-        "template" when both folders of a project folder are there. ``new``: the
-        folders that are not there yet, made by the run."""
+        to be culled from there, in the same To Cull and To Import folders as the main
+        inbox (decision 57): ``photos`` is its To Cull folder and ``inbox`` the Photos
+        Inbox itself. With ``import.project_photos`` set to "photo_folder" they go
+        straight into the project's photo folder (``folders.lightroom``), the one
+        exception to decision 9 (decision 46): the copy only ever adds a file there,
+        under a name that is free, and ``inbox`` is "". The clips go into the project's
+        video folder (``folders.project_videos``), or a Videos Inbox at its top for a
+        folder laid out another way. Both are found whatever words filled their names.
+        ``layout`` is "template" when both folders of a project folder are there.
+        ``new``: the folders that are not there yet, made by the run."""
         here = root.joinpath(*folder.split("/"))
         found = {kind: _find_inside(here, str(self.settings["folders"][key]))
                  for kind, key in (("photos", "lightroom"), ("videos", "project_videos"))}
         layout = "template" if found["photos"] and found["videos"] else "other"
         straight = (layout == "template"
                     and self.settings["import"].get("project_photos") == "photo_folder")
-        photos = found["photos"] if straight else "/".join(self.settings.folder("inbox"))
+        inbox = "" if straight else "/".join(self.settings.folder("inbox"))
+        photos = found["photos"] if straight else "/".join(
+            (*self.settings.folder("inbox"), *self.settings.folder("to_cull")))
         videos = found["videos"] or "/".join(self.settings.folder("videos_inbox"))
         return {"folder": folder, "name": PurePosixPath(folder).name, "layout": layout,
-                "photos": photos, "videos": videos,
+                "photos": photos, "inbox": inbox, "videos": videos,
                 "new": [p for p in (photos, videos) if not here.joinpath(*p.split("/")).is_dir()],
                 "last_import": imports.get(folder, {}).get("last", "")}
 

@@ -2,6 +2,17 @@
 
 What changed in PTL Muninn, newest first.
 
+## 1.0.1 (2026-12-14)
+
+- **A project's Photos Inbox has To Cull and To Import, like the main one.**
+  An import into a project put its photos at the top of the project's Photos
+  Inbox. They now go to its To Cull folder, and when the card has rated or
+  marked photos, Muninn asks whether it was already culled, as for the main
+  inbox: if so, those photos wait in the project's To Import folder. Photos
+  sent straight into the project's photo folder are not affected. Photos an
+  earlier import left at the top of a project's Photos Inbox stay where they
+  are.
+
 ## 1.0.0 (2026-12-14)
 
 - **Muninn asks where each card goes, from the start.** "Ask where to import"

@@ -870,7 +870,9 @@ it imports where needed".
   `Photos Inbox` and a `Videos Inbox` at its top. The run makes the folders
   that are missing, and the screen marks them NEW before anything starts.
 - "Already culled this card?" is not asked into a project: every photo goes
-  to the same folder.
+  to the same folder. (Changed by decision 57: a project's `Photos Inbox` has
+  the To Cull and To Import folders of the main one, and the question is
+  asked.)
 - The inboxes, the card backups and folders inside them cannot be chosen, nor
   a folder outside the working drive. Nothing there is replaced (a test
   checks it), and the names and checks of every copy are the same as in the
@@ -1357,3 +1359,27 @@ two clicks (Clean import, then Import into the project of last time).
 - The tests written before it keep the inboxes without a question
   (`TEST_PROFILE` and the protocol tests' `_ready` turn it off); the default
   has its own tests in `test_import_into_project.py` and `test_protocol.py`.
+
+## 57. A project's Photos Inbox has the To Cull and To Import folders (2026-12-14)
+
+Pierre, after trying 1.0.0: an import into a project put its photos straight
+in the project's `_Photos Inbox`, "it didn't put it in To Cull or To Import.
+So it skipped those two subfolders that we decided for the structure of our
+photos inbox". He wants the project's inbox to follow the main inbox's
+folders; straight into the project's photo folder stays as it is.
+
+- Into a project with `import.project_photos` set to `inbox` (the default),
+  and into a folder laid out another way, the photos go to
+  `<project>/<inbox>/<to_cull>`, and the marked photos of a card said to be
+  culled go to `<project>/<inbox>/<to_import>` (by month there too when
+  `import.picks_by_month` is on). The same settings, the same names.
+- So "Already culled this card?" is asked into a project as in the main
+  inbox, after "Where should this card go?", when the card has marked photos
+  and `import.ask_already_culled` is on. Into the photo folder
+  (`photo_folder`) it is still not asked: marks change nothing there.
+- `projects` and `summary.into` give `photos` as the To Cull folder and a new
+  `inbox` (the project's Photos Inbox, `""` into the photo folder), so the
+  screens name the folder the photos really land in.
+- Photos an earlier import left at the top of a project's inbox stay where
+  they are: Muninn does not move files on the working drive.
+- Shipped as 1.0.1.

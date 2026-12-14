@@ -90,9 +90,10 @@ card yet" until it can prove otherwise.
 - **Imports where it is needed.** Each clean import asks where the card goes: the project you used last time
   (already chosen, so it stays two clicks), the main inbox, another project
   folder, or a new one made on the spot. In the project, the photos wait in a
-  `Photos Inbox` of their own, ready to cull, or go straight into its photo
-  folder if you choose so (Muninn then only adds new files there), and the
-  clips go into its video folder. The home screen lists the projects that got
+  `Photos Inbox` of their own, with the same To Cull and To Import folders as
+  the main inbox, or go straight into its photo folder if you choose so
+  (Muninn then only adds new files there), and the clips go into its video
+  folder. The home screen lists the projects that got
   new files until you hide them for now. Turn "Ask where to import" off in
   the settings and everything goes to the main inbox, with no question.
 - **Fits your layout.** Folder names, file name patterns, what counts as a pick

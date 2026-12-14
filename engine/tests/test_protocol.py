@@ -582,12 +582,14 @@ def test_an_import_into_a_project_and_its_row_until_mark_as_done(client, tmp_pat
     assert plan["needs"][0] == {"type": "where", "choice": "", "project": None}
 
     listed = client.call("projects")
-    assert [(p["folder"], p["layout"], p["photos"], p["videos"]) for p in listed["projects"]] == [
-        (made["name"], "template", "Photos Inbox", "Videos")]
+    assert [(p["folder"], p["layout"], p["photos"], p["inbox"], p["videos"])
+            for p in listed["projects"]] == [
+        (made["name"], "template", "Photos Inbox/To Cull", "Photos Inbox", "Videos")]
     other = work / "Client reels"
     other.mkdir()
     one = client.call("projects", folder=str(other))["projects"]
-    assert one[0]["layout"] == "other" and one[0]["new"] == ["Photos Inbox", "Videos Inbox"]
+    assert one[0]["layout"] == "other"
+    assert one[0]["new"] == ["Photos Inbox/To Cull", "Videos Inbox"]
     assert client.fail("projects", folder=str(tmp_path))["code"] == "config"
     assert client.fail("plan", scan_id=scan["scan_id"], options={"into": "Nowhere"})["code"] == "config"
 
@@ -595,8 +597,8 @@ def test_an_import_into_a_project_and_its_row_until_mark_as_done(client, tmp_pat
     assert plan["ready"] and plan["summary"]["into"]["folder"] == made["name"]
     ran = client.call("run", plan_id=plan["plan_id"])
     assert ran["state"] == "completed" and ran["into"] == made["name"]
-    assert [f["path"] for f in ran["folders"]] == [f"{made['name']}/Photos Inbox"]
-    assert len(list((work / made["name"] / "Photos Inbox").iterdir())) == 3
+    assert [f["path"] for f in ran["folders"]] == [f"{made['name']}/Photos Inbox/To Cull"]
+    assert len(list((work / made["name"] / "Photos Inbox/To Cull").iterdir())) == 3
     assert list((work / made["name"] / "Photos/RAW").iterdir()) == []
     rows = client.call("overview", look=False)["projects"]
     assert [(r["folder"], r["photos"], r["videos"]) for r in rows] == [(made["name"], 3, 0)]
@@ -608,6 +610,27 @@ def test_an_import_into_a_project_and_its_row_until_mark_as_done(client, tmp_pat
     assert len(client.call("overview", look=False)["projects"]) == 1
     assert client.fail("project_done")["code"] == "bad_request"
     assert client.fail("project_done", folder=made["name"], done="no")["code"] == "bad_request"
+
+
+def test_a_project_inbox_has_the_to_cull_and_to_import_folders_of_the_main_one(client, tmp_path):
+    """Decision 57: into a project, a card with marked photos is asked whether it was
+    culled, and its marked photos then wait in the project's To Import folder."""
+    work, card = _ready(client, tmp_path)
+    (card / "DCIM/100MSDCF/A7V00000.xmp").write_text(
+        '<x:xmpmeta><rdf:Description xmp:Rating="3"/></x:xmpmeta>', encoding="utf-8")
+    client.call("set_settings", patch={"import": {"ask_where": True}})
+    made = client.call("project_folder", project="Lisbon", month="2026-12", create=True)
+    scan = client.call("scan", root=str(card))
+    plan = client.call("plan", scan_id=scan["scan_id"], options={"into": made["name"]})
+    assert [n["type"] for n in plan["needs"]] == ["already_culled"]
+    plan = client.call("plan", scan_id=scan["scan_id"],
+                       options={"into": made["name"], "already_culled": True})
+    assert plan["ready"] and (plan["summary"]["to_cull"], plan["summary"]["to_import"]) == (2, 1)
+    ran = client.call("run", plan_id=plan["plan_id"])
+    inbox = f"{made['name']}/Photos Inbox"
+    assert [(f["path"], f["photos"]) for f in ran["folders"]] == [
+        (f"{inbox}/To Cull", 2), (f"{inbox}/To Import", 1)]
+    assert not (work / "Photos Inbox").exists()
 
 
 def test_photos_straight_into_the_project_photo_folder_when_the_settings_say_so(client, tmp_path):

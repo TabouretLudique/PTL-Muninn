@@ -776,7 +776,8 @@ private struct TreeRow: Identifiable {
 /// The working drive after an import, as a tree. Each folder and file name that is a
 /// setting is typed in place; the names beside them are the engine's own example, so the
 /// tree cannot promise a layout an import would not make.
-/// "In a project, photos go to": a Photos Inbox inside the project, to cull, or straight
+/// "In a project, photos go to": a Photos Inbox inside the project, to cull, with the To
+/// Cull and To Import folders of the main inbox (decision 57), or straight
 /// into its photo folder, where Muninn only adds new files (decision 46). Clips always go
 /// to its video folder. Used when an import is sent into a project ("Ask where to import").
 private struct ProjectPhotos: View {
@@ -784,6 +785,8 @@ private struct ProjectPhotos: View {
 
     var body: some View {
         let words = ["inbox": Words.whole(model.draft.inbox),
+                     "to_cull": Words.whole(model.draft.toCull),
+                     "to_import": Words.whole(model.draft.toImport),
                      "folder": Words.whole(model.draft.lightroom),
                      "videos": Words.whole(model.draft.projectVideos),
                      "switch": t("settings.where.ask")]

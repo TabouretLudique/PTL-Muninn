@@ -387,15 +387,15 @@ private enum Shoot {
     static var projects: [JSONValue] {
         JSONValue.parse("""
             [{"folder": "2026-12-04 Lisbon", "name": "2026-12-04 Lisbon", "layout": "template",
-              "photos": "Photos Inbox", "videos": "Videos", "new": [], "last_import": "\(evening)"},
+              "photos": "Photos Inbox/To Cull", "inbox": "Photos Inbox", "videos": "Videos", "new": [], "last_import": "\(evening)"},
              {"folder": "2026-11-18 Moorea", "name": "2026-11-18 Moorea", "layout": "template",
-              "photos": "Photos Inbox", "videos": "Videos", "new": [],
+              "photos": "Photos Inbox/To Cull", "inbox": "Photos Inbox", "videos": "Videos", "new": [],
               "last_import": "2026-11-21T19:10:00+00:00"},
              {"folder": "2026-10-02 Kyoto", "name": "2026-10-02 Kyoto", "layout": "template",
-              "photos": "Photos Inbox", "videos": "Videos", "new": [],
+              "photos": "Photos Inbox/To Cull", "inbox": "Photos Inbox", "videos": "Videos", "new": [],
               "last_import": "2026-10-06T08:30:00+00:00"},
              {"folder": "2026-09-12 Iceland", "name": "2026-09-12 Iceland", "layout": "template",
-              "photos": "Photos Inbox", "videos": "Videos", "new": [],
+              "photos": "Photos Inbox/To Cull", "inbox": "Photos Inbox", "videos": "Videos", "new": [],
               "last_import": "2026-09-16T21:00:00+00:00"}]
             """).array
     }
