@@ -3,7 +3,7 @@ import SwiftUI
 
 /// The pictures and films of Muninn's landing page: the window's own screens and raven, drawn
 /// with the made-up answers of a card any photographer could have, never a drive or a
-/// folder of ours: a Sony card from 4 December 2026 with 412 photos and 18 clips, a
+/// folder of ours: a card from 4 December 2026 with 412 photos and 18 clips, a
 /// "Photo SSD" and a "Backup SSD", the projects Lisbon and Moorea. Nothing is read or
 /// written but `folder`. `PTLMuninn --landing <folder>`; MUNINN_LANDING_ONLY="hero,inbox"
 /// makes only those. Films are written as numbered pictures, 30 a second, in
@@ -286,8 +286,9 @@ extension Snapshots {
 private enum Shoot {
     static let working = "Photo SSD", backup = "Backup SSD"
     static let workingFree = 1_620_000_000_000, backupFree = 1_310_000_000_000
-    /// A Sony A7 IV card ("Untitled", so the engine calls it "Sony card"): 412 raw photos
-    /// and 18 clips from 4 December 2026, each clip with its M01.XML.
+    /// A card named "Camera card" (no brand on the page: Pierre), which the engine calls by
+    /// its own name: 412 raw photos and 18 clips from 4 December 2026, each clip with its
+    /// M01.XML.
     static let photos = 412, clips = 18
     static let photoBytes = 412 * 33_500_000, clipBytes = 18 * 522_000_000
     static let importFiles = photos + clips, cardFiles = photos + 2 * clips
@@ -313,9 +314,9 @@ private enum Shoot {
         """).array
 
     static let scan = JSONValue.parse("""
-        {"scan_id": "scan-1", "label": "Sony card", "files": \(cardFiles), "photos": \(photos),
+        {"scan_id": "scan-1", "label": "Camera card", "files": \(cardFiles), "photos": \(photos),
          "videos": \(clips), "bytes": \(cardBytes), "from": "2026-12-04", "to": "2026-12-04",
-         "source": {"root": "/Volumes/Untitled"}}
+         "source": {"root": "/Volumes/Camera card"}}
         """)
 
     static let room = JSONValue.parse("""
@@ -472,7 +473,7 @@ private enum Shoot {
             $0.result = JSONValue.parse("""
                 {"id": 4, "kind": "field_backup", "to": "backup", "state": "completed",
                  "files": \(cardFiles), "done": \(cardFiles), "failed": 0, "left": 0, "card_copy": null,
-                 "folders": [{"root": "/Volumes/\(backup)", "path": "Card Backups/2026-12-04 Sony card",
+                 "folders": [{"root": "/Volumes/\(backup)", "path": "Card Backups/2026-12-04 Camera card",
                               "photos": \(photos), "videos": \(clips), "files": \(cardFiles)}]}
                 """)
             $0.mode = "field_backup"
