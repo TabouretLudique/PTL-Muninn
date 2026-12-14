@@ -163,12 +163,12 @@ in `Card Backups` included.
 
 ## Install
 
-A signed download is on its way: you will drag the app into Applications and it
-will work right away, with nothing else to install. If you open it straight
-from the disk image or from Downloads instead, Muninn offers to move itself
-into Applications, then opens again from there and ejects the disk image.
-Until the download is out, you build the app yourself, which takes a few
-minutes.
+Download **[PTL-Muninn.dmg](https://github.com/commandantp/PTL-Muninn/releases/latest/download/PTL-Muninn.dmg)**
+from the latest release, open it and drag PTL Muninn into Applications. The app
+is signed and notarized by Apple, runs on Apple Silicon and Intel, and carries
+its own Python and ExifTool: there is nothing else to install. If you open it
+straight from the disk image or from Downloads instead, Muninn offers to move
+itself into Applications, then opens again from there and ejects the disk image.
 
 **You need:**
 
@@ -176,10 +176,15 @@ minutes.
 - A **working drive**, where your photos are imported and edited. A second,
   **backup drive** is strongly recommended: without one, Muninn never says
   "Safe to format".
-- Python 3.11 or newer and [ExifTool](https://exiftool.org). The Python that
-  comes with macOS is version 3.9, which is too old.
 
-**Steps:**
+The first time, macOS asks whether Muninn may read removable volumes. Allow it:
+that is how Muninn sees your cards.
+
+### Build it yourself
+
+To build the app from this repository instead, which takes a few minutes, you
+also need Python 3.11 or newer and [ExifTool](https://exiftool.org). The Python
+that comes with macOS is version 3.9, which is too old.
 
 1. Install Apple's command line tools:
    ```bash
@@ -196,9 +201,6 @@ minutes.
    app/build.sh
    ```
 4. Drag `app/build/PTL Muninn.app` into your Applications folder and open it.
-
-The first time, macOS asks whether Muninn may read removable volumes. Allow it:
-that is how Muninn sees your cards.
 
 ### Updates
 
@@ -260,7 +262,7 @@ Your photos are never stored there.
 
 ## Things to know before you trust it with your photos
 
-Muninn is young (version 0.2). I built it and tested it with my own cards and
+Muninn is new (version 1.0). I built it and tested it with my own cards and
 with early testers. Treat it like any new tool that handles your photos: for
 the first few cards, keep your usual copy as well and look at the result.
 
@@ -297,9 +299,6 @@ the first few cards, keep your usual copy as well and look at the result.
 Ideas, not promises. If one matters to you, open an issue or send a pull
 request.
 
-- **A real download (in progress):** a signed and notarized app that you drag
-  into Applications and that carries its own Python and ExifTool, so it works
-  right away.
 - **A Windows version (and Linux).** The engine is plain Python with no
   third-party packages, and everything specific to the Mac lives in one file,
   `engine/muninn/platform/macos.py`. A port needs an adapter for the new system

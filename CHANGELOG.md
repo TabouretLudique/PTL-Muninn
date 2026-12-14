@@ -2,7 +2,7 @@
 
 What changed in PTL Muninn, newest first.
 
-## 0.2.0 (2026-12-12)
+## 1.0.0 (2026-12-14)
 
 - **Muninn asks where each card goes, from the start.** "Ask where to import"
   is now on by default: after Clean import, Muninn asks **Where should this
@@ -160,7 +160,7 @@ What changed in PTL Muninn, newest first.
   stopped. Before, these photos were counted as "with no checked copy here"
   and the card could never reach "Safe to format" from the window.
 
-## 0.1.0 (2026-12-09): first public version
+## 0.1.0 (2026-12-09): first version
 
 - **Clean import**: new photos go to `Photos Inbox/To Cull`, or to `To Import`
   when they were already rated or marked on the card; clips go to

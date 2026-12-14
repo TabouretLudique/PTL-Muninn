@@ -286,7 +286,9 @@ def test_clips_are_planned_into_the_videos_inbox_with_no_question(client, tmp_pa
     assert video["dest"].startswith("Videos Inbox/To Organize/")
     # An answer an older window would send is not an error, and changes nothing.
     again = client.call("plan", scan_id=scan["scan_id"], options={"places": {"2026-12": "X"}})
-    assert again["ready"] and again["summary"] == plan["summary"]
+    # The free space is the disk's, which anything else on the Mac can change meanwhile.
+    def counts(p): return {k: v for k, v in p["summary"].items() if k != "free_space"}
+    assert again["ready"] and counts(again) == counts(plan)
 
 
 def test_a_project_folder_is_made_on_request_and_never_replaced(client, tmp_path):

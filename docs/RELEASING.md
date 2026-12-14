@@ -58,7 +58,7 @@ On another Mac, bring it back with `generate_keys -f muninn-update-key.txt`.
 
 1. Raise `__version__` in `engine/muninn/__init__.py` (the app takes its
    version from there), name the "Since ..." section of `CHANGELOG.md` after
-   it (`## 0.2.0 (2027-01-15)`: those are the words of the update window),
+   it (`## 1.1.0 (2027-01-15)`: those are the words of the update window),
    commit, and push.
 2. Build, sign and notarize:
    ```bash

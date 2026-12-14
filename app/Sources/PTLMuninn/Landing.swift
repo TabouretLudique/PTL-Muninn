@@ -14,7 +14,7 @@ extension Snapshots {
         Updates.shared.available = true
         Updates.shared.automatic = true
         Updates.shared.canCheck = true
-        Updates.shared.version = "0.2.0"
+        Updates.shared.version = "1.0.0"
         let only = (ProcessInfo.processInfo.environment["MUNINN_LANDING_ONLY"] ?? "")
             .split(separator: ",").map(String.init)
         func wanted(_ name: String) -> Bool { only.isEmpty || only.contains(name) }
