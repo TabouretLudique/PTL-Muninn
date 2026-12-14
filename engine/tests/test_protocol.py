@@ -86,7 +86,10 @@ def client(tmp_path):
 def _ready(client, tmp_path, **card):
     work = tmp_path / "work"
     work.mkdir()
-    client.call("set_settings", patch={"working_drive": {"path": str(work)}})
+    # A clean import goes to the inboxes without a question: "Ask where to import", on
+    # by default (decision 56), is turned on by the tests about it.
+    client.call("set_settings", patch={"working_drive": {"path": str(work)},
+                                       "import": {"ask_where": False}})
     return work, _card(tmp_path / "card", **card)
 
 
@@ -551,6 +554,18 @@ def test_the_room_of_each_drive_is_known_before_anything_starts(client, tmp_path
     assert working["ways"]["clean_import"]["fits"] is True
     assert list(work.iterdir()) == []                         # asking writes nothing
     assert client.fail("room", scan_id="scan-nope")["code"] == "bad_request"
+
+
+def test_a_new_setup_asks_where_each_clean_import_goes(client, tmp_path):
+    """Decision 56: "Ask where to import" is on until it is turned off."""
+    assert client.call("get_settings")["settings"]["import"]["ask_where"] is True
+    work = tmp_path / "work"
+    work.mkdir()
+    client.call("set_settings", patch={"working_drive": {"path": str(work)}})
+    scan = client.call("scan", root=str(_card(tmp_path / "card")))
+    plan = client.call("plan", scan_id=scan["scan_id"], options={})
+    assert plan["needs"][0] == {"type": "where", "choice": "", "project": None}
+    assert list(work.iterdir()) == []                         # asking writes nothing
 
 
 def test_an_import_into_a_project_and_its_row_until_mark_as_done(client, tmp_path):

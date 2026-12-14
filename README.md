@@ -87,15 +87,14 @@ card yet" until it can prove otherwise.
 
   A template like `{YY}{MM}{DD}_{PROJECT}_{CLIENT}_{SITE}` works as written,
   capitals included.
-- **Imports where it is needed, if you like.** With "Ask where to import" on,
-  each clean import asks where the card goes: the project you used last time
+- **Imports where it is needed.** Each clean import asks where the card goes: the project you used last time
   (already chosen, so it stays two clicks), the main inbox, another project
   folder, or a new one made on the spot. In the project, the photos wait in a
   `Photos Inbox` of their own, ready to cull, or go straight into its photo
   folder if you choose so (Muninn then only adds new files there), and the
   clips go into its video folder. The home screen lists the projects that got
-  new files until you mark them as done. Off, everything goes to the main
-  inbox as before.
+  new files until you hide them for now. Turn "Ask where to import" off in
+  the settings and everything goes to the main inbox, with no question.
 - **Fits your layout.** Folder names, file name patterns, what counts as a pick
   (stars, color labels, the pick flag, photos protected in the camera) and
   how videos are split by camera are all settings.
@@ -225,9 +224,10 @@ build yourself never checks: build again to update it.
    are not offered again. Reading writes nothing.
 
 Later, in the settings (the gear button): "Ask where to import" (Settings, 3)
-lets each clean import go into a project, "In a project, photos go to"
-(Settings, 2) says where its photos land, and "Open Muninn when a memory card
-goes in" (Settings, More) opens the app for you.
+can be turned off to send every clean import to the main inbox without a
+question, "In a project, photos go to" (Settings, 2) says where its photos
+land, and "Open Muninn when a memory card goes in" (Settings, More) opens the
+app for you.
 
 **Each card**
 
@@ -237,8 +237,8 @@ goes in" (Settings, More) opens the app for you.
    a drive is too small.
 2. Choose **Clean import** or **Field backup**. Nothing is copied before you
    choose.
-3. For a clean import with "Ask where to import" on, Muninn first asks
-   **Where should this card go?**: the project of your last import (chosen
+3. For a clean import, Muninn first asks **Where should this card go?**
+   (unless "Ask where to import" is off): the project of your last import (chosen
    already), the main inbox, another project, or a new project folder made on
    the spot.
 4. Muninn may then ask up to two questions: whether to bring in older photos

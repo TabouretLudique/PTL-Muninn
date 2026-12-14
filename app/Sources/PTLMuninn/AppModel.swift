@@ -76,7 +76,7 @@ struct SettingsDraft: Equatable {
     var locked = true
     var oldPhotos = "ask"
     var keepClipXML = false
-    var askWhere = false
+    var askWhere = true
     /// Where the photos of an import sent into a project go: "inbox" or "photo_folder".
     var projectPhotos = "inbox"
 

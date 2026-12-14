@@ -236,6 +236,9 @@ TEST_PROFILE = {
     # The tests were written with the clips of ordinary cameras together in the day's
     # folder. One folder per camera, the default since, has its own tests.
     "video_cameras": {"mode": "action_apart"},
+    # And with a clean import going to the inboxes without a question. "Ask where to
+    # import", on by default since decision 56, has its own tests.
+    "import": {"ask_where": False},
 }
 
 

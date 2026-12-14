@@ -233,7 +233,9 @@ def test_it_runs_on_plain_folders_with_the_generic_adapter(tmp_path):
     reader = card.reader
     engine = Engine(data_dir=tmp_path / "data", adapter=PlatformAdapter(), reader=reader)
     scan = engine.scan(card.root)
-    result = engine.run(engine.plan(scan, PlanOptions()))
+    # "Ask where to import" is on by default (decision 56): the main inbox is the answer.
+    assert [n["type"] for n in engine.plan(scan, PlanOptions()).needs] == ["where"]
+    result = engine.run(engine.plan(scan, PlanOptions(into="")))
     assert result["state"] == "completed"
     assert [p.name for p in (work / "Photos Inbox" / "To Cull").iterdir()] == [
         "20261204-IMG_0001.CR3"]

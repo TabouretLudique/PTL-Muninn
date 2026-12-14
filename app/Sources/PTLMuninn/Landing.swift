@@ -109,6 +109,18 @@ extension Snapshots {
                 $0.working = true
                 $0.busy = "clean_import"
             }
+            // "Ask where to import", on as the app comes: the project of the last import
+            // is chosen already, and its button pressed.
+            let lisbon = Shoot.projects[0]
+            func asking(_ pressed: Bool) -> AppModel {
+                Shoot.model(.question) {
+                    $0.plan = Shoot.plan(needs: Shoot.whereNeed(lisbon))
+                    $0.whereChoice = lisbon["folder"].string
+                    $0.working = pressed
+                    $0.busy = pressed ? "import" : ""
+                }
+            }
+            let question = asking(false), answered = asking(true)
             let importing = Shoot.model(.running) { $0.runIsOfPlan = true }
             let backingUp = Shoot.model(.running) {
                 $0.mode = "field_backup"
@@ -121,10 +133,11 @@ extension Snapshots {
                 // A copy that follows another starts its own bar, as in the window.
                 $0.transfer = 1
             }
-            let safe = Shoot.safeDone()
+            let safe = Shoot.safeDone(into: lisbon)
             let s = stage()
             let importFlight = BarFlight(), backupFlight = BarFlight()
-            let cardIn = 1.0, cardShown = 2.6, click = 5.3, copyStart = 5.7, importLength = 6.0
+            let cardIn = 1.0, cardShown = 2.6, click = 4.6, asked = 5.0, answer = 7.0
+            let copyStart = 7.4, importLength = 6.0
             // "Always": the copy of the card to the backup drive starts as the import ends,
             // on the same screen (`AppModel.carryOut`).
             let backupStart = copyStart + importLength + 0.35, backupLength = 3.6
@@ -140,12 +153,16 @@ extension Snapshots {
                     reading.readDone = Int(min(Double(Shoot.cardFiles), (t - cardIn) * 320))
                     return root(reading, s, still: (t - since) / OrbitPath.period)
                 }
-                if t < copyStart {
+                if t < asked {
                     at("card", t, cardShown) { s.screenChanged(from: .reading, to: .card, .init()) }
                     return root(t < click ? card : clicked, s)
                 }
+                if t < copyStart {
+                    at("where", t, asked) { s.screenChanged(from: .card, to: .question, .init()) }
+                    return root(t < answer ? question : answered, s)
+                }
                 if t < backupStart {
-                    at("copy", t, copyStart) { s.screenChanged(from: .card, to: .running, .init()) }
+                    at("copy", t, copyStart) { s.screenChanged(from: .question, to: .running, .init()) }
                     importing.progress = Shoot.importProgress(t - copyStart, length: importLength)
                     return RootView(model: importing, still: t, fixed: size, filmFlight: importFlight, stage: s)
                 }
@@ -329,10 +346,11 @@ private enum Shoot {
             """)
     }
 
-    /// The settings as they come, with the two drives, the copy of the card made "always",
-    /// and a project folder named by its day: "2026-12-04 Lisbon". `template`: the folder
-    /// of the landing page's example, inside the folder of its year, with a client.
-    static func settings(askWhere: Bool = false, template: Bool = false) -> JSONValue {
+    /// The settings as they come ("Ask where to import" on, decision 56), with the two
+    /// drives, the copy of the card made "always", and a project folder named by its day:
+    /// "2026-12-04 Lisbon". `template`: the folder of the landing page's example, inside
+    /// the folder of its year, with a client.
+    static func settings(askWhere: Bool = true, template: Bool = false) -> JSONValue {
         let pattern = template ? "{yyyy}/{yy}{mm}{dd}-{client}-{project}" : "{yyyy}-{mm}-{dd} {project}"
         let words = template ? #"[{"name": "client", "example": "Client"}]"# : "[]"
         return JSONValue.parse("""
@@ -435,16 +453,20 @@ private enum Shoot {
     }
 
     /// The import done, the copy of the card to the backup drive after it, both checked:
-    /// safe to format.
-    static func safeDone() -> AppModel {
-        model(.done) {
+    /// safe to format. `into`: a project the import went into, whose own folders got the
+    /// photos and the clips; otherwise the main inbox.
+    static func safeDone(into project: JSONValue = .null) -> AppModel {
+        let into = project["folder"].string
+        let photoFolder = into.isEmpty ? "Photos Inbox/To Cull" : "\(into)/\(project["photos"].string)"
+        let clipFolder = into.isEmpty ? "Videos Inbox/To Organize" : "\(into)/\(project["videos"].string)"
+        return model(.done) {
             $0.before = JSONValue.parse("""
-                {"id": 3, "kind": "clean_import", "to": "working", "state": "completed",
+                {"id": 3, "kind": "clean_import", "to": "working", "into": "\(into)", "state": "completed",
                  "files": \(importFiles), "done": \(importFiles), "failed": 0, "left": 0,
                  "card_copy": {"wanted": "always", "name": "\(backup)", "connected": true, "problem_code": ""},
-                 "folders": [{"root": "/Volumes/\(working)", "path": "Photos Inbox/To Cull",
+                 "folders": [{"root": "/Volumes/\(working)", "path": "\(photoFolder)",
                               "photos": \(photos), "videos": 0, "files": \(photos)},
-                             {"root": "/Volumes/\(working)", "path": "Videos Inbox/To Organize",
+                             {"root": "/Volumes/\(working)", "path": "\(clipFolder)",
                               "photos": 0, "videos": \(clips), "files": \(clips)}]}
                 """)
             $0.result = JSONValue.parse("""

@@ -202,7 +202,7 @@ What a clean import takes and how it names it:
   or false).
 - `import.old_photos`: `ask`, `leave_out` or `include`, for photos older than
   the last import.
-- `import.ask_where` (true or false, false by default): each clean import
+- `import.ask_where` (true or false, true by default since decision 56): each clean import
   first asks where it goes, the main inbox or a project folder (the need
   `where`, see Importing into a project). It needs `folders.project_folders`.
 - `import.project_photos`: `inbox` (the default) or `photo_folder`: where the

@@ -115,7 +115,8 @@ DEFAULTS: dict[str, Any] = {
         "backup_layout": "card",
         # "Ask where to import": each clean import asks for the inboxes or a project
         # folder, whose own folders then get the photos and the clips. Needs project folders.
-        "ask_where": False,
+        # On by default since decision 56.
+        "ask_where": True,
         # Where the photos of an import sent into a project go: a Photos Inbox inside it
         # (inbox), or straight into its photo folder, folders.lightroom (photo_folder),
         # which then only gets new files (decision 46). Clips go to its video folder.

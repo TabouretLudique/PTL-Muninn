@@ -1,7 +1,8 @@
 """Import into a project ("Ask where to import", decision 45).
 
-Off by default: nothing is asked and everything goes to the inboxes, as before. On,
-each clean import asks for the inboxes or a project folder of the working drive. The
+On by default since decision 56. Off, nothing is asked and everything goes to the
+inboxes. On, each clean import asks for the inboxes or a project folder of the working
+drive, unless project folders are off. The
 photos then wait in a Photos Inbox inside the project; with "import.project_photos" set
 to "photo_folder" they go straight into its photo folder (decision 46), where Muninn
 only adds files. The clips go into its video folder, or a Videos Inbox for a folder laid
@@ -11,8 +12,8 @@ replaced or removed, and "Safe to format" keeps its one rule.
 
 import pytest
 
-from helpers import World
-from muninn.config import Settings
+from helpers import TEST_PROFILE, World
+from muninn.config import DEFAULTS, Settings, deep_merge
 from muninn.errors import ConfigError, NeedsAnswer
 from muninn.planner import PlanOptions
 
@@ -37,11 +38,33 @@ def _plan(world, **options):
     return world.engine.plan(world.engine.scan(world.card_root), PlanOptions(**options))
 
 
-def test_off_by_default_nothing_is_asked_and_the_inboxes_get_everything(world):
+def test_off_nothing_is_asked_and_the_inboxes_get_everything(world):
     _card(world)
     plan = _plan(world)
     assert "where" not in [n["type"] for n in plan.needs]
     assert world.engine.overview(look=False)["projects"] == []
+
+
+def test_on_by_default_a_new_setup_asks_where_each_card_goes(tmp_path):
+    # Decision 56: settings that never mention it ask, as a new setup does.
+    assert DEFAULTS["import"]["ask_where"] is True
+    assert Settings({}).asks_where() is True
+    w = World(tmp_path)
+    try:
+        w.settings = Settings(deep_merge({**TEST_PROFILE, "import": {}}, {}))
+        w.restart()
+        _card(w)
+        plan = _plan(w)
+        assert plan.needs[0] == {"type": "where", "choice": "", "project": None}
+        with pytest.raises(NeedsAnswer):
+            w.engine.run(plan)
+        assert w.files_under(w.work) == []                # asking wrote nothing
+    finally:
+        w.engine.close()
+
+
+def test_with_project_folders_off_nothing_is_asked_even_by_default():
+    assert Settings({"folders": {"project_folders": False}}).asks_where() is False
 
 
 def test_the_question_comes_first_and_the_inboxes_stay_one_answer(asking):

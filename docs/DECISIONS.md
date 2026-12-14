@@ -854,7 +854,8 @@ Pierre approved the mockups of "Import into a project" ("this looks great!
 let's do it") and said why it matters: "a great value for the person is that
 it imports where needed".
 
-- A setting, "Ask where to import" (`import.ask_where`), off by default. Off,
+- A setting, "Ask where to import" (`import.ask_where`), off by default (on
+  by default since decision 56). Off,
   nothing changes: everything goes to the two inboxes. On (with project
   folders on), each clean import first asks "Where should this card go?": the
   project of the last import, the main inbox, another project, or a new one.
@@ -1337,3 +1338,22 @@ sentence and writes macOS's reason to standard error.
 Nothing about copying, checking or resuming changed: only how an error is
 said, and the words the engine adds to it. Tests: `engine/tests/test_error_reasons.py`,
 `test_protocol.py`, and `PTLMuninn --failure-check`.
+
+## 56. "Ask where to import" is on by default (2026-12-14)
+
+Pierre asked for it: a clean import asks "Where should this card go?" unless
+the setting is turned off. The question is what makes Muninn import where it
+is needed, and the last answer is chosen already, so the usual import stays
+two clicks (Clean import, then Import into the project of last time).
+
+- `import.ask_where` is `true` in the engine's defaults, and the window's
+  draft starts on too. It still needs project folders: with
+  `folders.project_folders` off, nothing is asked.
+- Settings saved before keep their value: settings.json holds every setting,
+  so a setup made with the old default keeps it off until it is switched on
+  in Settings, 3. Nothing rewrites a choice someone may have made.
+- The question offers the main inbox as one answer, so turning the setting
+  off only saves a click for someone who never imports into a project.
+- The tests written before it keep the inboxes without a question
+  (`TEST_PROFILE` and the protocol tests' `_ready` turn it off); the default
+  has its own tests in `test_import_into_project.py` and `test_protocol.py`.

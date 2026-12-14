@@ -249,8 +249,9 @@ updates the ledger. `clear_rest` moves what is left in To Cull to To delete.
 
 ## Importing into a project
 
-With `import.ask_where` on (decision 45), `Engine.plan` puts a `where` need
-first for a clean import whose `PlanOptions.into` is not answered. `into` is
+With `import.ask_where` on (decision 45; the default since decision 56),
+`Engine.plan` puts a `where` need first for a clean import whose
+`PlanOptions.into` is not answered. `into` is
 `""` for the main inbox or a folder of the working drive, checked by
 `Engine._inside_drive` (on the drive, there, not the inboxes or the card
 backups). `Engine._target` says where the photos and the clips go in it: a

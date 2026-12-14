@@ -4,6 +4,11 @@ What changed in PTL Muninn, newest first.
 
 ## 0.2.0 (2026-12-12)
 
+- **Muninn asks where each card goes, from the start.** "Ask where to import"
+  is now on by default: after Clean import, Muninn asks **Where should this
+  card go?** with the project of your last import chosen already. Turn it off
+  in Settings, 3 to send everything to the main inbox without a question.
+  Settings you saved before keep their choice.
 - **The raven goes home when the card is ejected.** Once macOS has ejected
   the card, the raven takes off, flies back to the header and becomes the
   logo again, and a golden light goes once round its card. After a short
