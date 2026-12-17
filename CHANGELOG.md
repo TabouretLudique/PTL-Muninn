@@ -2,7 +2,7 @@
 
 What changed in PTL Muninn, newest first.
 
-## Since 1.0.1
+## 1.0.2 (2026-12-17)
 
 - **When the Python inside Muninn cannot start, Muninn says why.** Before,
   Muninn then looked for another Python on the Mac and, finding none, only
