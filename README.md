@@ -14,6 +14,7 @@
   <a href="#how-to-use-it">How to use it</a> ·
   <a href="#things-to-know-before-you-trust-it-with-your-photos">Limitations</a> ·
   <a href="#roadmap">Roadmap</a> ·
+  <a href="https://github.com/commandantp/PTL-Muninn/issues/new?template=bug_report.yml">Report a problem</a> ·
   <a href="#contributing">Contributing</a> ·
   <a href="https://go.pierretlambert.com/muninn-coffee">Buy me a coffee ☕️</a>
 </p>
@@ -181,6 +182,11 @@ itself into Applications, then opens again from there and ejects the disk image.
 The first time, macOS asks whether Muninn may read removable volumes. Allow it:
 that is how Muninn sees your cards.
 
+**If it does not install or open,** or shows an error you don't understand,
+please [report it with this form](https://github.com/commandantp/PTL-Muninn/issues/new?template=bug_report.yml).
+Copy the exact message (or drag a screenshot in), and give your macOS version
+and your Mac's model. Posting needs a free GitHub account.
+
 ### Build it yourself
 
 To build the app from this repository instead, which takes a few minutes, you
@@ -328,9 +334,10 @@ which one they are using.
 Contributions are welcome: bug reports, reports on cameras that work or don't,
 translations, a Windows adapter, fixes.
 
-- **Found a bug?** Open an issue with what you did, what you expected, what the
-  screen said, and your camera model. Please don't attach your ledger or
-  receipts: they list your file names and folders.
+- **Found a bug?** [Report it with this form](https://github.com/commandantp/PTL-Muninn/issues/new?template=bug_report.yml): what you
+  did, what you expected, what the screen said, your macOS version, your Mac
+  and your camera model. Please don't attach your ledger or receipts: they
+  list your file names and folders.
 - **Want to change the code?** Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
   and [CLAUDE.md](CLAUDE.md) first. The rules that matter most:
   - Never write to a memory card, never erase a photo, never write into the
@@ -397,6 +404,8 @@ See [docs/RELEASING.md](docs/RELEASING.md).
 | "Safe to format" needs a checked copy on the backup drive | `engine/tests/test_guarantee_safe_to_format.py` |
 
 ## Support
+
+Something not working? [Report a problem](https://github.com/commandantp/PTL-Muninn/issues/new?template=bug_report.yml).
 
 Muninn is free. If it saves you a card, or an evening, you can
 [buy me a coffee ☕️](https://go.pierretlambert.com/muninn-coffee).

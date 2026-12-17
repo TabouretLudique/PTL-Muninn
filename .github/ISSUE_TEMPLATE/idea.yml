@@ -1,0 +1,20 @@
+name: An idea
+description: Something Muninn could do, or do better.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ideas are welcome, in English or in French. The roadmap in the README lists the ones already on the table.
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: What you would like Muninn to do, and how it would help you when you import your cards.
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: How you do it today
+      description: Optional. What you do now without it.
