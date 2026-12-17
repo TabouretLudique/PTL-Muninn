@@ -83,6 +83,8 @@ struct MuninnApp: App {
         .commands {
             CommandGroup(replacing: .newItem) {}
             CommandGroup(after: .appInfo) { CheckForUpdatesItem() }
+            // Help: the form to report a problem, filled with the version and the Mac.
+            CommandGroup(replacing: .help) { ReportProblemItem() }
         }
     }
 }

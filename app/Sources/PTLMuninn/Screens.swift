@@ -1809,7 +1809,11 @@ struct FailureScreen: View {
                 VStack(spacing: 14) {
                     CardUnchanged(model: model)
                     TechnicalDetails(code: model.failureCode, message: model.message,
-                                     open: $model.technicalDetailsOpen)
+                                     extra: Failures.extra(code: model.failureCode, details: model.failureDetails),
+                                     open: $model.technicalDetailsOpen) {
+                        Report.open(failure: (model.failureSentence, model.failureCode, model.message,
+                                              model.failureDetails))
+                    }
                 }
                 .frame(maxWidth: .infinity)
             } actions: {

@@ -291,7 +291,8 @@ built from the engine's codes and counts.
 
 | file | what it holds |
 | --- | --- |
-| `EngineClient.swift` | finds a Python and the engine (the app's own Python first, when it carries one), starts `muninn serve`, sends requests, hands back answers and events |
+| `EngineClient.swift` | finds a Python and the engine (the app's own Python when it carries one, and then no other), runs its start test (`StartTest`, which says why a Python failed), starts `muninn serve`, sends requests, hands back answers and events |
+| `Report.swift` | "Report a problem": the address of the GitHub form, filled with the version, macOS, the Mac and, from the failure screen, what went wrong (`Report`), and the Help menu's item |
 | `AppModel.swift` | which screen is shown, the engine's last answers, one method per button, the draft of the settings screen, and `Sentences`, which turns the engine's codes into words |
 | `Screens.swift` | the header with the gear button, the "Starting" screen, and the screens of the card flow |
 | `Home.swift` | the screens with no card in: the inbox with its three folders and where the kept photos went (`HomeScreen`), the question before "Clear the rest" (`ClearScreen`), and "New project folder" (`ProjectScreen`: a word, a month from the engine's list, a day when the engine says the names hold one, and the folder as the engine names it while it is typed, drawn with the folders it lies in). `CardFoot` puts the same button, "Eject card" and the line about the folder that was made under a card at rest: the card screen and the screen after a run. The model remembers the screen the button was on and comes back to it |
@@ -437,7 +438,12 @@ first of `details.issues` as the settings screen says it, then the code, and
 it does not know, an error of an older run with no code). The failure screen
 folds the code and the English message away under "Technical details", and
 offers Settings when the code is `volume_not_found`, `volume_mismatch` or
-`config`. "Nothing on the card was changed" is said only when a card was
+`config`. Beside "Technical details" stands "Report a problem" (decision 58),
+also in the Help menu: it opens the GitHub form in the browser, filled with
+the version, macOS and the Mac, and from the failure screen with the sentence
+and the technical details (`Report`, cut to 1,500 characters); the app sends
+nothing itself. For `own_python` the technical details also name the Python
+that was started and the last lines it wrote (`Failures.extra`). "Nothing on the card was changed" is said only when a card was
 being read. The same table says why a stopped run stopped when `stop.*` has
 no sentence for its code, what is wrong with saved settings, a drive's problem
 on the screen that waits for a card (`problem_code`, `problem_reason`), and
@@ -665,9 +671,15 @@ its compiled modules in `Contents/Frameworks`, its library in
 `Contents/Resources/python`) and ExifTool (`Contents/Resources/exiftool`)
 inside, signed with the hardened runtime, notarized, in a disk image whose
 window `DiskImagePicture.swift` draws (`PTLMuninn --dmg-background <folder>`).
-`EngineLocation` starts that Python first when it is there, with `PYTHONHOME`
+`EngineLocation` starts that Python when it is there, with `PYTHONHOME`
 on the app's library and the app's ExifTool first in `PATH`; a build of
-`app/build.sh` has none of it and finds the Mac's Python as before. Every step,
+`app/build.sh` has none of it and finds the Mac's Python as before. Every
+Python first passes a start test (`StartTest`, off the window's thread): it
+must run and be 3.11 or newer within 60 seconds, and when it fails the test
+keeps how it ended (an exit status, a signal, no answer) and the last 2,000
+characters of its standard error. When the app's own Python fails it, no
+other Python is tried (decision 58): the error `own_python` carries the
+reason to the failure screen. Every step,
 and how to publish, is in [RELEASING.md](RELEASING.md).
 
 ### Opening when a card goes in

@@ -106,7 +106,13 @@ enum SelfTest {
             }
         }
         say("screen: \(model.screen)")
-        if model.screen == .failure { return fail(model, model.message) }
+        if model.screen == .failure {
+            // What the failure screen says, and what its technical details add.
+            say("failure: \(model.failureCode): \(model.failureSentence)")
+            let extra = Failures.extra(code: model.failureCode, details: model.failureDetails)
+            if !extra.isEmpty { say(extra) }
+            return fail(model, model.message)
+        }
         if args.contains("--home") {
             return await home(model, args, trial: value("--trial-volume"))
         }

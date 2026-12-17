@@ -316,7 +316,11 @@ final class AppModel: ObservableObject {
     private func startEngine() {
         Task {
             do {
-                client = try EngineClient(EngineLocation.find())
+                // Away from the window: the start test can wait for macOS to check the app.
+                let location = try await Task.detached(priority: .userInitiated) {
+                    try EngineLocation.find()
+                }.value
+                client = try EngineClient(location)
                 watchTheCard()
                 await refresh()
             } catch {

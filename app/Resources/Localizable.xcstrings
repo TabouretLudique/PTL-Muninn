@@ -8182,6 +8182,54 @@
         }
       }
     },
+    "failure.ui.own_python": {
+      "extractionState": "manual",
+      "comment": "Error, said in place of the engine's English sentence: the Python that comes inside the app did not start. The technical details below it say why; \"Report a problem\" is beside them.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Python inside Muninn couldn’t start on this Mac. Please report it: the technical details say why."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le Python intégré à Muninn n’a pas pu démarrer sur ce Mac. Signaler le problème : la raison est dans les détails techniques."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El Python integrado en Muninn no pudo iniciarse en este Mac. Informar del problema: el motivo está en los detalles técnicos."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das in Muninn enthaltene Python konnte auf diesem Mac nicht starten. Problem melden: Der Grund steht in den technischen Details."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn に内蔵された Python をこの Mac で起動できませんでした。問題を報告してください。原因は技術情報に記載されています。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn 内置的 Python 无法在这台 Mac 上启动。请报告此问题，原因见技术详情。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Python integrado ao Muninn não conseguiu iniciar neste Mac. Relatar o problema: o motivo está nos detalhes técnicos."
+          }
+        }
+      }
+    },
     "failure.ui.profile_invalid": {
       "extractionState": "manual",
       "comment": "Error, said in place of the engine's English sentence: the profile file cannot be read.",
@@ -16274,6 +16322,102 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lendo o {drive}"
+          }
+        }
+      }
+    },
+    "report.button": {
+      "extractionState": "manual",
+      "comment": "Button beside \"Technical details\" on the failure screen: opens the web form to report a problem, filled in, in the browser. Nothing is sent by the app.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Report a problem"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signaler un problème"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Informar de un problema"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Problem melden"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "問題を報告"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "报告问题"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relatar um problema"
+          }
+        }
+      }
+    },
+    "report.menu": {
+      "extractionState": "manual",
+      "comment": "Help menu item: opens the web form to report a problem in the browser, with the app's version and the Mac filled in.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Report a Problem…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signaler un problème…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Informar de un problema…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Problem melden …"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "問題を報告…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "报告问题…"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relatar um Problema…"
           }
         }
       }

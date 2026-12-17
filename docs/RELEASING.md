@@ -77,7 +77,10 @@ On another Mac, bring it back with `generate_keys -f muninn-update-key.txt`.
    2026-12-11). Unlock and run it again; the profile does not need to be
    stored again.
 3. Try the disk image: open it, drag the app to Applications, open it, read a
-   card.
+   card. Then try it the same way in a fresh macOS user account (System
+   Settings, Users & Groups), which has never opened Muninn and has none of
+   this Mac's settings, before publishing: that is the Mac of someone who
+   downloads it.
 4. Publish:
    ```bash
    app/publish.sh            # a draft, seen only on GitHub until published there
@@ -98,6 +101,23 @@ On another Mac, bring it back with `generate_keys -f muninn-update-key.txt`.
 Sparkle compares the build number (`CFBundleVersion`), which is the number of
 commits on main when the app was built. Never rewrite the history of main: the
 number would go down, and the apps out would not take that update.
+
+## When the app's Python does not start
+
+Since 1.0.2 the window says so with the reason ("The Python inside the app did
+not start: ...", code `own_python`), and "Report a problem" opens the form
+with the technical details filled in (decision 58). To see the same reason on
+someone's Mac, ask them to run this in Terminal: it only prints the version of
+the app's own Python, and changes nothing.
+
+```bash
+PYTHONHOME="/Applications/PTL Muninn.app/Contents/Resources/python" "/Applications/PTL Muninn.app/Contents/MacOS/muninn-engine" -c 'import sys; print(sys.version)'
+```
+
+A working copy prints `3.14.11 ...`. An error, `Killed: 9` or a macOS dialog
+instead is the reason. Without `PYTHONHOME` the app's Python cannot find its
+library and fails on every Mac ("Failed to import encodings module"): that is
+not the problem.
 
 ## The link for the website
 

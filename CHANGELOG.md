@@ -2,6 +2,21 @@
 
 What changed in PTL Muninn, newest first.
 
+## Since 1.0.1
+
+- **When the Python inside Muninn cannot start, Muninn says why.** Before,
+  Muninn then looked for another Python on the Mac and, finding none, only
+  said that Python 3.11 or later was missing; on a Mac without Apple's
+  developer tools, macOS could even offer to install them. Now the window says
+  that the Python inside Muninn could not start, and its technical details
+  give the reason: how it ended and the last lines it wrote. No other Python
+  is tried and no macOS dialog opens.
+- **Report a problem.** Beside "Technical details" on the failure screen, and
+  in the Help menu: it opens the form to report a problem on GitHub in your
+  browser, with Muninn's version, macOS and your Mac already filled in, and on
+  the failure screen the message and its technical details. Muninn sends
+  nothing itself: you read the form, add to it, and post it.
+
 ## 1.0.1 (2026-12-14)
 
 - **A project's Photos Inbox has To Cull and To Import, like the main one.**

@@ -53,6 +53,7 @@ enum Failures {
         "config": "failure.ui.config",
         "no_engine": "failure.ui.no_engine",
         "no_python": "failure.ui.no_python",
+        "own_python": "failure.ui.own_python",
         "engine_stopped": "failure.ui.engine_stopped",
     ]
 
@@ -84,6 +85,22 @@ enum Failures {
     static func offersSettings(code: String) -> Bool {
         ["volume_not_found", "volume_mismatch", "config"].contains(code)
     }
+
+    /// What "Technical details" adds under the code and the message. For the app's own
+    /// Python that did not start (decision 58): which file was started, and the last lines it
+    /// wrote on standard error, where Python and macOS say why.
+    static func extra(code: String, details: JSONValue) -> String {
+        guard code == "own_python" else { return "" }
+        let lines = details["stderr"].string.split(whereSeparator: \.isNewline)
+            .filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+            .suffix(12).map { String($0.prefix(160)) }
+        return (["python: " + details["python"].string] + lines).joined(separator: "\n")
+    }
+
+    /// "Technical details" as the fold shows them: the code, the message, and what `extra` adds.
+    static func technical(code: String, message: String, details: JSONValue) -> String {
+        [code, message, extra(code: code, details: details)].filter { !$0.isEmpty }.joined(separator: "\n")
+    }
 }
 
 /// "Technical details": folded away, the code and the message as they came, in a box
@@ -91,25 +108,44 @@ enum Failures {
 struct TechnicalDetails: View {
     var code: String
     var message: String
+    var extra = ""
     @Binding var open: Bool
+    /// "Report a problem", beside the fold, when the screen offers it (decision 58).
+    var report: (() -> Void)? = nil
 
     var body: some View {
         VStack(spacing: 8) {
-            Button { open.toggle() } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: open ? "chevron.down" : "chevron.right")
-                        .font(.system(size: 10, weight: .bold)).accessibilityHidden(true)
-                    Text(t("failure.ui.details")).font(.system(size: 12.5, weight: .semibold))
+            HStack(spacing: 22) {
+                Button { open.toggle() } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: open ? "chevron.down" : "chevron.right")
+                            .font(.system(size: 10, weight: .bold)).accessibilityHidden(true)
+                        Text(t("failure.ui.details")).font(.system(size: 12.5, weight: .semibold))
+                    }
+                    .foregroundStyle(Theme.muted)
+                    .contentShape(Rectangle())
                 }
-                .foregroundStyle(Theme.muted)
-                .contentShape(Rectangle())
+                .buttonStyle(.plain)
+                .accessibilityValue(open ? t("settings.fold.close") : t("settings.fold.open"))
+                if let report {
+                    Button(action: report) {
+                        HStack(spacing: 6) {
+                            Image(systemName: "exclamationmark.bubble")
+                                .font(.system(size: 11.5, weight: .semibold)).accessibilityHidden(true)
+                            Text(t("report.button")).font(.system(size: 12.5, weight: .semibold))
+                        }
+                        .foregroundStyle(Theme.muted)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help(Report.form)
+                }
             }
-            .buttonStyle(.plain)
-            .accessibilityValue(open ? t("settings.fold.close") : t("settings.fold.open"))
             if open {
                 VStack(alignment: .leading, spacing: 4) {
                     if !code.isEmpty { Text(code).foregroundStyle(Theme.amber) }
                     if !message.isEmpty { Text(message).foregroundStyle(Theme.text.opacity(0.85)) }
+                    if !extra.isEmpty { Text(extra).foregroundStyle(Theme.muted) }
                 }
                 .font(.system(size: 11.5, design: .monospaced))
                 .textSelection(.enabled)
@@ -197,6 +233,8 @@ enum FailureCheck {
         // The window's own.
         ("no_engine", "null", "failure.ui.no_engine"),
         ("no_python", "null", "failure.ui.no_python"),
+        ("own_python", #"{"python": "/Applications/PTL Muninn.app/Contents/MacOS/muninn-engine", "status": 1, "signal": null, "timed_out": false, "stderr": "Fatal Python error: x"}"#, "failure.ui.own_python"),
+        ("own_python", #"{"python": "x", "status": null, "signal": 9, "timed_out": false, "stderr": ""}"#, "failure.ui.own_python"),
         ("engine_stopped", "null", "failure.ui.engine_stopped"),
         // No case to tell: a bug, a refusal, a code from a newer engine, an error of an
         // older run with no details, one from macOS, and a case word that is not trusted.
@@ -227,10 +265,40 @@ enum FailureCheck {
               "an older run's file")
         check(FileFailure.key(code: "weird", reason: "") == "failure.ui.file_unknown", "a file, new word")
         check(FileFailure.key(code: "", reason: "").isEmpty, "a file with nothing to say")
+        // The app's own Python that did not start: its technical details name the file and
+        // keep the end of standard error; other errors add nothing (decision 58).
+        let own = JSONValue.parse(#"{"python": "/A/muninn-engine", "stderr": "one\n\ntwo\n"}"#)
+        check(Failures.technical(code: "own_python", message: "m", details: own)
+              == "own_python\nm\npython: /A/muninn-engine\none\ntwo", "own_python technical details")
+        check(Failures.technical(code: "internal", message: "m", details: own) == "internal\nm",
+              "technical details of another error")
+        // "Report a problem" opens the form with every field encoded, and a long report cut,
+        // keeping the sentence, the code and the end of standard error.
+        let long = JSONValue.parse(#"{"python": "/A/muninn-engine", "stderr": ""# + String(repeating: "x", count: 150)
+                                   + String(repeating: "\\n" + String(repeating: "y", count: 150), count: 11)
+                                   + #"\nModuleNotFoundError: No module named 'encodings' & + = é"}"#)
+        let filled = Report.fields(failure: (sentence: t("failure.ui.own_python"), code: "own_python",
+                                             message: "The Python inside the app did not start: exit status 1",
+                                             details: long))
+        let url = Report.url(fields: filled)
+        let back = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        func field(_ name: String) -> String { back.first { $0.name == name }?.value ?? "" }
+        check(url.absoluteString.hasPrefix(Report.form + "?template=bug_report.yml&"), "report form: \(url)")
+        check(!url.absoluteString.contains(" ") && !url.absoluteString.contains("+")
+              && !url.absoluteString.contains("é"), "report: everything encoded")
+        check(field("version") == filled["version"] && field("macos").hasPrefix("macOS ")
+              && (field("mac").hasSuffix(", arm64") || field("mac").hasSuffix(", x86_64")),
+              "report: the Mac: \(field("version")), \(field("macos")), \(field("mac"))")
+        let message = field("message")
+        check(message == filled["message"] && message.count <= Report.limit, "report: \(message.count) characters")
+        check(message.hasPrefix(t("failure.ui.own_python") + "\n\n" + t("failure.ui.details") + ":\nown_python\n")
+              && message.hasSuffix("No module named 'encodings' & + = é"), "report: what is kept")
+        check(Report.fields(failure: nil)["message"] == nil, "report from the menu: no message")
         // Every sentence exists in every language, with no value left out, and
         // the language chosen in Muninn wins over the one of macOS.
         let keys = Set(cases.map(\.2) + ["failure.ui.file_unknown", "failure.ui.eject", "failure.ui.move",
-                                          "failure.ui.auto_open", "failure.ui.details", "failure.title"])
+                                          "failure.ui.auto_open", "failure.ui.details", "failure.title",
+                                          "report.button", "report.menu"])
         var english: [String: String] = [:]
         for language in ["en", "fr", "es", "de", "ja", "zh-Hans", "pt-BR"] {
             L10n.shared.language = language

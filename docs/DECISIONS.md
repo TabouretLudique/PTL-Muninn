@@ -1383,3 +1383,42 @@ folders; straight into the project's photo folder stays as it is.
 - Photos an earlier import left at the top of a project's inbox stay where
   they are: Muninn does not move files on the working drive.
 - Shipped as 1.0.1.
+
+## 58. The app's own Python never gives way to another, and says why it did not start (2026-12-17)
+
+A user on an M5 Mac with macOS 27.2.1 could not use 1.0.1 from the disk image:
+"an authorization error about Python". A build from source worked. The same
+disk image, marked as a Safari download, worked on Pierre's Mac with the same
+macOS, so the cause is on that Mac, and the window could not say it: when the
+app's own Python failed its start test, the error was thrown away and the
+window looked for a Python of the Mac, then said only that Python 3.11 or later
+was missing. On a Mac without Apple's command line tools, trying
+`/usr/bin/python3` opens Apple's dialog offering to install them.
+
+- **No other Python for the app made by package.sh.** When the app carries its
+  own Python and it fails, the window says so (`own_python`,
+  `failure.ui.own_python`) and tries nothing else. Another Python is not the
+  one the app was made and checked with, and a failure hidden behind it cannot
+  be reported. A build of `app/build.sh` still finds the Mac's Python, as
+  before.
+- **The start test says why.** It reads standard error through a pipe instead
+  of throwing it away, keeps its last 2,000 characters, and says how the Python
+  ended: an exit status, a signal ("killed by signal 9 (SIGKILL)"), or no
+  answer within 60 seconds (it is then stopped). A first start can be slow
+  while macOS checks a downloaded app, so the test runs away from the window's
+  thread. The message names the ending and the line of standard error that
+  says the most; the technical details add the Python's path and the last
+  lines it wrote.
+- **"Report a problem" only opens a filled form.** On the failure screen,
+  beside "Technical details", and in the Help menu, it opens the GitHub issue
+  form (`.github/ISSUE_TEMPLATE/bug_report.yml`) in the browser with the
+  version, macOS and the Mac filled in, and from the failure screen the
+  sentence and the technical details, cut to 1,500 characters so the address
+  stays short. The app sends nothing: the person reads what is filled in, and
+  posts it or not. Sending a report from the app itself was set aside: it
+  would need a server or a token, and a person could not see first what goes
+  out.
+
+Tests: `PTLMuninn --failure-check` (the code, the technical details, the
+address and its encoding, the cut), and a packaged trial with the app's
+Python library taken away on purpose in a copy.

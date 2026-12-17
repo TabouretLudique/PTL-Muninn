@@ -54,7 +54,7 @@ struct EngineError: Error, LocalizedError {
 }
 
 /// Where the engine and a Python that can run it are, on this Mac.
-struct EngineLocation {
+struct EngineLocation: Sendable {
     let python: String
     let engineDir: URL
     let profilesDir: URL?
@@ -115,33 +115,29 @@ struct EngineLocation {
                               details: .null)
         }
         if let given = env["MUNINN_PROFILES"] { profiles = URL(fileURLWithPath: given) }
-        func works(_ location: EngineLocation) -> Bool {
-            let probe = Process()
-            probe.executableURL = URL(fileURLWithPath: location.python)
-            probe.arguments = ["-c", "import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)"]
-            probe.environment = location.environment(env)
-            probe.standardOutput = FileHandle.nullDevice
-            probe.standardError = FileHandle.nullDevice
-            guard (try? probe.run()) != nil else { return false }
-            probe.waitUntilExit()
-            return probe.terminationStatus == 0
-        }
 
         // The app made by app/package.sh carries its own Python and ExifTool: nothing to install.
+        // When that Python does not start, no other is looked for (decision 58): another one
+        // is not the Python the app was made and checked with, and /usr/bin/python3, on a Mac
+        // without Apple's command line tools, opens a dialog that offers to install them.
+        // The person is told why instead, and can report it.
         if env["MUNINN_PYTHON"] == nil,
            let python = Bundle.main.executableURL?.deletingLastPathComponent()
                .appendingPathComponent("muninn-engine").path,
            let home = Bundle.main.resourceURL?.appendingPathComponent("python").path,
-           fm.isExecutableFile(atPath: python), fm.fileExists(atPath: home + "/lib") {
+           fm.fileExists(atPath: home + "/lib") {
             let tools = Bundle.main.resourceURL?.appendingPathComponent("exiftool").path
             let own = EngineLocation(
                 python: python, engineDir: engineDir, profilesDir: profiles,
                 dataDir: env["MUNINN_DATA_DIR"], pythonHome: home,
                 toolsDir: tools.flatMap { fm.isExecutableFile(atPath: $0 + "/exiftool") ? $0 : nil })
-            if works(own) { return own }
-            FileHandle.standardError.write(Data("The Python inside the app did not start.\n".utf8))
+            guard let failure = StartTest.run(own, env: env) else { return own }
+            let message = "The Python inside the app did not start: \(failure.reason)"
+            FileHandle.standardError.write(Data((message + "\n" + failure.stderr + "\n").utf8))
+            throw EngineError(code: "own_python", message: message, details: failure.details(python: python))
         }
 
+        // A build of app/build.sh: the Python of this Mac.
         var candidates = [engineDir.appendingPathComponent(".venv/bin/python").path]
         for folder in ["/opt/homebrew/bin", "/usr/local/bin",
                        "/Library/Frameworks/Python.framework/Versions/Current/bin", "/usr/bin"] {
@@ -152,10 +148,137 @@ struct EngineLocation {
         for path in candidates where fm.isExecutableFile(atPath: path) {
             let location = EngineLocation(python: path, engineDir: engineDir, profilesDir: profiles,
                                           dataDir: env["MUNINN_DATA_DIR"])
-            if works(location) { return location }
+            if StartTest.run(location, env: env) == nil { return location }
         }
         throw EngineError(code: "no_python",
                           message: "Python 3.11 or newer was not found on this Mac.", details: .null)
+    }
+}
+
+/// The start test of a Python, before the engine is started with it: does it run, and is it
+/// 3.11 or newer? When it fails, it says why, in words to report: how the Python ended, and
+/// the end of what it wrote on standard error.
+struct StartTest: Equatable {
+    var status: Int32? = nil        // its exit status, when it ended by itself
+    var signal: Int32? = nil        // the signal that ended it
+    var timedOut = false            // no answer within `limit`
+    var launch = ""                 // why it could not be started at all
+    var stderr = ""                 // the end of what it wrote on standard error
+
+    /// A first start can be slow: macOS checks the signature of a downloaded app.
+    static let limit: TimeInterval = 60
+    /// The characters of standard error that are kept.
+    static let kept = 2_000
+
+    /// Runs the test. Nil when the Python works.
+    static func run(_ location: EngineLocation, env: [String: String],
+                    limit: TimeInterval = StartTest.limit) -> StartTest? {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: location.python)
+        process.arguments = ["-c", "import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)"]
+        process.environment = location.environment(env)
+        process.standardInput = FileHandle.nullDevice
+        process.standardOutput = FileHandle.nullDevice
+        // Standard error is read as it comes, so that a Python that writes much never waits.
+        let errors = Pipe()
+        let written = Written()
+        errors.fileHandleForReading.readabilityHandler = { handle in
+            let chunk = handle.availableData
+            if chunk.isEmpty { handle.readabilityHandler = nil; written.close() } else { written.add(chunk) }
+        }
+        process.standardError = errors
+        let ended = DispatchSemaphore(value: 0)
+        process.terminationHandler = { _ in ended.signal() }
+        do {
+            try process.run()
+        } catch {
+            errors.fileHandleForReading.readabilityHandler = nil
+            return StartTest(launch: error.localizedDescription)
+        }
+        var test = StartTest()
+        if ended.wait(timeout: .now() + limit) == .timedOut {
+            test.timedOut = true
+            process.terminate()
+            if ended.wait(timeout: .now() + 2) == .timedOut {
+                kill(process.processIdentifier, SIGKILL)
+                ended.wait()
+            }
+        }
+        written.wait(1)
+        errors.fileHandleForReading.readabilityHandler = nil
+        test.stderr = String(String(decoding: written.data, as: UTF8.self).suffix(kept))
+        if test.timedOut { return test }
+        switch process.terminationReason {
+        case .uncaughtSignal: test.signal = process.terminationStatus
+        default:
+            if process.terminationStatus == 0 { return nil }
+            test.status = process.terminationStatus
+        }
+        return test
+    }
+
+    /// How it ended: "exit status 1", "killed by signal 9 (SIGKILL)", "did not answer
+    /// within 60 s", "could not be started: ...".
+    var ending: String {
+        if !launch.isEmpty { return "could not be started: \(launch)" }
+        if timedOut { return "did not answer within \(Int(Self.limit)) s" }
+        if let signal {
+            let names: [Int32: String] = [SIGKILL: "SIGKILL", SIGABRT: "SIGABRT", SIGSEGV: "SIGSEGV",
+                                          SIGBUS: "SIGBUS", SIGILL: "SIGILL", SIGTERM: "SIGTERM",
+                                          SIGTRAP: "SIGTRAP"]
+            return "killed by signal \(signal)" + (names[signal].map { " (\($0))" } ?? "")
+        }
+        return "exit status \(status ?? -1)"
+    }
+
+    /// The ending, and the line of standard error that says the most: the last one that
+    /// names an error, or the last line.
+    var reason: String {
+        let lines = stderr.split(whereSeparator: \.isNewline)
+            .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        let telling = ["Error", "error", "dyld", "denied", "not permitted", "not valid", "Killed"]
+        let line = lines.last(where: { line in telling.contains(where: line.contains) }) ?? lines.last
+        guard let line else { return ending }
+        return ending + "; " + String(line.prefix(200))
+    }
+
+    /// What the error carries for "Technical details" and for a report.
+    func details(python: String) -> JSONValue {
+        var details: [String: JSONValue] = [
+            "python": .string(python),
+            "status": status.map { .number(Double($0)) } ?? .null,
+            "signal": signal.map { .number(Double($0)) } ?? .null,
+            "timed_out": .bool(timedOut),
+            "stderr": .string(stderr),
+        ]
+        if !launch.isEmpty { details["launch"] = .string(launch) }
+        return .object(details)
+    }
+
+    /// What standard error holds so far, kept to its last 64 KB, and when it ended.
+    private final class Written: @unchecked Sendable {
+        private let lock = NSLock()
+        private var bytes = Data()
+        private let ended = DispatchSemaphore(value: 0)
+
+        func add(_ chunk: Data) {
+            lock.lock()
+            bytes.append(chunk)
+            if bytes.count > 65_536 { bytes = bytes.suffix(65_536) }
+            lock.unlock()
+        }
+
+        func close() { ended.signal() }
+
+        /// Waits for the end of standard error, for at most `seconds`: a process the Python
+        /// started could keep it open.
+        func wait(_ seconds: TimeInterval) { _ = ended.wait(timeout: .now() + seconds) }
+
+        var data: Data {
+            lock.lock()
+            defer { lock.unlock() }
+            return bytes
+        }
     }
 }
 

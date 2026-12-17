@@ -223,3 +223,14 @@ through and set aside:
 - **Hops while Huginn stands with him.** The pair stays as it landed.
 - **A raven on the clear screen's question.** He waits on the inbox; while the
   question shows he is not drawn, and he is back on the inbox after it.
+
+## Reporting a problem (2026-12-17)
+
+Decision 58 made "Report a problem" open the GitHub form, filled in, in the
+browser. Thought through and set aside:
+
+- **Sending the report from the app.** It would need a server or a GitHub
+  token inside the app, and the person could not read first what goes out.
+- **Falling back to the Mac's Python when the app's own one fails.** It hid
+  the reason, could open Apple's dialog for the developer tools, and ran the
+  engine with a Python the app was never checked with.

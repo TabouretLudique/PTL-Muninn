@@ -1310,6 +1310,34 @@ enum Snapshots {
                 $0.message = "Python 3.11 or newer was not found on this Mac."
                 $0.failureCode = "no_python"
             }),
+            // The app's own Python did not start (decision 58): the reason in the technical
+            // details, unfolded, with the end of what Python wrote, and "Report a problem".
+            // The words are those of a copy whose library was taken away on purpose.
+            ("23-failure-own-python", model(.failure) {
+                $0.scan = .null
+                $0.message = "The Python inside the app did not start: exit status 1; "
+                    + "ModuleNotFoundError: No module named 'encodings'"
+                $0.failureCode = "own_python"
+                $0.failureDetails = .object([
+                    "python": .string("/Applications/PTL Muninn.app/Contents/MacOS/muninn-engine"),
+                    "status": .number(1), "signal": .null, "timed_out": .bool(false),
+                    "stderr": .string("""
+                        Could not find platform independent libraries <prefix>
+                        Python path configuration:
+                          PYTHONHOME = '/Applications/PTL Muninn.app/Contents/Resources/python'
+                          sys.path = [
+                            '/Applications/PTL Muninn.app/Contents/Resources/python/lib/python3.14',
+                          ]
+                        Fatal Python error: Failed to import encodings module
+                        Python runtime state: core initialized
+                        ModuleNotFoundError: No module named 'encodings'
+
+                        Current thread 0x00000001efa0d780 (most recent call first):
+                          <no Python frame>
+                        """),
+                ])
+                $0.technicalDetailsOpen = true
+            }),
             // "Ask where to import" is on: the project of the last import is chosen already.
             ("44-where-last-project", model(.question) {
                 $0.plan = plan(whereNeed(choice: lisbon["folder"].string, project: lisbon))
