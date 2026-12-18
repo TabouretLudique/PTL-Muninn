@@ -71,6 +71,9 @@ On another Mac, bring it back with `generate_keys -f muninn-update-key.txt`.
    Apple, staples the ticket, makes the disk image, and sends and staples that
    too. Notarizing takes a few minutes each time. At the end:
    `app/build/dist/PTL-Muninn-<version>.dmg`, with its SHA-256 beside it.
+   The icon of that `.dmg` file is only on this Mac: a download from GitHub
+   loses it (GitHub keeps only the file's data), so people see macOS's plain
+   disk image icon in Downloads, and the Muninn icon once the disk is open.
    It refuses files that are not committed. Keep the Mac awake and unlocked
    until it ends: with the screen locked, `notarytool` cannot read its saved
    profile and stops with "No Keychain password item found" (seen on

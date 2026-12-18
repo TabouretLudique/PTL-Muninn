@@ -287,9 +287,32 @@ if [ "$NOTARIZE" = 1 ]; then
     xcrun stapler staple "$DMG"
 fi
 
+# The disk image file shows the app's icon in Finder. The icon is kept in extended
+# attributes only, beside the data that is signed, notarized and summed: a download from
+# GitHub keeps only the data, so there it has macOS's plain disk image icon.
+sum_before=$(shasum -a 256 < "$DMG")
+if perl -e 'alarm 30; exec @ARGV' osascript -l JavaScript - "$C/Resources/AppIcon.icns" "$DMG" \
+    >/dev/null 2>&1 <<'JXA'
+ObjC.import("AppKit");
+function run(argv) {
+    const icon = $.NSImage.alloc.initWithContentsOfFile(argv[0]);
+    if (icon.isNil() || !$.NSWorkspace.sharedWorkspace.setIconForFileOptions(icon, argv[1], 0))
+        throw new Error("no icon");
+}
+JXA
+then
+    echo "  the disk image file shows the app's icon"
+else
+    echo "  the disk image file keeps macOS's plain icon: the app's could not be set"
+fi
+[ "$(shasum -a 256 < "$DMG")" = "$sum_before" ] || fail "Setting the icon changed the disk image."
+
 # ---- 7. What macOS will say -------------------------------------------------------
 say "Checking"
 hdiutil verify -quiet "$DMG" && echo "  disk image verified"
+if [ -n "$IDENTITY" ]; then
+    codesign --verify "$DMG" && echo "  signature of the disk image checked"
+fi
 if [ "$NOTARIZE" = 1 ]; then
     spctl --assess --type execute "$APP" && echo "  Gatekeeper opens the app"
     spctl --assess --type open --context context:primary-signature "$DMG" \
