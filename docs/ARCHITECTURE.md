@@ -437,8 +437,14 @@ first of `details.issues` as the settings screen says it, then the code, and
 `failure.ui.unknown` for the rest (`internal`, `bad_request`, `error`, a code
 it does not know, an error of an older run with no code). The failure screen
 folds the code and the English message away under "Technical details", and
-offers Settings when the code is `volume_not_found`, `volume_mismatch` or
-`config`. Beside "Technical details" stands "Report a problem" (decision 58),
+offers Settings when the code is `volume_not_found`, `volume_mismatch`,
+`config` or `not_permitted`. When macOS refused a folder (`not_permitted`,
+decision 59) it names the folder from `details.path` (or says that the
+technical details give the step, when Python gave none) and adds "Open Privacy
+& Security", which opens System Settings at Files & Folders (`Privacy`); the
+settings row of that drive, the screen that waits for a card (a refused drive,
+or a card in `sources.refused`) and a run that macOS stopped say it the same
+way. Beside "Technical details" stands "Report a problem" (decision 58),
 also in the Help menu: it opens the GitHub form in the browser, filled with
 the version, macOS and the Mac, and from the failure screen with the sentence
 and the technical details (`Report`, cut to 1,500 characters); the app sends

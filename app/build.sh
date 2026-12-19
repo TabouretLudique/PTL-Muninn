@@ -64,6 +64,15 @@ cp "$BIN/MuninnCards" "$APP/Contents/MacOS/muninn-cards"
 cp Resources/com.pierretlambert.muninn.cards.plist "$APP/Contents/Library/LaunchAgents/"
 cp Resources/AppIcon.icns Resources/logo-white.png Resources/Localizable.xcstrings \
    "$APP/Contents/Resources/"
+# What macOS shows under its question for a card, a folder in Documents, Desktop or Downloads,
+# or a network drive, in the seven languages (decision 59). The window's own sentences stay in
+# Localizable.xcstrings.
+for strings in Resources/*.lproj/InfoPlist.strings; do
+    mkdir -p "$APP/Contents/Resources/$(basename "$(dirname "$strings")")"
+    cp "$strings" "$APP/Contents/Resources/$(basename "$(dirname "$strings")")/"
+done
+USAGE=$(plutil -convert xml1 -o - Resources/en.lproj/InfoPlist.strings \
+    | sed -n '/^<dict>$/,/^<\/dict>$/p' | sed '1d;$d')
 rsync -a --exclude '__pycache__' ../engine/muninn "$APP/Contents/Resources/engine/"
 cp ../profiles/*.json "$APP/Contents/Resources/profiles/"
 # Sparkle, as it was checked: ditto keeps its links. Its two XPC services are only for apps
@@ -91,6 +100,9 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>CFBundleName</key><string>PTL Muninn</string>
     <key>CFBundleDisplayName</key><string>PTL Muninn</string>
     <key>CFBundleIdentifier</key><string>com.pierretlambert.muninn</string>
+    <key>CFBundleDevelopmentRegion</key><string>en</string>
+    <key>CFBundleLocalizations</key>
+    <array><string>en</string><string>fr</string><string>es</string><string>de</string><string>ja</string><string>zh-Hans</string><string>pt-BR</string></array>
     <key>CFBundleExecutable</key><string>PTLMuninn</string>
     <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundlePackageType</key><string>APPL</string>
@@ -100,8 +112,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>LSApplicationCategoryType</key><string>public.app-category.photography</string>
     <key>NSHighResolutionCapable</key><true/>
     <key>NSPrincipalClass</key><string>NSApplication</string>
-    <key>NSRemovableVolumesUsageDescription</key>
-    <string>Muninn reads your memory cards and copies photos and videos to your drives.</string>
+$USAGE
 $UPDATES
 $MOVE
 </dict>

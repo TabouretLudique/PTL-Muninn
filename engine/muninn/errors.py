@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import errno
+import os
+
 
 class MuninnError(Exception):
     code = "error"
@@ -73,3 +76,34 @@ class NeedsAnswer(MuninnError):
     """The plan cannot run until a question is answered (place name, culled or not)."""
 
     code = "needs_answer"
+
+
+class NotPermitted(MuninnError):
+    """macOS refused to open a folder or a file: "Operation not permitted" (EPERM).
+
+    A privacy setting of the Mac (Files & Folders, Full Disk Access), not a drive that
+    went away and not a broken file (decision 59). ``path`` is what was refused, or ""
+    when Python did not say; ``step`` is what Muninn was doing, and ``where`` the line of
+    the engine that was refused, so that "Technical details" always say which step failed.
+    """
+
+    code = "not_permitted"
+
+
+def refused(exc: BaseException | None) -> bool:
+    """macOS said no (EPERM), as opposed to a drive or a file going wrong. EACCES ("Permission
+    denied") is the folder's own permissions, which the person changes elsewhere: not this."""
+    return isinstance(exc, OSError) and exc.errno == errno.EPERM
+
+
+def not_permitted(exc: OSError, path: str | os.PathLike = "", step: str = "",
+                  where: str = "", **details) -> NotPermitted:
+    """The named error for a refusal: the path Python gave, else the one Muninn was opening."""
+    what = os.fspath(exc.filename) if exc.filename else os.fspath(path) if path else ""
+    reason = exc.strerror or os.strerror(errno.EPERM)
+    message = (f"macOS did not let Muninn open {what} ({reason})" if what
+               else f"macOS did not let Muninn do it ({reason})")
+    said = [f"step: {step}" if step else "", f"at {where}" if where else ""]
+    if any(said):
+        message += "; " + ", ".join(x for x in said if x)
+    return NotPermitted(message, path=what, step=step, where=where, **details)

@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 /// An error of the engine, of the window or of macOS, said in the chosen language
@@ -62,7 +63,7 @@ enum Failures {
     /// (one from an older run, or from macOS) say that it did not work, and point to the
     /// technical details.
     static func sentence(code: String, details: JSONValue) -> String {
-        t(key(code: code, details: details))
+        t(key(code: code, details: details), ["folder": details["path"].string])
     }
 
     /// The same, from a code and a case word alone (a drive of the settings says both).
@@ -72,6 +73,10 @@ enum Failures {
 
     /// The name of the sentence: for the checks, which hold each case to its sentence.
     static func key(code: String, details: JSONValue) -> String {
+        // macOS said no (decision 59): the folder is named when the engine knows it.
+        if code == "not_permitted" {
+            return details["path"].string.isEmpty ? "failure.ui.not_permitted_any" : "failure.ui.not_permitted"
+        }
         if let key = reasons[details["ui_reason"].string] { return key }
         // Settings that are not complete: the first issue, as the settings screen says it.
         if let first = details["issues"].array.first {
@@ -83,7 +88,12 @@ enum Failures {
 
     /// Settings is offered beside Try again when what is wrong can be changed there.
     static func offersSettings(code: String) -> Bool {
-        ["volume_not_found", "volume_mismatch", "config"].contains(code)
+        ["volume_not_found", "volume_mismatch", "config", "not_permitted"].contains(code)
+    }
+
+    /// "Open Privacy & Security" is offered where macOS refused a folder (decision 59).
+    static func opensPrivacy(code: String) -> Bool {
+        code == "not_permitted"
     }
 
     /// What "Technical details" adds under the code and the message. For the app's own
@@ -100,6 +110,33 @@ enum Failures {
     /// "Technical details" as the fold shows them: the code, the message, and what `extra` adds.
     static func technical(code: String, message: String, details: JSONValue) -> String {
         [code, message, extra(code: code, details: details)].filter { !$0.isEmpty }.joined(separator: "\n")
+    }
+}
+
+/// System Settings, Privacy & Security, Files & Folders: where a folder macOS refused
+/// to Muninn is allowed again. Full Disk Access is one line below it in the same list.
+enum Privacy {
+    static let filesAndFolders =
+        URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders")!
+
+    static func open() {
+        NSWorkspace.shared.open(filesAndFolders)
+    }
+}
+
+/// "Open Privacy & Security", small, under a sentence that says macOS refused a folder.
+struct PrivacyLink: View {
+    var body: some View {
+        Button { Privacy.open() } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "lock.shield")
+                    .font(.system(size: 11.5, weight: .semibold)).accessibilityHidden(true)
+                Text(t("common.open_privacy")).font(.system(size: 12.5, weight: .semibold))
+            }
+            .foregroundStyle(Theme.teal)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }
 
@@ -236,6 +273,10 @@ enum FailureCheck {
         ("own_python", #"{"python": "/Applications/PTL Muninn.app/Contents/MacOS/muninn-engine", "status": 1, "signal": null, "timed_out": false, "stderr": "Fatal Python error: x"}"#, "failure.ui.own_python"),
         ("own_python", #"{"python": "x", "status": null, "signal": 9, "timed_out": false, "stderr": ""}"#, "failure.ui.own_python"),
         ("engine_stopped", "null", "failure.ui.engine_stopped"),
+        // macOS refused a folder (decision 59): named when the engine knows it.
+        ("not_permitted", #"{"path": "/Users/you/Documents/Photos", "step": "open the working drive"}"#, "failure.ui.not_permitted"),
+        ("not_permitted", #"{"path": "", "step": "drives", "where": "server.py:9 in do_drives"}"#, "failure.ui.not_permitted_any"),
+        ("not_permitted", #"{"path": "/Volumes/CARD", "ui_reason": "card_missing"}"#, "failure.ui.not_permitted"),
         // No case to tell: a bug, a refusal, a code from a newer engine, an error of an
         // older run with no details, one from macOS, and a case word that is not trusted.
         ("internal", "{}", "failure.ui.unknown"),
@@ -254,6 +295,14 @@ enum FailureCheck {
         }
         check(Failures.offersSettings(code: "volume_mismatch") && Failures.offersSettings(code: "config")
               && !Failures.offersSettings(code: "source_gone"), "Settings beside Try again")
+        check(Failures.opensPrivacy(code: "not_permitted") && !Failures.opensPrivacy(code: "internal"),
+              "Privacy & Security offered where macOS refused")
+        check(Privacy.filesAndFolders.absoluteString
+              == "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders",
+              "the Files & Folders pane")
+        // A run that macOS stopped names the drive it was writing to.
+        check(Sentences.stop(JSONValue.parse(#"{"reason_code": "not_permitted", "reason": "x"}"#),
+                             drive: "Working SSD").contains("Working SSD"), "a stop that macOS made")
         // A stopped run with a code of no sentence of its own is said as its failure.
         check(Sentences.stop(JSONValue.parse(#"{"reason_code": "verify_failed", "reason": "x"}"#),
                              drive: "GEKO 1-1") == t("failure.ui.verify_failed"), "a stop with no sentence")
@@ -298,18 +347,24 @@ enum FailureCheck {
         // the language chosen in Muninn wins over the one of macOS.
         let keys = Set(cases.map(\.2) + ["failure.ui.file_unknown", "failure.ui.eject", "failure.ui.move",
                                           "failure.ui.auto_open", "failure.ui.details", "failure.title",
-                                          "report.button", "report.menu"])
+                                          "report.button", "report.menu", "common.open_privacy",
+                                          "stop.not_permitted"])
+        let folder = "/Users/you/Documents/Photos"
         var english: [String: String] = [:]
         for language in ["en", "fr", "es", "de", "ja", "zh-Hans", "pt-BR"] {
             L10n.shared.language = language
             for key in keys.sorted() {
-                let said = t(key)
+                let said = t(key, ["folder": folder, "drive": "Working SSD"])
                 // A word between braces that a value should have filled ({current_filename}
                 // is meant: it is the word a name has to keep).
                 let unfilled = ["{drive}", "{n}", "{reason}", "{folder}", "{from}", "{to}"].contains(where: said.contains)
                 check(!said.isEmpty && said != key && !unfilled, "\(key) in \(language): \(said)")
+                if key == "failure.ui.not_permitted" {
+                    check(said.contains(folder), "\(key) in \(language) names the folder: \(said)")
+                }
                 if language == "en" { english[key] = said }
-                else if ["failure.ui.unknown", "failure.ui.config", "failure.ui.card_missing"].contains(key) {
+                else if ["failure.ui.unknown", "failure.ui.config", "failure.ui.card_missing", "failure.ui.not_permitted",
+                          "failure.ui.not_permitted_any", "common.open_privacy"].contains(key) {
                     check(said != english[key], "\(key) in \(language) is the English")
                 }
             }

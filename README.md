@@ -180,7 +180,15 @@ itself into Applications, then opens again from there and ejects the disk image.
   "Safe to format".
 
 The first time, macOS asks whether Muninn may read removable volumes. Allow it:
-that is how Muninn sees your cards.
+that is how Muninn sees your cards. If your working drive is a folder in
+Documents, on the Desktop, in Downloads or on a network drive, macOS asks about
+that folder too, once, when you choose it. Allow that as well.
+
+**If you clicked "Don't Allow",** macOS remembers it, even after you delete and
+reinstall Muninn, and does not ask again. Muninn then names the folder it could
+not open and has a button to the right place: open System Settings, Privacy &
+Security, Files & Folders, and turn on PTL Muninn. If it is not listed there,
+turn it on in Full Disk Access.
 
 **If it does not install or open,** or shows an error you don't understand,
 please [report it with this form](https://github.com/commandantp/PTL-Muninn/issues/new?template=bug_report.yml).

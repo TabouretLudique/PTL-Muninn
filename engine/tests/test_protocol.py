@@ -259,6 +259,33 @@ def test_an_error_says_its_case_as_a_word_the_window_can_translate(client, tmp_p
     assert nowhere["code"] == "source_gone" and "ui_reason" not in nowhere["details"]
 
 
+@pytest.mark.skipif(not hasattr(os, "chflags"), reason="needs the Mac's file flags")
+def test_macos_saying_no_is_named_with_the_folder_and_stops_the_run(client, tmp_path):
+    """A real "Operation not permitted" (EPERM) from macOS: a working drive whose folder is
+    locked (the uchg flag) can be read but nothing can be made in it. The run stops with
+    `not_permitted`, not file after file failing, and a project folder names the folder
+    (decision 59). The drives and the sources answer with `problem_path` and `refused`."""
+    import stat
+    work, card = _ready(client, tmp_path)
+    drives = client.call("drives")["drives"]
+    assert drives[0]["problem_path"] == "" and drives[0]["connected"]
+    assert client.call("sources")["refused"] == []
+    scan = client.call("scan", root=str(card))
+    plan = client.call("plan", scan_id=scan["scan_id"], options={})
+    os.chflags(work, stat.UF_IMMUTABLE)
+    try:
+        result = client.call("run", plan_id=plan["plan_id"])
+        assert result["state"] == "interrupted" and result["reason_code"] == "not_permitted"
+        assert result["failed"] == 0 and result["left"] == 3
+        assert "macOS did not let Muninn open" in result["reason"]
+        error = client.fail("project_folder", project="Bali", month="2026-12", create=True)
+        assert error["code"] == "not_permitted", error
+        assert error["details"]["path"].startswith(str(work)) and error["details"]["step"]
+    finally:
+        os.chflags(work, 0)
+    assert list(work.iterdir()) == []                         # nothing was written
+
+
 def test_a_plan_with_an_open_question_cannot_run(client, tmp_path):
     work, card = _ready(client, tmp_path)
     (card / "DCIM/100MSDCF/A7V00000.xmp").write_text(

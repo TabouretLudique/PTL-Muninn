@@ -77,6 +77,7 @@ A line that is not valid JSON, or has no `method`, gets an answer with
 | `source_gone` | the card was pulled, or another card is in the reader |
 | `destination_gone` | the destination drive was pulled or is not the one the run started on |
 | `destination_full` | no room left |
+| `not_permitted` | macOS did not let Muninn open a folder, a drive or a card (`EPERM`, "Operation not permitted"): a privacy setting of the Mac, not a missing drive. `details.path` is the folder macOS refused, or `""` when Python did not say; `details.step` is what Muninn was doing (`open the working drive`, `open the backup drive`, `look for a card`, `read the card`, `check the drive`, `copy`, `make the project folder`, or the name of the method); `details.where` is the place in the engine (`file:line in function`) when the error came from no known step. A drive or a card adds `details.drive` or `details.source`. The window names the folder and offers System Settings, Privacy & Security, Files & Folders (decision 59) |
 | `needs_answer` | `run` was called on a plan with open questions; `details.needs` |
 | `busy` | another run holds the lock |
 | `cancelled` | the request was stopped by `cancel` (for requests other than `run` and `resume`) |
@@ -269,16 +270,21 @@ that is connected and has none yet.
 
 ### Drives and cards
 
-`drives` → `{drives: [{role, name, connected, problem, problem_code, problem_reason, root, free, key}], volumes: [...]}`
+`drives` → `{drives: [{role, name, connected, problem, problem_code, problem_reason, problem_path, root, free, key}], volumes: [...]}`
 
 `role` is `working` or `backup`. The backup drive is listed only when the
 settings name one (`backup_drive`). When a drive is not usable,
 `problem` is the sentence in English and `problem_code` the error code behind
-it (`volume_not_found`, `volume_mismatch`), for a screen in another language.
-`problem_reason` is its `ui_reason` (see Error codes), or `""`.
+it (`volume_not_found`, `volume_mismatch`, `not_permitted`), for a screen in
+another language. `problem_reason` is its `ui_reason` (see Error codes), or
+`""`. `problem_path` is the folder macOS refused when `problem_code` is
+`not_permitted`, else `""`. A folder that macOS refuses is never said to be
+away: the engine opens a drive before it says it is connected.
 
-`sources` → `{sources: [{id, label, root, is_card, volume_name}]}`. The cards
-connected now.
+`sources` → `{sources: [{id, label, root, is_card, volume_name}], refused: [{name, root}]}`.
+The cards connected now. `refused` lists the volumes that could be a card
+(removable, FAT or exFAT) but that macOS does not let Muninn open, so the window
+can name them instead of leaving them out.
 
 `source_present` `{scan_id}` → `{present}`. Whether the card of that scan is
 still in: the same card, at the same place. False when it was pulled out, and
@@ -399,7 +405,10 @@ A plan runs once. `state` is `completed`, `completed_with_errors`,
 `interrupted` (a drive was pulled or is full) or `cancelled`. `reason` is a
 sentence in English; `reason_code` is the same thing as a word, for an
 interface in another language: empty, `cancelled`, `source_gone`,
-`destination_gone`, `destination_full`, `failures_in_a_row` or `some_failed`.
+`destination_gone`, `destination_full`, `not_permitted`, `failures_in_a_row`
+or `some_failed`. A run that macOS stops (`not_permitted`) is `interrupted`,
+never counted as failed files: once the folder is allowed again, `resume`
+picks up where it stopped.
 
 `folders` is where the files of the run are, one entry per folder a person
 would open: `[{root, path, photos, videos, edits, files}]`. `path` is inside

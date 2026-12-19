@@ -496,7 +496,9 @@ private struct DriveRow: View {
     }
 
     private var missing: Bool { !model.issue(field).isNull }
-    private var away: Bool { !choice.isEmpty && !status.isNull && !status["connected"].bool }
+    /// macOS will not let Muninn open it (decision 59): said as such, never as away.
+    private var refused: Bool { !choice.isEmpty && status["problem_code"].string == "not_permitted" }
+    private var away: Bool { !choice.isEmpty && !status.isNull && !status["connected"].bool && !refused }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
@@ -504,7 +506,7 @@ private struct DriveRow: View {
                 Text(label).font(.system(size: 13)).foregroundStyle(Theme.muted)
                     .frame(width: 168, alignment: .leading)
                 PickMenu(label: choice.isEmpty ? t(canBeNone ? "settings.drive.none" : "settings.drive.choose")
-                         : choice.label, marked: missing || away) {
+                         : choice.label, marked: missing || away || refused) {
                     ForEach(Array(model.volumes.enumerated()), id: \.offset) { _, volume in
                         Button(volume["name"].string) {
                             var picked = DriveChoice()
@@ -528,15 +530,22 @@ private struct DriveRow: View {
                 Spacer(minLength: 0)
             }
             Text(note).font(.system(size: 12))
-                .foregroundStyle(missing || away ? Theme.amber : Theme.muted)
+                .foregroundStyle(missing || away || refused ? Theme.amber : Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.leading, 178)
+            if refused && !missing {
+                PrivacyLink().padding(.leading, 178).padding(.top, 2)
+            }
         }
     }
 
     private var note: String {
         if missing {
             return role == "working" ? t("settings.drive.needed") : Sentences.issue(model.issue(field))
+        }
+        if refused {
+            let path = status["problem_path"].string
+            return t("failure.ui.not_permitted", ["folder": path.isEmpty ? choice.label : path])
         }
         if away { return t("settings.drive.away", ["drive": choice.label]) }
         return help

@@ -26,7 +26,7 @@ from . import PROTOCOL_VERSION, __version__, cards
 from .config import (Settings, apply_profile, deep_merge, find_profile, load_profile,
                      save_settings, unknown_keys)
 from .engine import Engine, Scan
-from .errors import ConfigError, MuninnError
+from .errors import ConfigError, MuninnError, not_permitted, refused
 from .planner import Plan, PlanOptions, preview_layout
 
 PROGRESS_EVERY = 0.08       # seconds between two progress events of the same request
@@ -35,6 +35,16 @@ KEEP = 8                    # scans and plans remembered at once
 
 class BadRequest(MuninnError):
     code = "bad_request"
+
+
+def _where(exc: BaseException) -> str:
+    """The line of the engine where an error came from: file, line and function."""
+    frames = traceback.extract_tb(exc.__traceback__)
+    ours = [f for f in frames if "muninn" in Path(f.filename).parts] or frames
+    if not ours:
+        return ""
+    last = ours[-1]
+    return f"{Path(last.filename).name}:{last.lineno} in {last.name}"
 
 
 class Server:
@@ -125,9 +135,16 @@ class Server:
                     "code": exc.code, "message": str(exc), "details": exc.details}})
             except Exception as exc:                       # noqa: BLE001 - reported, never hidden
                 traceback.print_exc(file=self.log)
-                self.send({"id": rid, "ok": False, "error": {
-                    "code": "internal", "message": f"{exc.__class__.__name__}: {exc}",
-                    "details": {}}})
+                if refused(exc):
+                    # macOS said no somewhere no step expected it: still named as a refusal,
+                    # with the path when Python gave one, and always the step and the line.
+                    named = not_permitted(exc, step=method, where=_where(exc))
+                    self.send({"id": rid, "ok": False, "error": {
+                        "code": named.code, "message": str(named), "details": named.details}})
+                else:
+                    self.send({"id": rid, "ok": False, "error": {
+                        "code": "internal", "message": f"{exc.__class__.__name__}: {exc}",
+                        "details": {}}})
             finally:
                 self.stops.pop(rid, None)
                 self.current = None
@@ -296,7 +313,9 @@ class Server:
                 "volumes": [v.to_json() for v in engine.adapter.list_volumes()]}
 
     def do_sources(self, engine: Engine, params: dict, rid: Any) -> dict:
-        return {"sources": [s.to_json() for s in engine.list_sources()]}
+        refused_cards: list[dict] = []
+        sources = engine.list_sources(refused_cards)
+        return {"sources": [s.to_json() for s in sources], "refused": refused_cards}
 
     def do_source_present(self, engine: Engine, params: dict, rid: Any) -> dict:
         return {"present": engine.source_present(self._scan(params))}

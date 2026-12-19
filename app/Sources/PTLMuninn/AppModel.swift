@@ -145,6 +145,9 @@ final class AppModel: ObservableObject {
     /// "Technical details" unfolded on the failure screen. Folded again at each failure.
     @Published var technicalDetailsOpen = false
     @Published var drives: [JSONValue] = []
+    /// Cards macOS will not let Muninn open (`refused` of `sources`, decision 59): named on
+    /// the screen with no card, with where to allow them.
+    @Published var refusedCards: [JSONValue] = []
     @Published var volumes: [JSONValue] = []    // every drive connected now
     @Published var settings: JSONValue = .null
     @Published var dataDir = ""
@@ -576,7 +579,9 @@ final class AppModel: ObservableObject {
             return
         }
         do {
-            let sources = ignoreCards ? [] : try await client.call("sources")["sources"].array
+            let answer = ignoreCards ? JSONValue.null : try await client.call("sources")
+            refusedCards = answer["refused"].array
+            let sources = answer["sources"].array
             if let first = sources.first {
                 watcher?.cancel()
                 await read(first["root"].string)
@@ -648,12 +653,15 @@ final class AppModel: ObservableObject {
                 try? await Task.sleep(nanoseconds: 2_500_000_000)
                 guard let self, !Task.isCancelled, self.screen == .noCard,
                       let client = self.client else { return }
-                if !self.ignoreCards,
-                   let sources = try? await client.call("sources")["sources"].array,
-                   let first = sources.first {
-                    guard self.screen == .noCard else { return }
-                    await self.read(first["root"].string)
-                    return
+                if !self.ignoreCards, let answer = try? await client.call("sources") {
+                    if self.refusedCards != answer["refused"].array {
+                        self.refusedCards = answer["refused"].array
+                    }
+                    if let first = answer["sources"].array.first {
+                        guard self.screen == .noCard else { return }
+                        await self.read(first["root"].string)
+                        return
+                    }
                 }
                 if let found = try? await client.call("drives")["drives"].array {
                     self.drives = found
@@ -704,6 +712,12 @@ final class AppModel: ObservableObject {
 
     /// The window came back to the front, after a cull in another app: look again now.
     func lookAgain() {
+        // Back from Privacy & Security: a folder macOS refused is asked about again.
+        if screen == .settings,
+           shown["drives"].array.contains(where: { $0["problem_code"].string == "not_permitted" }) {
+            draftChanged()
+            return
+        }
         guard screen == .noCard, !working, !looking, let client else { return }
         Task { await loadOverview(client) }
     }

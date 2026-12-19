@@ -1422,3 +1422,59 @@ was missing. On a Mac without Apple's command line tools, trying
 Tests: `PTLMuninn --failure-check` (the code, the technical details, the
 address and its encoding, the cut), and a packaged trial with the app's
 Python library taken away on purpose in a copy.
+
+## 59. When macOS refuses a folder, Muninn names it and says where to allow it (2026-12-18)
+
+A user of 1.0.1 on macOS 27.2.1 got "PermissionError: [Errno 1] Operation not
+permitted" in the technical details of the failure screen while choosing the
+folders, and saw no question from macOS. That is a privacy setting of the Mac:
+a folder in Documents, on the Desktop, in Downloads or on a network drive, an
+external drive, and a card are each kept closed until the person allows
+Muninn, and a "Don't Allow" is remembered by macOS, even after Muninn is
+deleted and installed again. The engine got `EPERM` and said it as an
+internal error with no folder, or not at all: Python's `Path.is_dir()` turns
+it into False, so a refused folder looked like a drive that is not connected,
+and a refused card was left out of the cards.
+
+A trial on macOS 27.2.1 with a copy of the app under another identity
+(`com.pierretlambert.muninn.tcctest`) showed that macOS asks for a folder in
+Documents even without a usage sentence for it, and that a folder only Full
+Disk Access opens (in `~/Library`) is refused with no question at all.
+
+- **A code of its own: `not_permitted`.** Only `EPERM` is macOS saying no;
+  `EACCES` is the folder's own permissions and stays what it was. The error
+  carries the folder (`path`), what Muninn was doing (`step`) and, where it
+  came from no known step, the place in the engine (`where`), so the technical
+  details always say which step failed, even when Python gave no folder.
+- **The engine opens a drive before it says it is there.** `resolve_drive`
+  lists the first entry of the folder or the volume. That is also what makes
+  macOS ask, right when the folder is chosen, instead of in the middle of an
+  import. A refused drive is never "not connected".
+- **A card macOS keeps closed is named.** `sources` adds `refused`: the
+  volumes that could be a card (removable, FAT or exFAT) that Muninn cannot
+  open.
+- **A run that macOS stops is interrupted, not failed.** It stops at the first
+  refusal with `reason_code` `not_permitted`, counts no file as failed, and
+  Continue picks it up once the folder is allowed.
+- **The window says it in seven languages, with one button.** The sentence
+  names the folder and the place in System Settings (Privacy & Security,
+  Files & Folders, and Full Disk Access when it is not listed there), with
+  macOS's own names for them in each language. "Open Privacy & Security"
+  opens that pane (`x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders`,
+  checked on macOS 27.2.1). Back from System Settings, the settings screen
+  asks the engine again.
+- **Clearer questions from macOS.** The app carries a sentence for each
+  question macOS may ask (removable volumes, Documents, Desktop, Downloads,
+  network volumes) in the seven languages (`Resources/*.lproj/InfoPlist.strings`),
+  checked by `app/check_strings.py`.
+
+Asking for Full Disk Access up front was set aside: it is far more than
+Muninn needs, and macOS never asks for it, so the person would have to find it
+alone.
+
+Tests: `engine/tests/test_not_permitted.py` (each step, a refused card, the
+run, the project folder, the path the "Choose a folder…" button takes, an
+error with no folder), `test_protocol.py` (a real refusal with a locked
+folder), `PTLMuninn --failure-check`, and the pictures `03-setup-folder-refused`,
+`08-no-card-card-refused`, `20-stopped-not-permitted` and
+`23-failure-not-permitted*`.

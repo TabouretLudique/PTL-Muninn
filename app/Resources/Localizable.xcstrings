@@ -3990,6 +3990,54 @@
         }
       }
     },
+    "common.open_privacy": {
+      "extractionState": "manual",
+      "comment": "Button beside a sentence saying macOS refused a folder: opens System Settings, Privacy & Security, Files & Folders. Use the pane's name as macOS shows it in each language.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Privacy & Security"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir Confidentialité et sécurité"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir Privacidad y seguridad"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datenschutz & Sicherheit öffnen"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プライバシーとセキュリティを開く"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开隐私与安全"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir Privacidade e Segurança"
+          }
+        }
+      }
+    },
     "common.save": {
       "extractionState": "manual",
       "localizations": {
@@ -8178,6 +8226,102 @@
           "stringUnit": {
             "state": "translated",
             "value": "O Muninn não encontrou o Python 3.11 ou posterior neste Mac."
+          }
+        }
+      }
+    },
+    "failure.ui.not_permitted": {
+      "extractionState": "manual",
+      "comment": "Error, said in place of the engine's English sentence: macOS refused to let Muninn open a folder or a drive (a privacy setting: \"Don't Allow\" once, or a place only Full Disk Access opens). {folder} is its path or its name. Also under a drive of the setup. Pane names as macOS shows them in each language.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS didn’t let Muninn open {folder}. Turn on PTL Muninn in System Settings, Privacy & Security, Files & Folders. If it isn’t listed there, turn it on in Full Disk Access."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS n’a pas autorisé Muninn à ouvrir {folder}. Activer PTL Muninn dans Réglages Système, Confidentialité et sécurité, Fichiers et dossiers. S’il n’y figure pas, l’activer dans Accès complet au disque."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS no ha permitido que Muninn abra {folder}. Activar PTL Muninn en Ajustes del Sistema, Privacidad y seguridad, Archivos y carpetas. Si no aparece ahí, activarlo en Acceso total al disco."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS hat Muninn nicht erlaubt, {folder} zu öffnen. PTL Muninn in Systemeinstellungen, Datenschutz & Sicherheit, Dateien & Ordner aktivieren. Fehlt es dort, unter Festplattenvollzugriff aktivieren."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS により、Muninn は {folder} を開けませんでした。システム設定の「プライバシーとセキュリティ」>「ファイルとフォルダ」で PTL Muninn をオンにしてください。表示されない場合は「フルディスクアクセス」でオンにしてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS 不允许 Muninn 打开 {folder}。请在“系统设置”>“隐私与安全”>“文件与文件夹”中打开 PTL Muninn。如果那里没有列出，请在“完全磁盘访问权限”中打开。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O macOS não permitiu que o Muninn abrisse {folder}. Ativar o PTL Muninn em Ajustes do Sistema, Privacidade e Segurança, Arquivos e Pastas. Se ele não aparecer ali, ativá-lo em Acesso Total ao Disco."
+          }
+        }
+      }
+    },
+    "failure.ui.not_permitted_any": {
+      "extractionState": "manual",
+      "comment": "Error, said in place of the engine's English sentence: macOS refused something Muninn needed, and Python did not say which folder. The technical details below name the step and the line.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS didn’t let Muninn open a folder it needs. Turn on PTL Muninn in System Settings, Privacy & Security, Files & Folders. If it isn’t listed there, turn it on in Full Disk Access. The technical details say which step."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS n’a pas autorisé Muninn à ouvrir un dossier dont il a besoin. Activer PTL Muninn dans Réglages Système, Confidentialité et sécurité, Fichiers et dossiers. S’il n’y figure pas, l’activer dans Accès complet au disque. L’étape en cause est dans les détails techniques."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS no ha permitido que Muninn abra una carpeta que necesita. Activar PTL Muninn en Ajustes del Sistema, Privacidad y seguridad, Archivos y carpetas. Si no aparece ahí, activarlo en Acceso total al disco. El paso en cuestión está en los detalles técnicos."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS hat Muninn nicht erlaubt, einen benötigten Ordner zu öffnen. PTL Muninn in Systemeinstellungen, Datenschutz & Sicherheit, Dateien & Ordner aktivieren. Fehlt es dort, unter Festplattenvollzugriff aktivieren. Der betroffene Schritt steht in den technischen Details."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS により、Muninn は必要なフォルダを開けませんでした。システム設定の「プライバシーとセキュリティ」>「ファイルとフォルダ」で PTL Muninn をオンにしてください。表示されない場合は「フルディスクアクセス」でオンにしてください。該当する手順は技術情報に記載されています。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS 不允许 Muninn 打开它需要的文件夹。请在“系统设置”>“隐私与安全”>“文件与文件夹”中打开 PTL Muninn。如果那里没有列出，请在“完全磁盘访问权限”中打开。出错的步骤见技术详情。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O macOS não permitiu que o Muninn abrisse uma pasta de que ele precisa. Ativar o PTL Muninn em Ajustes do Sistema, Privacidade e Segurança, Arquivos e Pastas. Se ele não aparecer ali, ativá-lo em Acesso Total ao Disco. A etapa em questão está nos detalhes técnicos."
           }
         }
       }
@@ -23515,6 +23659,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vários arquivos seguidos não puderam ser copiados."
+          }
+        }
+      }
+    },
+    "stop.not_permitted": {
+      "extractionState": "manual",
+      "comment": "A run stopped because macOS refused to let Muninn write to the drive. {drive} is the drive or folder it was writing to. Continue picks the run up again once PTL Muninn is allowed.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS stopped Muninn from writing to {drive}. Turn on PTL Muninn in System Settings, Privacy & Security, Files & Folders (or Full Disk Access), then continue."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS a empêché Muninn d’écrire sur {drive}. Activer PTL Muninn dans Réglages Système, Confidentialité et sécurité, Fichiers et dossiers (ou Accès complet au disque), puis continuer."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS ha impedido que Muninn escriba en {drive}. Activar PTL Muninn en Ajustes del Sistema, Privacidad y seguridad, Archivos y carpetas (o Acceso total al disco) y continuar."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS hat Muninn daran gehindert, auf {drive} zu schreiben. PTL Muninn in Systemeinstellungen, Datenschutz & Sicherheit, Dateien & Ordner (oder Festplattenvollzugriff) aktivieren und dann fortfahren."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS により、Muninn は{drive}に書き込めませんでした。システム設定の「プライバシーとセキュリティ」>「ファイルとフォルダ」(または「フルディスクアクセス」) で PTL Muninn をオンにしてから続けてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS 阻止了 Muninn 写入 {drive}。请在“系统设置”>“隐私与安全”>“文件与文件夹”（或“完全磁盘访问权限”）中打开 PTL Muninn，然后继续。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O macOS impediu o Muninn de gravar em {drive}. Ativar o PTL Muninn em Ajustes do Sistema, Privacidade e Segurança, Arquivos e Pastas (ou Acesso Total ao Disco) e depois continuar."
           }
         }
       }

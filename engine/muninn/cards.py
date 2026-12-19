@@ -10,7 +10,7 @@ import os
 import re
 from pathlib import Path, PurePosixPath
 
-from .errors import SourceGone
+from .errors import SourceGone, not_permitted, refused
 from .model import (KIND_AUX, KIND_PHOTO, KIND_SIDECAR, KIND_VIDEO, Source, SourceFile)
 from .platform import PlatformAdapter
 
@@ -50,10 +50,14 @@ def looks_like_card(root: Path) -> bool:
 
     The card watcher of the app (`app/Sources/MuninnCards/main.swift`) holds the same
     rule, to open the window when a card goes in: change both together.
+
+    A drive macOS will not let Muninn open raises NotPermitted: it cannot be told.
     """
     try:
         names = {n.upper() for n in os.listdir(root)}
-    except OSError:
+    except OSError as exc:
+        if refused(exc):
+            raise not_permitted(exc, root, step="look for a card") from exc
         return False
     if "DCIM" in names:
         return True
@@ -146,6 +150,8 @@ def walk_source(source: Source) -> list[SourceFile]:
     files: list[SourceFile] = []
 
     def on_error(err: OSError) -> None:
+        if refused(err):
+            raise not_permitted(err, root, step="read the card", source=source.id) from err
         raise SourceGone(f"Cannot read {source.label}: {err}", source=source.id) from err
 
     for dirpath, dirnames, filenames in os.walk(root, onerror=on_error):

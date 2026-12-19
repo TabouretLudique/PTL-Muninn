@@ -2,8 +2,18 @@
 
 What changed in PTL Muninn, newest first.
 
-## 1.0.2 (2026-12-17)
+## 1.0.2 (2026-12-18)
 
+- **When macOS does not let Muninn open a folder, Muninn tells you which one,
+  and where to allow it.** Before, a working drive in Documents, on the
+  Desktop or in Downloads that macOS kept closed gave only "That did not
+  work", with "Operation not permitted" in the technical details, or looked
+  like a drive that was not connected, and a card macOS kept closed was not
+  seen at all. Now Muninn names the folder or the card, says where to turn it
+  on (System Settings, Privacy & Security, Files & Folders, or Full Disk
+  Access), and has a button that opens that place. An import that macOS stops
+  can be continued once it is allowed. macOS's questions about your folders
+  are also clearer, in the seven languages.
 - **When the Python inside Muninn cannot start, Muninn says why.** Before,
   Muninn then looked for another Python on the Mac and, finding none, only
   said that Python 3.11 or later was missing; on a Mac without Apple's

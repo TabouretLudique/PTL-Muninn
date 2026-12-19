@@ -24,8 +24,9 @@ from .config import (LEDGER_FILE, RECEIPTS_DIR, Settings, any_month_folder_level
                      month_folder_levels, pattern_has_day, pattern_words, save_settings)
 from .copier import DESTINATION, SOURCE, copy_verified, side_of, tagged, temp_name, verify_existing
 from .errors import (Busy, Cancelled, ConfigError, DestinationExists, DestinationFull,
-                     DestinationGone, MuninnError, NeedsAnswer,
-                     SourceChanged, SourceGone, VerifyError, VolumeMismatch, VolumeNotFound)
+                     DestinationGone, MuninnError, NeedsAnswer, NotPermitted,
+                     SourceChanged, SourceGone, VerifyError, VolumeMismatch, VolumeNotFound,
+                     not_permitted, refused)
 from .hashing import ALGO, hash_file, quick_fingerprint
 from .ledger import Ledger
 from .metadata import (ExifToolReader, MetadataReader, NullReader, merge_marks,
@@ -117,6 +118,7 @@ class Engine:
         label = name or path or what
         if path:
             root = Path(path).expanduser()
+            self._allowed(root, what)
             if not root.is_dir():
                 raise VolumeNotFound(f"{label} is not connected", drive=what)
             vol = self.adapter.volume_for_path(root)
@@ -128,6 +130,7 @@ class Engine:
         if uuid:
             for v in volumes:
                 if v.uuid == uuid:
+                    self._allowed(v.mount_point, what)
                     return v.mount_point, v
             if any(v.name == name for v in volumes):
                 raise VolumeMismatch(
@@ -140,11 +143,28 @@ class Engine:
                                  else "working_unset")
         matches = [v for v in volumes if v.name == name]
         if len(matches) == 1:
+            self._allowed(matches[0].mount_point, what)
             return matches[0].mount_point, matches[0]
         if len(matches) > 1:
             raise VolumeMismatch(f"Two drives named {name} are connected", drive=what,
                                  ui_reason="duplicate_drives")
         raise VolumeNotFound(f"{label} is not connected", drive=what)
+
+    @staticmethod
+    def _allowed(root: Path, what: str) -> None:
+        """Raise NotPermitted when macOS will not let Muninn open a drive or its folder.
+
+        Opening it is also what makes macOS ask, once, for a folder in Documents, Desktop or
+        Downloads, on a network drive or an external one: right when it is chosen, not in
+        the middle of an import (decision 59). Any other error is left to the checks that
+        follow, which tell a drive that is not there.
+        """
+        try:
+            with os.scandir(root) as entries:
+                next(entries, None)
+        except OSError as exc:
+            if refused(exc):
+                raise not_permitted(exc, root, step=f"open the {what}", drive=what) from exc
 
     def working_drive(self) -> tuple[Path, Volume | None]:
         return self.resolve_drive(self.settings["working_drive"], "working drive")
@@ -179,14 +199,17 @@ class Engine:
             specs.append(("backup", settings["backup_drive"]))
         for role, spec in specs:
             entry = {"role": role, "name": spec.get("name") or spec.get("path") or "",
-                     "connected": False, "problem": "", "problem_code": "", "problem_reason": ""}
+                     "connected": False, "problem": "", "problem_code": "", "problem_reason": "",
+                     "problem_path": ""}
             try:
-                root, vol = self.resolve_drive(spec, role)
+                root, vol = self.resolve_drive(spec, f"{role} drive")
                 entry.update(connected=True, root=str(root), free=self.adapter.free_space(root),
                              key=vol.key if vol else "")
             except MuninnError as exc:
                 entry.update(problem=str(exc), problem_code=exc.code,
-                             problem_reason=exc.details.get("ui_reason", ""))
+                             problem_reason=exc.details.get("ui_reason", ""),
+                             problem_path=exc.details.get("path", "") if exc.code == NotPermitted.code
+                             else "")
             if role == "backup" and self.backup_on_working(settings):
                 # It is there, and no copy can go to it: it protects nothing.
                 entry.update(problem=_SAME_DRIVE, problem_code="same_drive")
@@ -208,8 +231,13 @@ class Engine:
             return vol.key == working.key
         return os.path.realpath(root) == os.path.realpath(working_root)
 
-    def list_sources(self) -> list[Source]:
-        """Connected cards: drives laid out by a camera that are not one of your own drives."""
+    def list_sources(self, refused_cards: list[dict] | None = None) -> list[Source]:
+        """Connected cards: drives laid out by a camera that are not one of your own drives.
+
+        A drive macOS will not let Muninn open cannot be told to be a card. When it could be
+        one (removable, FAT or exFAT, as cards are), it goes into ``refused_cards`` with its
+        name and place, so that the window says why that card does not show (decision 59).
+        """
         mine: set[str] = set()
         for entry in self.drives_status():
             if entry.get("key"):
@@ -218,7 +246,13 @@ class Engine:
         for vol in self.adapter.list_volumes():
             if vol.key in mine:
                 continue
-            if cards.looks_like_card(vol.mount_point):
+            try:
+                card = cards.looks_like_card(vol.mount_point)
+            except NotPermitted:
+                if refused_cards is not None and _could_be_a_card(vol):
+                    refused_cards.append({"name": vol.name, "root": str(vol.mount_point)})
+                continue
+            if card:
                 out.append(cards.make_source(vol.mount_point, self.adapter))
         return out
 
@@ -730,7 +764,8 @@ class Engine:
             except Cancelled:
                 outcome, reason, why = "cancelled", "stopped by you", "cancelled"
                 break
-            except (SourceGone, DestinationGone, DestinationFull) as exc:
+            except (SourceGone, DestinationGone, DestinationFull, NotPermitted) as exc:
+                # macOS refusing the drive is not one bad file: every next one would be refused.
                 outcome, reason, why = "interrupted", str(exc), exc.code
                 self.ledger.update_item(int(it["id"]), error=str(exc))
                 break
@@ -891,7 +926,9 @@ class Engine:
         try:
             os.listdir(root)
             return True
-        except OSError:
+        except OSError as exc:
+            if refused(exc):
+                raise not_permitted(exc, root, step="check the drive") from exc
             return False
 
     def _check_source(self, source_root: Path, source_id: str) -> None:
@@ -919,7 +956,9 @@ class Engine:
 
     def _classify(self, exc: OSError, source_root: Path, dest_root: Path,
                   source_id: str = "") -> Exception:
-        """Tell a pulled drive from one bad file."""
+        """Tell a pulled drive from one bad file, and both from macOS saying no."""
+        if refused(exc):
+            return not_permitted(exc, step="copy")
         if exc.errno == errno.ENOSPC:
             return DestinationFull("The destination drive is full")
         if not self._alive(source_root):
@@ -1865,6 +1904,8 @@ class Engine:
             except OSError as exc:
                 if exc.errno == errno.ENOSPC:
                     raise DestinationFull("The working drive is full") from exc
+                if refused(exc):
+                    raise not_permitted(exc, here, step="make the project folder") from exc
                 raise DestinationGone(f"The folder could not be made on {root.name or root}: "
                                       f"{exc.strerror or exc}", ui_reason="folder_create") from exc
             # Made by Muninn and empty: there is nothing in it to read first.
@@ -2029,6 +2070,13 @@ def _failure_code(exc: BaseException) -> str:
     if isinstance(exc, MuninnError):
         return exc.code
     return {SOURCE: "read_failed", DESTINATION: "write_failed"}.get(side_of(exc) or "", "")
+
+
+def _could_be_a_card(vol: Volume) -> bool:
+    """A drive that may be a camera card: removable, and FAT or exFAT as cameras format them.
+    A Time Machine disk or a Mac drive that macOS keeps closed is not one."""
+    fs = vol.fs_type.lower()
+    return vol.removable and ("fat" in fs or "msdos" in fs)
 
 
 def _describe(exc: BaseException) -> str:

@@ -683,13 +683,25 @@ struct NoCardScreen: View {
                 // cannot say is written here: a drive that is not the one that was chosen.
                 ForEach(Array(model.drives.enumerated()), id: \.offset) { _, drive in
                     let name = Words.driveName(drive["name"].string)
-                    if !drive["connected"].bool
+                    if drive["problem_code"].string == "not_permitted" {
+                        Fact(text: Failures.sentence(code: "not_permitted",
+                                                     details: .object(["path": drive["problem_path"]])),
+                             tone: Theme.amber)
+                    } else if !drive["connected"].bool
                         && (name.isEmpty || drive["problem_code"].string == "volume_mismatch")
                         && !drive["problem"].string.isEmpty {
                         Fact(text: Failures.sentence(code: drive["problem_code"].string,
                                                      reason: drive["problem_reason"].string),
                              tone: Theme.amber)
                     }
+                }
+                // A card that macOS keeps closed cannot be read: it is named, not left out.
+                ForEach(Array(model.refusedCards.enumerated()), id: \.offset) { _, card in
+                    Fact(text: t("failure.ui.not_permitted", ["folder": card["name"].string]), tone: Theme.amber)
+                }
+                if model.refusedCards.count > 0
+                    || model.drives.contains(where: { $0["problem_code"].string == "not_permitted" }) {
+                    PrivacyLink()
                 }
             }
         } actions: {
@@ -1758,6 +1770,11 @@ struct StoppedScreen: View {
             ActionButton(model: model, title: t("common.later"), tag: "again", quiet: true) {
                 model.startOver()
             }
+            if Failures.opensPrivacy(code: r["reason_code"].string) {
+                ActionButton(model: model, title: t("common.open_privacy"), tag: "privacy", quiet: true) {
+                    Privacy.open()
+                }
+            }
             ActionButton(model: model, title: t("common.continue"), tag: "resume") {
                 model.resume(r["id"].int)
             }
@@ -1821,6 +1838,12 @@ struct FailureScreen: View {
                     if Failures.offersSettings(code: model.failureCode) {
                         ActionButton(model: model, title: t("common.settings"), tag: "settings", quiet: true) {
                             model.openSettings()
+                        }
+                    }
+                    // macOS refused a folder (decision 59): where to allow it, one click away.
+                    if Failures.opensPrivacy(code: model.failureCode) {
+                        ActionButton(model: model, title: t("common.open_privacy"), tag: "privacy", quiet: true) {
+                            Privacy.open()
                         }
                     }
                     ActionButton(model: model, title: t("common.try_again"), tag: "again") { model.startOver() }

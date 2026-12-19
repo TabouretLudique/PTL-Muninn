@@ -641,6 +641,23 @@ enum Snapshots {
                                 {"role": "backup", "name": "DRAGON 2-1", "connected": true}]}
                     """)
             }),
+            // The same screen when the folder chosen in Documents is one macOS does not let
+            // Muninn open (decision 59): named, with where to allow it, one click away.
+            ("03-setup-folder-refused", model(.settings) {
+                $0.firstSetup = true
+                $0.setupStep = 1
+                $0.volumes = volumes
+                var draft = SettingsDraft(settings)
+                draft.working = DriveChoice(path: "/Users/you/Documents/Photos")
+                draft.backup = DriveChoice()
+                $0.draft = draft
+                $0.shown = JSONValue.parse("""
+                    {"layout": \(layout), "issues": [],
+                     "drives": [{"role": "working", "name": "/Users/you/Documents/Photos", "connected": false,
+                                 "problem": "macOS did not let Muninn open /Users/you/Documents/Photos (Operation not permitted); step: open the working drive",
+                                 "problem_code": "not_permitted", "problem_path": "/Users/you/Documents/Photos"}]}
+                    """)
+            }),
             // A first setup, screen 2: the files and folders.
             ("04-setup-structure", model(.settings) {
                 $0.firstSetup = true
@@ -905,6 +922,11 @@ enum Snapshots {
             }),
             // A working drive nothing was imported to yet: a project folder can be made.
             ("08-no-card", model(.noCard) { $0.overview = overview(cull: 0, imports: 0) }),
+            // A card macOS keeps closed to Muninn (decision 59): named, with where to allow it.
+            ("08-no-card-card-refused", model(.noCard) {
+                $0.overview = overview(cull: 0, imports: 0)
+                $0.refusedCards = JSONValue.parse(#"[{"name": "EOS_DIGITAL", "root": "/Volumes/EOS_DIGITAL"}]"#).array
+            }),
             ("09-reading", model(.reading) { $0.readDone = 512; $0.readTotal = 1216 }),
             ("10-card", model(.card)),
             // The backup drive is too small for the copy of the card: said before the
@@ -1209,6 +1231,14 @@ enum Snapshots {
                      "reason": "GEKO 1-1 is not connected", "reason_code": "destination_gone"}
                     """)
             }),
+            // A run that macOS stopped partway (decision 59): what to allow, then Continue.
+            ("20-stopped-not-permitted", model(.stopped) {
+                $0.result = JSONValue.parse("""
+                    {"id": 3, "state": "interrupted", "files": 517, "done": 161, "failed": 0, "left": 356,
+                     "reason": "macOS did not let Muninn open /Volumes/GEKO 1-1/Photos Inbox/To Cull/IMG_4211.DNG (Operation not permitted); step: copy",
+                     "reason_code": "not_permitted"}
+                    """)
+            }),
             ("21-card-unfinished", model(.card) {
                 $0.plan = plan("""
                     [{"type": "unfinished_run", "session": 3, "kind": "clean_import", "left": 356}]
@@ -1302,6 +1332,37 @@ enum Snapshots {
                 $0.message = "KeyError: 'dest_root'"
                 $0.failureCode = "internal"
                 $0.failureDetails = JSONValue.parse("{}")
+                $0.technicalDetailsOpen = true
+            }),
+            // macOS did not let Muninn open the folder chosen in Documents (decision 59): the
+            // folder is named, with where to allow it and a button to that place.
+            ("23-failure-not-permitted", model(.failure) {
+                $0.drives = awayDrives(working: false)
+                $0.message = "macOS did not let Muninn open /Users/you/Documents/Photos (Operation not permitted); step: open the working drive"
+                $0.failureCode = "not_permitted"
+                $0.failureDetails = JSONValue.parse("""
+                    {"path": "/Users/you/Documents/Photos", "step": "open the working drive", "where": "",
+                     "drive": "working drive"}
+                    """)
+            }),
+            // Its technical details, unfolded: the folder and the step, as the engine said them.
+            ("23-failure-not-permitted-details", model(.failure) {
+                $0.drives = awayDrives(working: false)
+                $0.message = "macOS did not let Muninn open /Users/you/Documents/Photos (Operation not permitted); step: open the working drive"
+                $0.failureCode = "not_permitted"
+                $0.failureDetails = JSONValue.parse("""
+                    {"path": "/Users/you/Documents/Photos", "step": "open the working drive", "where": "",
+                     "drive": "working drive"}
+                    """)
+                $0.technicalDetailsOpen = true
+            }),
+            // macOS said no and Python gave no folder: the step and the place in the engine.
+            ("23-failure-not-permitted-no-folder", model(.failure) {
+                $0.message = "macOS did not let Muninn do it (Operation not permitted); step: drives, at server.py:412 in do_drives"
+                $0.failureCode = "not_permitted"
+                $0.failureDetails = JSONValue.parse("""
+                    {"path": "", "step": "drives", "where": "server.py:412 in do_drives"}
+                    """)
                 $0.technicalDetailsOpen = true
             }),
             // No card in play: nothing is said about one.

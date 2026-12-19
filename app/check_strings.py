@@ -16,6 +16,10 @@ It reads Resources/Localizable.xcstrings and the Swift sources, and refuses:
 - a translation that lost or gained a {word} between braces (a number, a drive name),
 - a translation with the wrong plural forms for its language,
 - an em dash.
+
+It also reads what macOS shows under its question for a card or a folder (decision 59):
+Resources/<language>.lproj/InfoPlist.strings, which must hold the same five sentences in
+each of the seven languages, and the languages the app declares in build.sh.
 """
 import json
 import re
@@ -31,6 +35,43 @@ ONE_FORM = {"ja", "zh-Hans"}            # languages with a single plural form
 BY_CODE = ("why.", "stop.", "issue.")
 FILES = {"gif", "png", "json", "icns", "xcstrings"}     # a file name is not a sentence
 PLACEHOLDER = re.compile(r"\{([a-z_]+)\}")
+USAGE_KEYS = {"NSRemovableVolumesUsageDescription", "NSDocumentsFolderUsageDescription",
+              "NSDesktopFolderUsageDescription", "NSDownloadsFolderUsageDescription",
+              "NSNetworkVolumesUsageDescription"}
+INFO_LINE = re.compile(r'^"([A-Za-z]+)" = "([^"]*)";$')
+
+
+def info_plist_errors() -> list[str]:
+    """The sentences of macOS's privacy questions, in each language, and the languages the
+    app says it has: every one of the seven, the same five keys, no em dash."""
+    errors = []
+    for lang in LANGUAGES:
+        path = HERE / "Resources" / f"{lang}.lproj" / "InfoPlist.strings"
+        if not path.is_file():
+            errors.append(f"{path.relative_to(HERE)} is missing")
+            continue
+        found = {}
+        for line in path.read_text(encoding="utf-8").splitlines():
+            m = INFO_LINE.match(line.strip())
+            if m:
+                found[m.group(1)] = m.group(2)
+        if set(found) != USAGE_KEYS:
+            errors.append(f"{lang}.lproj/InfoPlist.strings has {sorted(found)}, "
+                          f"not {sorted(USAGE_KEYS)}")
+        for key, text in found.items():
+            if not text.strip():
+                errors.append(f"{lang}.lproj/InfoPlist.strings: {key} is empty")
+            if "—" in text:
+                errors.append(f"{lang}.lproj/InfoPlist.strings: {key} has an em dash")
+    for extra in sorted((HERE / "Resources").glob("*.lproj")):
+        if extra.stem not in LANGUAGES:
+            errors.append(f"{extra.name}: a language the app does not offer")
+    build = (HERE / "build.sh").read_text(encoding="utf-8")
+    declared = re.findall(r"<string>([A-Za-z-]+)</string>",
+                          build.split("CFBundleLocalizations", 1)[-1].split("</array>", 1)[0])
+    if declared != LANGUAGES:
+        errors.append(f"build.sh declares the languages {declared}, not {LANGUAGES}")
+    return errors
 
 
 def forms(localization: dict) -> dict:
@@ -97,6 +138,8 @@ def main() -> int:
                 if got - wanted or (wanted - got - ({"n"} if plural else set())):
                     found.append(f"{where}: words between braces differ from English: "
                                   f"{sorted(got)} instead of {sorted(wanted)}")
+
+    errors += info_plist_errors()
 
     if "--report" in sys.argv:
         for lang in LANGUAGES:
