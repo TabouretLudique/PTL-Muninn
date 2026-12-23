@@ -17,7 +17,7 @@ from typing import BinaryIO
 from muninn.config import Settings, deep_merge
 from muninn.engine import Engine
 from muninn.model import Meta, SourceFile
-from muninn.platform import PlatformAdapter, Volume
+from muninn.platform import PlatformAdapter, Volume, get_adapter
 
 HEADER = 16
 
@@ -35,6 +35,9 @@ class FaultyFile:
     def _spend(self, n: int) -> None:
         if n > self.left:
             if self.on_fail:
+                # A pulled drive takes its open files with it. Windows would not let the folder that
+                # plays the drive be renamed away while one of them is open.
+                self.inner.close()
                 self.on_fail()
             raise OSError(self.code, os.strerror(self.code))
         self.left -= n
@@ -104,6 +107,9 @@ class FakeAdapter(PlatformAdapter):
 
     def is_protected(self, path: Path, st) -> bool:
         return Path(path).name in self.protected
+
+    def pid_alive(self, pid: int) -> bool:
+        return get_adapter().pid_alive(pid)      # the processes are real ones
 
     def open_read(self, path: Path) -> BinaryIO:
         f = open(path, "rb", buffering=0)
