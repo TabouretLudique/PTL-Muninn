@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 import re
+import stat
 from pathlib import Path, PurePosixPath
 
 from .errors import SourceGone, not_permitted, refused
@@ -166,8 +167,15 @@ def walk_source(source: Source) -> list[SourceFile]:
             except OSError as err:
                 if not root.is_dir():
                     raise SourceGone(f"{source.label} was disconnected", source=source.id) from err
+                # Kept in the list, as a file that could not be read: one that is left out
+                # in silence would be wiped with a card called safe to format.
+                rel = full.relative_to(root).as_posix()
+                stem, ext = split_ext(name)
+                files.append(SourceFile(rel=rel, path=full, size=0, mtime_ns=0,
+                                        kind=classify(rel), ext=ext, stem=stem, refused=err,
+                                        unrecognised=unrecognised(rel, UNRECOGNISED_BIG)))
                 continue
-            if not os.path.isfile(full):
+            if not stat.S_ISREG(st.st_mode):
                 continue
             rel = full.relative_to(root).as_posix()
             stem, ext = split_ext(name)
